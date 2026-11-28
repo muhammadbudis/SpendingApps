@@ -1,0 +1,23 @@
+{
+  "name": "Catatan Belanja",
+  "short_name": "Belanja",
+  "description": "Catat dan ringkas pengeluaran, pemasukan, dan transfer. Bisa dipakai offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "id",
+  "background_color": "#f4f6f5",
+  "theme_color": "#0f766e",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Ringkasan bulanan", "url": "./#summary", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
