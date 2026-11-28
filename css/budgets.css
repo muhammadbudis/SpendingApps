@@ -7,7 +7,7 @@
 .setup-actions .btn { justify-content: flex-start; text-align: left; padding: 14px 16px; height: auto; }
 .setup-actions .btn span { display: flex; flex-direction: column; }
 .setup-actions .btn small { font-weight: 400; font-size: 12.5px; opacity: 0.85; }
-.month-nav .tag.small { font-size: 11px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+.month-nav .tag.small { font-size: 11px; line-height: 1; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 5px 9px; margin-left: 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); vertical-align: 1px; }
 .bgroup { display: flex; flex-direction: column; gap: 10px; }
 .bg-head { display: flex; align-items: center; gap: 12px; }
 .bg-head .gi { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--primary-soft); color: var(--primary); }
@@ -97,3 +97,32 @@ details.unb-box[open] > summary { color: var(--muted); }
 .bi-gh { display: flex; justify-content: space-between; font-size: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .bi-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 4px 0; }
 .bi-row b { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ---------- v6.0.2: budget groups as toggles (3 across on the web) ---------- */
+details.bgroup > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 10px; -webkit-tap-highlight-color: transparent; }
+details.bgroup > summary::-webkit-details-marker { display: none; }
+details.bgroup > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 6px; border-radius: 8px; }
+.bg-chev { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--muted); transition: transform .2s; }
+.bg-chev svg.i { width: 18px; height: 18px; }
+details.bgroup[open] .bg-chev { transform: rotate(180deg); }
+.bg-chips { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-weight: 500; }
+.bg-chips .warnc { color: var(--warn); }
+.bg-body { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+.bg-head .gt small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 900px) {
+  .bgrid .bg-head h2 { font-size: 16px; }
+  .bgrid .bg-head .gt small { -webkit-line-clamp: 1; }
+}
+details.more-rows > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; border-top: 1px solid var(--line); color: var(--primary); font-size: 13.5px; font-weight: 600; }
+details.more-rows > summary::-webkit-details-marker { display: none; }
+details.more-rows > summary svg.i { width: 16px; height: 16px; transition: transform .2s; }
+details.more-rows[open] > summary svg.i { transform: rotate(180deg); }
+details.more-rows > summary .hd, details.more-rows[open] > summary .sh { display: none; }
+details.more-rows[open] > summary .hd { display: inline; }
+details.more-rows[open] > summary { order: 1; }
+details.more-rows[open] { display: flex; flex-direction: column; }
+details.more-rows > .cat-row { border-top: 1px solid var(--line); }
+/* narrow columns on the web: amounts wrap as whole pieces */
+.bgroup .cat-row .meta { flex-wrap: wrap; gap: 2px 10px; }
+.bgroup .cat-row .meta > span { white-space: nowrap; }
+@media (min-width: 900px) { .bgrid .cat-row { gap: 10px; } .bgrid .cat-row .av { width: 36px; height: 36px; } }

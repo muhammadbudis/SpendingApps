@@ -110,15 +110,38 @@ function groupCard(ym, g) {
       <span class="main"><span class="top"><span class="nm">${esc(name)}</span><b>${money(u.spent)}</b></span>
       <span class="meta"><span>${tr('Belum ada anggaran')}</span>${u.sub ? `<span class="link-ish">＋ ${tr('Atur')}</span>` : ''}</span></span></button>`;
   }).join('');
-  return `<section class="card bgroup" data-g="${esc(g)}">
-    <div class="bg-head"><span class="gi g-${esc(g.toLowerCase())}">${iconOf(g) ? `<b class="emo">${iconOf(g)}</b>` : ic(s.saving ? 'piggy' : 'home')}</span>
+  // status shown on the closed card, so nothing important hides behind the toggle
+  const over = s.saving ? 0 : s.list.filter((b) => b.pct > 1).length;
+  const warn = s.saving ? 0 : s.list.filter((b) => b.pct <= 1 && b.pct * 100 >= state.settings.alertAt).length;
+  const chips = [
+    `<span>${tr('{n} pos', { n: s.list.length })}</span>`,
+    over ? `<span class="neg">● ${tr('{n} lewat batas', { n: over })}</span>` : '',
+    warn ? `<span class="warnc">● ${tr('{n} hampir habis', { n: warn })}</span>` : '',
+  ].join('');
+  return `<details class="card bgroup" data-g="${esc(g)}" ${groupOpen(g) ? 'open' : ''}>
+    <summary class="bg-sum"><div class="bg-head"><span class="gi g-${esc(g.toLowerCase())}">${iconOf(g) ? `<b class="emo">${iconOf(g)}</b>` : ic(s.saving ? 'piggy' : 'home')}</span>
       <div class="gt"><h2>${esc(tr(g))}</h2><small>${desc ? tr(desc) : ''}</small></div>
-      <div class="gv"><b class="${s.cls === 'over' ? 'neg' : ''}">${s.amount ? Math.round(s.pct * 100) + '%' : '–'}</b></div></div>
+      <div class="gv"><b class="${s.cls === 'over' ? 'neg' : ''}">${s.amount ? Math.round(s.pct * 100) + '%' : '–'}</b></div>
+      <span class="bg-chev">${ic('chev')}</span></div>
     ${s.amount ? `<span class="progress ${s.cls}" style="display:block"><i style="width:${Math.min(100, s.pct * 100)}%"></i></span>
     <div class="meta small"><span>${tr(s.saving ? 'Terkumpul {a} dari {b}' : 'Terpakai {a} dari {b}', { a: money(s.spent), b: money(s.amount) })}</span></div>` : ''}
-    <div class="bg-rows">${s.list.map(budgetRowHtml).join('')}${unb ? (s.list.length ? `<details class="unb-box" ${state.bUnbOpen?.[g] ? 'open' : ''} data-unb="${esc(g)}"><summary><span>${tr('{n} sub kategori belum dianggarkan', { n: s.unbudgeted.length })}</span><b>${money(s.unbudgeted.reduce((a, u) => a + u.spent, 0))}</b></summary>${unb}</details>` : unb) : ''}${!s.list.length && !unb ? `<p class="muted small">${tr('Belum ada pos anggaran di grup ini.')}</p>` : ''}</div>
-    <button class="link small addsub" data-addsub="${esc(g)}">${ic('plus')}${tr('Tambah pos anggaran')}</button>
-  </section>`;
+    <div class="bg-chips small">${chips}</div></summary>
+    <div class="bg-body"><div class="bg-rows">${rowsHtml(s.list, g)}${unb ? (s.list.length ? `<details class="unb-box" ${state.bUnbOpen?.[g] ? 'open' : ''} data-unb="${esc(g)}"><summary><span>${tr('{n} sub kategori belum dianggarkan', { n: s.unbudgeted.length })}</span><b>${money(s.unbudgeted.reduce((a, u) => a + u.spent, 0))}</b></summary>${unb}</details>` : unb) : ''}${!s.list.length && !unb ? `<p class="muted small">${tr('Belum ada pos anggaran di grup ini.')}</p>` : ''}</div>
+    <button class="link small addsub" data-addsub="${esc(g)}">${ic('plus')}${tr('Tambah pos anggaran')}</button></div>
+  </details>`;
+}
+// the 5 rows that need attention first (list is sorted fullest first), the rest behind "Tampilkan n lainnya"
+const SHOW = 5;
+function rowsHtml(list, g) {
+  if (list.length <= SHOW + 1) return list.map(budgetRowHtml).join('');
+  return list.slice(0, SHOW).map(budgetRowHtml).join('') + `<details class="more-rows" data-more="${esc(g)}" ${state.bMoreOpen?.[g] ? 'open' : ''}>
+    <summary><span class="sh">${tr('Tampilkan {n} pos lainnya', { n: list.length - SHOW })}</span><span class="hd">${tr('Sembunyikan')}</span>${ic('chev')}</summary>${list.slice(SHOW).map(budgetRowHtml).join('')}</details>`;
+}
+// open / closed per group, remembered on this device (closed by default: the page starts as a short overview)
+const OPEN_KEY = 'budgetOpen';
+function groupOpen(g) { try { return !!JSON.parse(localStorage.getItem(OPEN_KEY) || '{}')[g]; } catch { return false; } }
+function setGroupOpen(g, open) {
+  try { const o = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}'); o[g] = open; localStorage.setItem(OPEN_KEY, JSON.stringify(o)); } catch {}
 }
 
 export function renderBudgets(page) {
@@ -164,6 +187,8 @@ export function renderBudgets(page) {
   $$('[data-addsub]', page).forEach((b) => b.onclick = () => openBudgetSheet(ym, null, b.dataset.addsub));
   $$('[data-addbud]', page).forEach((b) => b.onclick = () => b.dataset.sub ? openBudgetSheet(ym, null, b.dataset.addbud, b.dataset.sub) : showTx(ym, b.dataset.addbud, ''));
   $$('[data-budget]', page).forEach((b) => b.addEventListener('click', () => openBudgetSheet(ym, b.dataset.budget)));
+  $$('[data-more]', page).forEach((d) => d.addEventListener('toggle', () => { (state.bMoreOpen ||= {})[d.dataset.more] = d.open; }));
+  $$('details.bgroup', page).forEach((d) => d.addEventListener('toggle', () => setGroupOpen(d.dataset.g, d.open)));
   $$('[data-unb]', page).forEach((d) => d.addEventListener('toggle', () => { (state.bUnbOpen ||= {})[d.dataset.unb] = d.open; }));
 }
 

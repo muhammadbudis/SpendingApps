@@ -72,10 +72,9 @@
 /* v5.3: comfortable reading width for single-column pages on the web */
 @media (min-width: 900px) {
   :root:is([data-route="tx"], [data-route="settings"], [data-route="data"], [data-route="categories"], [data-route="goals"], [data-route="more"]) :is(.page, .topbar) { max-width: 860px; }
-  .bgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 }
 .bgrid { display: flex; flex-direction: column; gap: 16px; }
-@media (min-width: 900px) { .bgrid { display: grid; } }
+@media (min-width: 900px) { .bgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; } }
 
 /* v5.4: Beranda on the web — compact hero, three columns on wide screens */
 @media (min-width: 900px) {

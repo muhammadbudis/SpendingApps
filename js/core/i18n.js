@@ -598,7 +598,7 @@ const EN = {
   "Total belum terbaca, isi jumlahnya ya.": "Couldn't read the total, please enter the amount.",
   "Coba lagi": "Try again",
   "Foto struk, langsung terisi": "Snap a receipt, fields fill in",
-  "Tombol kamera ada di Beranda, Transaksi dan form tambah transaksi. Total, tanggal, dompet dan kategori anggaran diisi otomatis.": "The camera button is on Home, Transactions and the add-transaction form. Total, date, wallet and budget category are filled in automatically.",
+  "Tombol Scan struk ada di atas halaman Transaksi dan di form tambah transaksi. Total, tanggal, dompet dan kategori anggaran diisi otomatis.": "The Scan receipt button is at the top of Transactions and in the add-transaction form. Total, date, wallet and budget category are filled in automatically.",
   "Baca struk dengan Claude AI": "Read receipts with Claude AI",
   "Lebih akurat untuk struk kusut atau tulisan tangan. Pakai kunci API Anthropic milikmu sendiri, foto struk dikirim ke Anthropic. Kalau mati, struk dibaca di perangkat ini.": "More accurate for crumpled or handwritten receipts. Uses your own Anthropic API key, and the receipt photo is sent to Anthropic. When off, receipts are read on this device.",
   "Kunci API Anthropic": "Anthropic API key",
@@ -631,6 +631,8 @@ const EN = {
   "dibaca Claude AI": "read by Claude AI",
   "kategori dari anggaran bulan ini": "category from this month's budget",
   "kategori tebakan, cek lagi": "category is a guess, please check",
+  "{n} pos": "{n} lines",
+  "Tampilkan {n} pos lainnya": "Show {n} more",
 };
 
 const KEY = 'lang';

@@ -1,4 +1,4 @@
-# Catatan Belanja (PWA) v6.0
+# Catatan Belanja (PWA) v6.0.2
 
 Aplikasi pencatat keuangan dari export Excel Budggt. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/

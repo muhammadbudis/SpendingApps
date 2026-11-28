@@ -51,7 +51,6 @@ export function renderNav() {
     ${item('home', 'home', 'Beranda')}
     ${item('tx', 'list', 'Transaksi')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
-    <button class="scan-fab" id="scan-fab" aria-label="${tr('Scan struk')}" title="${tr('Scan struk')}">${ic('camera')}<span class="lbl">${tr('Scan struk')}</span></button>
     ${item('reports', 'chart', 'Laporan')}
     ${item('assets', 'wallet', 'Aset', 'side-only')}
     ${item('budgets', 'target', 'Anggaran', 'side-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}
@@ -63,7 +62,6 @@ export function renderNav() {
       ${accountChip()}</div>
     ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
   $('#fab').onclick = () => openTxSheet();
-  $('#scan-fab').onclick = () => import('../features/receipt/scan.js').then((m) => m.openScanSheet());
   $('#side-toggle').onclick = () => { setSideMini(!sideMini()); renderNav(); };
   $$('#nav a').forEach((a) => { if (!a.title) a.title = a.textContent.trim(); });
   $('#nav a[href="#more"]').onclick = (e) => { e.preventDefault(); openDrawer(); };
@@ -81,10 +79,15 @@ export function renderTop(extra = '') {
   if (route === 'reports') sub = tr('Analisa kebiasaan keuanganmu.');
   const eye = `<button class="icon-btn" id="hide-btn" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;
   if (route === 'reports') extra = `<button class="icon-btn" id="export-btn" aria-label="${tr('Ekspor CSV')}">${ic('download')}</button>` + extra;
+  // Transaksi: scan + add live in the page header (web shows both with labels, phone shows the camera; + stays in the bottom bar)
+  if (route === 'tx') extra = `<button class="tb-btn tb-scan" id="tb-scan" aria-label="${tr('Scan struk')}" title="${tr('Scan struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>
+    <button class="tb-btn tb-add" id="tb-add" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span>${tr('Tambah transaksi')}</span></button>` + extra;
   $('#topbar').innerHTML = `${back}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
   $('#hide-btn').onclick = toggleHidden;
   $('#menu-btn').onclick = openDrawer;
   $('#export-btn')?.addEventListener('click', exportPeriod);
+  $('#tb-add')?.addEventListener('click', () => openTxSheet());
+  $('#tb-scan')?.addEventListener('click', () => import('../features/receipt/scan.js').then((m) => m.openScanSheet()));
 }
 
 export function render() {

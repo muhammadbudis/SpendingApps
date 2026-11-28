@@ -9,7 +9,7 @@ import { getKey, setKey } from './ai.js';
 export function receiptSettingsHtml() {
   const on = !!state.settings.receiptAI;
   return `<div class="menu">
-    <div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('camera')}</span><span class="txt">${tr('Foto struk, langsung terisi')}<small>${tr('Tombol kamera ada di Beranda, Transaksi dan form tambah transaksi. Total, tanggal, dompet dan kategori anggaran diisi otomatis.')}</small></span></div>
+    <div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('camera')}</span><span class="txt">${tr('Foto struk, langsung terisi')}<small>${tr('Tombol Scan struk ada di atas halaman Transaksi dan di form tambah transaksi. Total, tanggal, dompet dan kategori anggaran diisi otomatis.')}</small></span></div>
     <label class="item"><span class="mi">${ic('bulb')}</span><span class="txt">${tr('Baca struk dengan Claude AI')}<small>${tr('Lebih akurat untuk struk kusut atau tulisan tangan. Pakai kunci API Anthropic milikmu sendiri, foto struk dikirim ke Anthropic. Kalau mati, struk dibaca di perangkat ini.')}</small></span>
       <span class="switch"><input type="checkbox" id="srai" ${on ? 'checked' : ''}><i></i></span></label>
     ${on ? `<div class="item" style="display:block;padding:12px 16px"><div class="field"><span>${tr('Kunci API Anthropic')}</span>
