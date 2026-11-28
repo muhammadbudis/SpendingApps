@@ -1,7 +1,7 @@
 // Offline support: cache the app shell, serve it cache-first, refresh in the background.
-const CACHE = 'catatan-belanja-v4';
+const CACHE = 'catatan-belanja-v7';
 const SHELL = [
-  './', 'index.html', 'styles.css', 'app.js', 'db.js', 'model.js', 'i18n.js', 'xlsx-reader.js',
+  './', 'index.html', 'styles.css', 'app.js', 'db.js', 'model.js', 'i18n.js', 'xlsx-reader.js', 'cloud.js', 'firebase-config.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png',
   'roboto-400.woff2', 'roboto-500.woff2', 'roboto-700.woff2',
 ];

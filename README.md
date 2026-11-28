@@ -1,4 +1,4 @@
-# Catatan Belanja (PWA) v2
+# Catatan Belanja (PWA) v4
 
 Spending tracker built from the Budggt Excel export. Plain HTML/CSS/JS, no build step. Roboto font is bundled, so it works fully offline.
 Live: https://muhammadbudis.github.io/SpendingApps/
@@ -13,7 +13,12 @@ Live: https://muhammadbudis.github.io/SpendingApps/
 - **Impor & Ekspor**: import Budggt .xlsx (merge or replace), export CSV, full JSON backup and restore.
 - **Pengaturan**: Indonesian / English, light / dark / auto theme, hide amounts.
 
-All data stays on the device (IndexedDB).
+- **v3**: auto-hide amounts (on open, after leaving the app, after inactivity), budget alerts (home banner, warning on save, phone notifications), Financial Health Score, savings rate, date-range reports with CSV export, savings goals.
+
+- **v4.1**: Debts & Receivables (Utang & Piutang) with due dates, instalment payments, paid-off status and optional wallet transactions.
+- **v4**: simpler add form (one-tap category tiles, wallet and date chips), Assets page (adjust wallet balances to real values, other assets, debts, net worth), Google sign-in with Firebase cloud sync (see SETUP-GOOGLE.md), secondary menu grouped at the bottom of the sidebar.
+
+Data is stored on the device (IndexedDB) and, after Google sign-in, in Firebase Firestore.
 
 ## Run locally
 python3 -m http.server 8080, then open http://localhost:8080
