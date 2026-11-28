@@ -1,20 +1,20 @@
 // Offline support: cache the app shell, serve it cache-first, refresh in the background.
-const CACHE = 'catatan-belanja-v2';
+const CACHE = 'catatan-belanja-v3';
 const SHELL = [
   './',
   'index.html',
-  'css/styles.css',
-  'js/app.js',
-  'js/db.js',
-  'js/model.js',
-  'js/xlsx-reader.js',
-  'js/i18n.js',
+  'styles.css',
+  'app.js',
+  'db.js',
+  'model.js',
+  'xlsx-reader.js',
+  'i18n.js',
   'manifest.webmanifest',
-  'icons/icon.svg',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/maskable-512.png',
-  'icons/apple-touch-icon.png',
+  'icon.svg',
+  'icon-192.png',
+  'icon-512.png',
+  'maskable-512.png',
+  'apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
