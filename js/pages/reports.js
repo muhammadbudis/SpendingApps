@@ -1,9 +1,10 @@
 // Laporan (reports) page.
 import { t as tr, lang } from '../core/i18n.js';
 import { main } from '../app.js';
-import { colorOf, dayLabel, initials, isHidden, money, monthName, monthShort, nf, num, shiftDay, shiftMonth, today } from '../core/format.js';
+import { colorOf, dayLabel, initials, isHidden, money, monthName, monthShort, nf, num, shiftDay, shiftMonth, today, avText } from '../core/format.js';
 import { toCsv } from '../core/model.js';
 import { inPeriod, monthsIn, periodFor, periodLabel, periodStats, previousPeriod } from '../core/periods.js';
+import { periodBar } from '../ui/period-bar.js';
 import { isExpense, latestMonth, months, monthStats, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { adjustCard } from '../features/account.js';
@@ -12,6 +13,48 @@ import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
 import { emptyState, importBtn, render, route, toast } from '../ui/shell.js';
 import { bindTxRows, donutCard, txRow } from '../ui/widgets.js';
+import { budgetRows, statusClass } from '../features/budget-model.js';
+
+// ---------- budget performance: allocation vs actual per budgeted category ----------
+let perfAll = false;
+const PERF_TOP = 5;
+function perfCard(p) {
+  const byKey = new Map();
+  for (const m of monthsIn(p)) {
+    for (const b of budgetRows(m)) {
+      if (b.saving) continue;
+      const r = byKey.get(b.key) || { ...b, amount: 0, spent: 0 };
+      r.amount += b.amount; r.spent += b.spent;
+      byKey.set(b.key, r);
+    }
+  }
+  const rows = [...byKey.values()].map((r) => ({ ...r, pct: r.amount ? r.spent / r.amount : 0 })).sort((a, b) => b.pct - a.pct || b.spent - a.spent);
+  if (!rows.length) return '';
+  const fmtPct = (x) => (x * 100).toFixed(1).replace('.', lang === 'en' ? '.' : ',') + '%';
+  const shown = perfAll ? rows : rows.slice(0, PERF_TOP);
+  const over = rows.filter((r) => r.pct > 1).length;
+  return `<section class="card perf" id="perf">
+    <div class="card-head"><h2><span class="hi">${ic('pulse')}</span>${tr('Performa anggaran')}</h2>
+      <a class="link" href="#budgets">${tr('Atur anggaran')}</a></div>
+    ${over ? `<p class="perf-sum">${tr('{n} dari {t} kategori melewati anggaran', { n: over, t: rows.length })}</p>` : `<p class="perf-sum ok">${tr('Semua kategori masih dalam anggaran')}</p>`}
+    <div class="perf-table" role="table">
+      <div class="perf-row perf-th" role="row"><span role="columnheader">${tr('Kategori')}</span><span role="columnheader">${tr('Alokasi')}</span><span role="columnheader">${tr('Realisasi')}</span><span role="columnheader">${tr('Progres')}</span><span role="columnheader">${tr('% Terpakai')}</span></div>
+      ${shown.map((r) => {
+        const name = r.sub || r.cat;
+        const c = colorOf(name);
+        const cls = statusClass(r.pct, false);
+        return `<button class="perf-row" role="row" data-pcat="${esc(r.cat)}" data-psub="${esc(r.sub || '')}">
+          <span class="pc-name" role="cell"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span><span><b>${esc(name)}</b>${r.sub ? `<small>${esc(tr(r.cat))}</small>` : ''}</span></span>
+          <span class="pc-alloc" role="cell"><small>${tr('Alokasi')}</small>${money(r.amount)}</span>
+          <span class="pc-real" role="cell"><small>${tr('Realisasi')}</small><b>${money(r.spent)}</b></span>
+          <span class="pc-bar" role="cell"><span class="progress ${cls}"><i style="width:${Math.min(100, r.pct * 100)}%"></i></span></span>
+          <span class="pc-pct ${cls}" role="cell">${fmtPct(r.pct)}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    ${rows.length > PERF_TOP ? `<button type="button" class="perf-more" id="perf-more">${perfAll ? tr('Tampilkan lebih sedikit') : tr('Lihat semua ({n} kategori)', { n: rows.length })}</button>` : ''}
+  </section>`;
+}
 
 // ---------- reports ----------
 export function ensurePeriod() {
@@ -74,11 +117,11 @@ export function renderReports(page) {
   const groupHtml = [...groups.entries()]
     .map(([g, subs]) => ({ g, subs: [...subs.entries()].sort((a, b) => b[1] - a[1]), total: [...subs.values()].reduce((a, b) => a + b, 0) }))
     .sort((a, b) => b.total - a.total)
-    .map(({ g, subs, total }) => `<div class="card"><div class="card-head"><h2>${esc(g)}</h2><b>${money(total)}</b></div>
+    .map(({ g, subs, total }) => `<div class="card"><div class="card-head"><h2>${esc(tr(g))}</h2><b>${money(total)}</b></div>
       ${subs.map(([name, val]) => {
         const c = colorOf(name);
         const n = exps.filter((t) => (t.subcategory || g) === name && (t.category || tr('Tanpa kategori')) === g).length;
-        return `<button class="cat-row" data-sub="${esc(name)}" data-cat="${esc(g)}"><span class="av" style="background:${c}22;color:${c}">${esc(initials(name))}</span>
+        return `<button class="cat-row" data-sub="${esc(name)}" data-cat="${esc(g)}"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>
         <span class="main"><span class="top"><span class="nm">${esc(name)}</span><b>${money(val)}</b></span>
         <span class="progress" style="display:block"><i style="width:${(val / subs[0][1]) * 100}%;background:${c}"></i></span>
         <span class="meta"><span>${Math.round((val / s.expense) * 100)}% ${tr('dari total')}</span><span>${tr('{n} transaksi', { n })}</span></span></span></button>`;
@@ -88,12 +131,13 @@ export function renderReports(page) {
   const days = Math.round((new Date(p.to) - new Date(p.from)) / 86400000) + 1;
   let chart;
   if (days <= 62) {
-    const arr = Array.from({ length: days }, (_, i) => { const d = shiftDay(p.from, i); return { d, v: sum(exps.filter((t) => t.date === d)) }; });
+    const arr = Array.from({ length: days }, (_, i) => { const d = shiftDay(p.from, i); const l = exps.filter((t) => t.date === d); return { d, v: sum(l), n: l.length }; });
     const max = Math.max(1, ...arr.map((x) => x.v));
     const peak = arr.reduce((a, b) => (b.v > a.v ? b : a), arr[0]);
     chart = `<div class="card"><div class="card-head"><h2>${tr('Pengeluaran harian')}</h2></div>
-      <div class="daily">${arr.map((x) => `<i class="${x.v ? '' : 'zero'}" style="height:${x.v ? Math.max(4, (x.v / max) * 100) : 2}%" title="${x.d}: ${isHidden() ? '' : nf().format(x.v)}"></i>`).join('')}</div>
+      <div class="daily">${arr.map((x) => `<button type="button" class="dbar" data-dday="${x.d}" data-v="${x.v}" data-n="${x.n}" aria-label="${esc(dayLabel(x.d))}"><i class="${x.v ? '' : 'zero'}" style="height:${x.v ? Math.max(4, (x.v / max) * 100) : 2}%"></i></button>`).join('')}</div>
       <div class="axis"><span>${Number(p.from.slice(8))}</span><span>${Number(p.to.slice(8))}</span></div>
+      <div class="daily-sel"></div>
       ${peak.v ? `<p class="muted small" style="margin-top:10px">${tr('Hari paling boros: {d} ({x})', { d: dayLabel(peak.d), x: money(peak.v) })}</p>` : ''}</div>`;
   } else {
     const list = monthsIn(p).slice(-24).map((m) => { const st = monthStats(m); return { m, inc: st.income, exp: st.expense }; });
@@ -105,12 +149,9 @@ export function renderReports(page) {
   const top = [...exps].sort((a, b) => b.amount - a.amount).slice(0, 5);
   const activeDays = Math.min(days, Math.round((new Date(Math.min(new Date(p.to), new Date(today()))) - new Date(p.from)) / 86400000) + 1);
 
+  const bar = periodBar({ id: 'rpbar', month: p.preset === 'month' ? p.month : '', label: periodLabel(p), canPrev, canNext, arrows: p.preset === 'month' });
   page.innerHTML = `
-    <div class="period-bar">
-      ${p.preset === 'month' ? `<button class="icon-btn" id="pprev" ${canPrev ? '' : 'disabled'} aria-label="${tr('Bulan sebelumnya')}">${ic('left')}</button>` : ''}
-      <button class="period-btn" id="pbtn">${ic('calendar')}<span>${esc(periodLabel(p))}</span>${ic('down')}</button>
-      ${p.preset === 'month' ? `<button class="icon-btn" id="pnext" ${canNext ? '' : 'disabled'} aria-label="${tr('Bulan berikutnya')}">${ic('right')}</button>` : ''}
-    </div>
+    ${bar.html}
     ${healthCard(p)}
     <div class="stats four big-stats">
       <div class="stat"><span>${tr('Yang ditabung')}</span><b class="pos">${money(s.saved)}</b>${delta(s.saved, prev.saved, false)}</div>
@@ -122,18 +163,27 @@ export function renderReports(page) {
     ${s.expense ? `<div class="insight"><span class="mi">${ic('spark')}</span><p>${tr('Rata-rata {avg} per hari selama {n} hari. Selisih pemasukan dan pengeluaran {net}.', {
       avg: `<b>${money(s.expense / Math.max(1, activeDays))}</b>`, n: activeDays, net: `<b class="${s.net < 0 ? 'neg' : 'pos'}">${money(s.net, { sign: true })}</b>`,
     })}</p></div>` : ''}
+    ${perfCard(p)}
     <div class="grid-2"><div class="col">
-      ${donutCard(exps, 'Komposisi pengeluaran')}
+      ${donutCard(exps, 'Komposisi pengeluaran', 'subcategory', p)}
       ${chart}
       ${top.length ? `<div class="card"><div class="card-head"><h2>${tr('Pengeluaran terbesar')}</h2></div><div class="tx-list" style="box-shadow:none;margin:0 -18px -18px;border-radius:0 0 var(--r-lg) var(--r-lg)">${top.map(txRow).join('')}</div></div>` : ''}
     </div><div class="col">
       ${groupHtml || `<div class="card"><p class="muted">${tr('Tidak ada pengeluaran pada periode ini.')}</p></div>`}
     </div></div>`;
   bindTxRows(page);
-  $('#pbtn').onclick = openPeriodSheet;
-  $('#pprev')?.addEventListener('click', () => { state.period = periodFor('month', shiftMonth(p.month, -1)); render(); });
-  $('#pnext')?.addEventListener('click', () => { state.period = periodFor('month', shiftMonth(p.month, 1)); render(); });
+  bar.bind(page, {
+    onPick: openPeriodSheet,
+    onPrev: () => { state.period = periodFor('month', shiftMonth(p.month, -1)); render(); },
+    onNext: () => { state.period = periodFor('month', shiftMonth(p.month, 1)); render(); },
+  });
   $$('.bars .col', page).forEach((c) => c.addEventListener('click', () => { state.period = periodFor('month', c.dataset.month); render(); }));
+  $('#perf-more', page)?.addEventListener('click', () => { perfAll = !perfAll; render(); });
+  $$('[data-pcat]', page).forEach((b) => b.addEventListener('click', () => {
+    resetFilter();
+    Object.assign(state.filter, { from: p.from, to: p.to, type: 'expense', cat: b.dataset.pcat, sub: b.dataset.psub });
+    location.hash = 'tx';
+  }));
   $$('[data-sub]', page).forEach((b) => b.addEventListener('click', () => {
     resetFilter();
     Object.assign(state.filter, { from: p.from, to: p.to, type: 'expense', cat: b.dataset.cat, sub: b.dataset.sub === b.dataset.cat ? '' : b.dataset.sub });

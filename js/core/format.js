@@ -66,9 +66,50 @@ export const PALETTE = ['#5f9483', '#c48a6a', '#7d8fbf', '#c9a45c', '#a7739b', '
 export function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 export const colorOf = (name) => PALETTE[hash(name) % PALETTE.length];
 export const initials = (s) => (String(s || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('') || '?').toUpperCase();
+// ---------- category & wallet icons ----------
+// An emoji per category from its name (first match wins, so specific words come first).
+// A user's own pick (sub.icon / group.icon in Kelola Kategori) always wins.
+export const CAT_ICONS = [
+  [/zakat/i, '🕌'], [/sedekah|shodaqoh|infa[qk]|wakaf/i, '🤲'], [/sosial|santunan|donasi/i, '🤝'],
+  [/darurat/i, '🛡️'], [/sekolah|pendidikan|spp|kursus|buku|les\b/i, '🎓'], [/kurban|qurban/i, '🐐'],
+  [/idul fitri|lebaran|thr/i, '🎁'], [/umroh|umrah|haji/i, '🕋'], [/psikolog/i, '🧠'], [/sertifikat/i, '📜'],
+  [/sawah|panen|tani/i, '🌾'], [/momentum/i, '⭐'],
+  [/belanja harian|dapur|sayur|pasar|groceries|sembako/i, '🛒'], [/makan|resto|kuliner|jajan|kopi|nasi/i, '🍜'],
+  [/listrik|pln|token/i, '⚡'], [/gas|galon|air minum|pdam/i, '💧'], [/internet|wifi|indihome/i, '🌐'],
+  [/pulsa|paket data|kuota/i, '📱'], [/transport|bensin|bbm|parkir|ojek|ojol|grab|gojek|tol\b|kendaraan|motor|mobil/i, '🚗'],
+  [/sufor|susu|bayi|anak/i, '🍼'], [/kesehatan|obat|dokter|bpjs|rumah sakit|klinik|vitamin/i, '🩺'],
+  [/kebutuhan bulanan|rumah tangga|sabun|toiletries/i, '🧺'], [/biaya transaksi|admin|transfer fee|biaya transfer/i, '🧾'],
+  [/laundry|cuci|setrika/i, '👕'], [/langganan|digital|claude|netflix|spotify|youtube|software|\bai\b/i, '💻'],
+  [/nafkah|istri/i, '💞'], [/pegangan|suami|uang saku|jajan anak/i, '👛'], [/renang/i, '🏊'],
+  [/hiburan|liburan|rekreasi|wisata|bioskop|game/i, '🎉'], [/fashion|baju|pakaian|sepatu/i, '👗'],
+  [/tudung|gorden|perabot|furnitur|dekorasi|tukang|renovasi|talang/i, '🛋️'], [/kontrakan|sewa|kos\b|cicilan rumah|kpr/i, '🏠'],
+  [/akomodasi|hotel|perjalanan|travel|solo/i, '🧳'], [/cicilan|kredit|paylater|utang|piutang/i, '💳'],
+  [/asuransi/i, '☂️'], [/kado|hadiah|bonus/i, '🎁'], [/gaji|salary|upah/i, '💰'], [/investasi|saham|reksa|emas/i, '📈'],
+  [/pengembalian|refund|reimburse|cashback/i, '🔄'], [/freelance|proyek|usaha|jualan/i, '💼'],
+  [/saldo awal/i, '🏁'], [/penyesuaian/i, '⚖️'], [/harian/i, '📅'], [/tabungan|saving/i, '🐷'],
+  [/^kebutuhan$/i, '🏠'], [/^keinginan$/i, '✨'], [/^pemasukan$/i, '💰'], [/pengeluaran|lainnya/i, '📦'],
+];
+export const WALLET_ICONS = [
+  [/cash|tunai|dompet/i, '💵'], [/gopay|ovo|\bdana\b|shopee|linkaja|e-?wallet|flip/i, '📱'],
+  [/tabungan|saving|deposito/i, '🐷'], [/emas|gold/i, '🪙'],
+  [/bsi|bca|bri|bni|mandiri|btn|cimb|jago|seabank|blu|permata|danamon|bank|rekening/i, '🏦'], [/./, '👛'],
+];
+export function iconOf(name) {
+  if (!name) return '';
+  for (const g of state.cats || []) {
+    if (g.name === name && g.icon) return g.icon;
+    const s = g.subs?.find((x) => x.name === name && x.icon);
+    if (s) return s.icon;
+  }
+  return CAT_ICONS.find(([rx]) => rx.test(name))?.[1] || '';
+}
+export const walletIcon = (name) => (state.settings.walletIcons || {})[name] || WALLET_ICONS.find(([rx]) => rx.test(name))[1];
+// what goes inside an avatar: the emoji, or initials when nothing fits
+export const avText = (name, wallet = false) => { const e = wallet ? walletIcon(name) : iconOf(name); return e ? `<b class="emo">${e}</b>` : esc(initials(name)); };
 export function avatar(t) {
-  if (t.type === 'transfer') return `<span class="av" style="background:var(--transfer-soft);color:var(--transfer)">${ic('swap')}</span>`;
+  const saving = t.type === 'transfer' && (state.cats || []).find((g) => g.name === t.category)?.type === 'transfer';
+  if (t.type === 'transfer' && !saving) return `<span class="av" style="background:var(--transfer-soft);color:var(--transfer)">${ic('swap')}</span>`;
   const name = t.subcategory || t.category || TYPES[t.type];
   const c = colorOf(name);
-  return `<span class="av" style="background:${c}22;color:${c}">${esc(initials(name))}</span>`;
+  return `<span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>`;
 }

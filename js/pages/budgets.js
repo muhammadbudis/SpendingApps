@@ -1,27 +1,29 @@
-// Anggaran (monthly budgets) page and its sheets.
+// Anggaran (monthly budgets) page, the month editor, and the single-row sheet.
+// Numbers come from js/features/budget-model.js, the same functions the Transaksi page uses.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr } from '../core/i18n.js';
-import { money, monthName, num, shiftMonth, today } from '../core/format.js';
+import { colorOf, initials, money, monthName, monthShort, num, shiftMonth, today, avText, iconOf } from '../core/format.js';
 import { inMonth, months, saveSettings, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
-import { alertRows, checkBudgets, notify, notifyPermission } from '../features/budget-alerts.js';
-import { budgetRowHtml, budgetRows, groupItems, groupType, hasBudget, isSavingGroup, monthBudget } from '../features/budget-model.js';
-import { catOf, catSubs, GROUP_DESC, saveCats, TYPE_LABEL } from '../features/categories.js';
+import { alertRows, checkBudgets, notifyPermission } from '../features/budget-alerts.js';
+import { budgetRowHtml, budgetRows, groupItems, groupSummary, groupType, hasBudget, isSavingGroup, monthBudget, prevBudgetMonth } from '../features/budget-model.js';
+import { downloadBudgetTemplate, pickBudgetFile } from '../features/budget-import.js';
+import { catOf, catSubs, GROUP_DESC, needsSuggestions, saveCats, TYPE_LABEL } from '../features/categories.js';
 import { ic } from '../ui/icons.js';
+import { monthOptions, periodBar } from '../ui/period-bar.js';
 import { enableNotifications } from '../features/notifications.js';
 import { render, toast } from '../ui/shell.js';
 
-// ---------- budgets ----------
+export { prevBudgetMonth };
+
+// ---------- data helpers ----------
 export const saveBudgets = async () => {
   for (const [ym, m] of Object.entries(state.mbudgets)) if (!Object.keys(m).length) delete state.mbudgets[ym];
   await Promise.all([db.setKV('mbudgets', state.mbudgets), db.setKV('budgetSubs', state.budgetSubs)]);
   cloud.saveMeta();
 };
-// latest month before ym that has a budget
-export const prevBudgetMonth = (ym) => Object.keys(state.mbudgets).filter((m) => m < ym && hasBudget(m)).sort().at(-1) || '';
 export const budgetTotal = (ym, saving = false) => budgetRows(ym).filter((b) => b.saving === saving).reduce((a, b) => a + b.amount, 0);
-// subcategories known for a group: from transactions, custom ones, and ones used in budgets
 export const groupSubs = (cat) => catSubs(cat);
 export const addSub = (cat, sub) => { const g = catOf(cat); if (g && !g.subs.some((x) => x.name === sub)) g.subs.push({ name: sub, hidden: false }); };
 export function budgetGroups(ym) {
@@ -29,105 +31,170 @@ export function budgetGroups(ym) {
   const used = Object.keys(monthBudget(ym)).map((k) => k.split('::')[0]);
   return [...new Set([...visible, ...used])];
 }
+const round1k = (v) => Math.round(v / 1000) * 1000;
+const spendIn = (ym, cat, sub) => sum(groupItems(inMonth(ym), cat).filter((t) => !sub || t.subcategory === sub));
 export function avgSpend(cat, sub, before = today().slice(0, 7)) {
-  const ms = [1, 2, 3].map((i) => shiftMonth(before, -i));
-  const vals = ms.map((m) => sum(groupItems(inMonth(m), cat).filter((t) => !sub || t.subcategory === sub)));
+  const vals = [1, 2, 3].map((i) => spendIn(shiftMonth(before, -i), cat, sub));
   const used = vals.filter(Boolean).length;
-  return used ? Math.round(vals.reduce((a, b) => a + b, 0) / used / 1000) * 1000 : 0;
+  return used ? round1k(vals.reduce((a, b) => a + b, 0) / used) : 0;
 }
+
+// the three ways to fill a month automatically
+export const SOURCES = {
+  copy: { label: 'Anggaran {m}', short: 'Anggaran {s}', hint: 'Sama persis dengan anggaran {m}' },
+  last: { label: 'Pengeluaran {m}', short: 'Terpakai {s}', hint: 'Sesuai yang benar-benar terpakai di {m}' },
+  avg: { label: 'Rata-rata 3 bulan', short: 'Rata-rata 3 bln', hint: 'Rata-rata pengeluaran 3 bulan terakhir' },
+};
+export function sourceValues(ym, src) {
+  const out = {};
+  if (src === 'copy') { const p = prevBudgetMonth(ym); if (p) Object.assign(out, monthBudget(p)); return out; }
+  const last = shiftMonth(ym, -1);
+  for (const g of budgetGroups(ym)) {
+    for (const s of groupSubs(g)) {
+      const v = src === 'last' ? round1k(spendIn(last, g, s)) : avgSpend(g, s, ym);
+      if (v) out[`${g}::${s}`] = v;
+    }
+  }
+  return out;
+}
+const sourceLabel = (ym, src, key = 'label') => { const m = src === 'copy' ? prevBudgetMonth(ym) : shiftMonth(ym, -1); return tr(SOURCES[src][key], { m: monthName(m), s: monthShort(m) }); };
+
+// "Salin otomatis tiap tanggal 1": the current month gets last month's budget the first time the app opens
+export async function autoCopyBudget() {
+  const ym = today().slice(0, 7);
+  if (!state.settings.budgetAutoCopy || hasBudget(ym)) return false;
+  const prev = prevBudgetMonth(ym);
+  if (!prev) return false;
+  state.mbudgets[ym] = { ...monthBudget(prev) };
+  await saveBudgets();
+  toast(tr('Anggaran {m} otomatis disalin dari {p}', { m: monthName(ym), p: monthName(prev) }));
+  return true;
+}
+
+// ---------- page ----------
 export function budgetMonthNav() {
   const cur = today().slice(0, 7);
   const first = [months().at(-1), ...Object.keys(state.mbudgets)].filter(Boolean).sort()[0] || cur;
+  const last = shiftMonth(cur, 1);
   const m = state.bmonth;
-  return `<div class="month-nav"><button class="icon-btn" id="bprev" aria-label="${tr('Bulan sebelumnya')}" ${m <= first ? 'disabled' : ''}>${ic('left')}</button>
-    <b>${monthName(m)}${m === cur ? ` <span class="tag small">${tr('Bulan ini')}</span>` : ''}</b><button class="icon-btn" id="bnext" aria-label="${tr('Bulan berikutnya')}" ${m >= shiftMonth(cur, 1) ? 'disabled' : ''}>${ic('right')}</button></div>`;
+  return periodBar({ id: 'bpbar', month: m, label: monthName(m), canPrev: m > first, canNext: m < last, options: monthOptions(first < m ? first : m, last > m ? last : m) });
 }
+const autoSwitch = () => `<label class="auto-copy"><span class="txt"><b>${tr('Salin otomatis tiap tanggal 1')}</b><small>${tr('Anggaran bulan baru langsung diisi dari bulan sebelumnya. Tetap bisa diubah.')}</small></span>
+  <span class="switch"><input type="checkbox" id="bauto" ${state.settings.budgetAutoCopy ? 'checked' : ''}><i></i></span></label>`;
+
+function setupCard(ym) {
+  const prev = prevBudgetMonth(ym);
+  const last = shiftMonth(ym, -1);
+  const hasLast = inMonth(last).length > 0;
+  const opt = (src, icon, sub, primary) => `<button class="btn ${primary ? 'primary' : 'ghost'}" data-src="${src}">${ic(icon)}<span>${sourceLabel(ym, src)}<small>${sub}</small></span></button>`;
+  return `<div class="card setup">
+    <div class="art">${ic('target')}</div>
+    <h3>${tr('Anggaran {m} belum dibuat', { m: monthName(ym, 'long') })}</h3>
+    <p class="small muted">${tr('Pilih cara mengisinya. Semua angka bisa dicek dan diubah dulu sebelum disimpan.')}</p>
+    <div class="setup-actions">
+      ${prev ? opt('copy', 'copy', tr('{n} pos · {x}', { n: Object.keys(monthBudget(prev)).length, x: money(budgetTotal(prev) + budgetTotal(prev, true)) }), true) : ''}
+      ${hasLast ? opt('last', 'list', tr('Sesuai yang benar-benar terpakai di {m}', { m: monthName(last) }), !prev) : ''}
+      ${opt('avg', 'spark', tr('Rata-rata pengeluaran 3 bulan terakhir'), !prev && !hasLast)}
+      <button class="btn ghost" data-src="">${ic('edit')}<span>${tr('Isi manual')}<small>${tr('Mulai dari kosong')}</small></span></button>
+    </div>
+    ${autoSwitch()}</div>`;
+}
+
+function groupCard(ym, g) {
+  const s = groupSummary(ym, g);
+  const desc = GROUP_DESC[g] || tr(TYPE_LABEL[groupType(g)]);
+  const unb = s.unbudgeted.map((u) => {
+    const name = u.sub || tr('Tanpa sub kategori');
+    const c = colorOf(name);
+    return `<button class="cat-row unb" data-addbud="${esc(g)}" data-sub="${esc(u.sub)}"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>
+      <span class="main"><span class="top"><span class="nm">${esc(name)}</span><b>${money(u.spent)}</b></span>
+      <span class="meta"><span>${tr('Belum ada anggaran')}</span>${u.sub ? `<span class="link-ish">＋ ${tr('Atur')}</span>` : ''}</span></span></button>`;
+  }).join('');
+  return `<section class="card bgroup" data-g="${esc(g)}">
+    <div class="bg-head"><span class="gi g-${esc(g.toLowerCase())}">${iconOf(g) ? `<b class="emo">${iconOf(g)}</b>` : ic(s.saving ? 'piggy' : 'home')}</span>
+      <div class="gt"><h2>${esc(tr(g))}</h2><small>${desc ? tr(desc) : ''}</small></div>
+      <div class="gv"><b class="${s.cls === 'over' ? 'neg' : ''}">${s.amount ? Math.round(s.pct * 100) + '%' : '–'}</b></div></div>
+    ${s.amount ? `<span class="progress ${s.cls}" style="display:block"><i style="width:${Math.min(100, s.pct * 100)}%"></i></span>
+    <div class="meta small"><span>${tr(s.saving ? 'Terkumpul {a} dari {b}' : 'Terpakai {a} dari {b}', { a: money(s.spent), b: money(s.amount) })}</span></div>` : ''}
+    <div class="bg-rows">${s.list.map(budgetRowHtml).join('')}${unb ? (s.list.length ? `<details class="unb-box" ${state.bUnbOpen?.[g] ? 'open' : ''} data-unb="${esc(g)}"><summary><span>${tr('{n} sub kategori belum dianggarkan', { n: s.unbudgeted.length })}</span><b>${money(s.unbudgeted.reduce((a, u) => a + u.spent, 0))}</b></summary>${unb}</details>` : unb) : ''}${!s.list.length && !unb ? `<p class="muted small">${tr('Belum ada pos anggaran di grup ini.')}</p>` : ''}</div>
+    <button class="link small addsub" data-addsub="${esc(g)}">${ic('plus')}${tr('Tambah pos anggaran')}</button>
+  </section>`;
+}
+
 export function renderBudgets(page) {
   state.bmonth ||= today().slice(0, 7);
   const ym = state.bmonth;
   const rows = budgetRows(ym);
-  const prev = prevBudgetMonth(ym);
   const notifOff = state.settings.budgetAlerts && !(state.settings.notify && notifyPermission() === 'granted') && notifyPermission() !== 'unsupported';
   let body;
-  if (!rows.length) {
-    body = `<div class="card setup">
-      <div class="art">${ic('target')}</div>
-      <h3>${tr('Anggaran {m} belum dibuat', { m: monthName(ym, 'long') })}</h3>
-      <p class="small muted">${tr('Setiap tanggal 1, buat anggaran untuk bulan itu. Salin dari bulan sebelumnya atau isi sendiri per sub kategori.')}</p>
-      <div class="setup-actions">
-        ${prev ? `<button class="btn primary" id="bcopy">${ic('copy')}<span>${tr('Salin dari {m}', { m: monthName(prev) })}<small>${tr('{n} pos · {x}', { n: Object.keys(monthBudget(prev)).length, x: money(budgetTotal(prev) + budgetTotal(prev, true)) })}</small></span></button>` : ''}
-        <button class="btn ${prev ? 'ghost' : 'primary'}" id="bmanual">${ic('plus')}<span>${tr('Buat manual')}<small>${tr('Isi per sub kategori, ada saran rata-rata 3 bulan')}</small></span></button>
-      </div></div>`;
-  } else {
-    const exp = rows.filter((b) => !b.saving), sav = rows.filter((b) => b.saving);
-    const tb = exp.reduce((a, b) => a + b.amount, 0), ts = sum(budgetGroups(ym).filter((g) => !isSavingGroup(g)).flatMap((g) => groupItems(inMonth(ym), g)));
-    const sb = sav.reduce((a, b) => a + b.amount, 0), ss = sav.reduce((a, b) => a + b.spent, 0);
-    const groupCard = (g) => {
-      const list = rows.filter((b) => b.cat === g);
-      const saving = isSavingGroup(g);
-      const amount = list.reduce((a, b) => a + b.amount, 0);
-      const all = groupItems(inMonth(ym), g);
-      const spent = saving ? list.reduce((a, b) => a + b.spent, 0) : sum(all);
-      const budgeted = new Set(list.map((b) => b.sub));
-      const outside = list.some((b) => !b.sub) ? 0 : sum(all.filter((t) => !budgeted.has(t.subcategory)));
-      const pct = amount ? spent / amount : 0;
-      const cls = saving ? 'save' : pct > 1 ? 'over' : pct * 100 >= state.settings.alertAt ? 'warn' : '';
-      const desc = GROUP_DESC[g] || tr(TYPE_LABEL[groupType(g)]);
-      return `<section class="card bgroup" data-g="${esc(g)}">
-        <div class="bg-head"><span class="gi g-${esc(g.toLowerCase())}">${ic(saving ? 'piggy' : g === 'Keinginan' ? 'heart' : 'home')}</span>
-          <div class="gt"><h2>${esc(tr(g))}</h2><small>${desc ? tr(desc) : ''}</small></div>
-          <div class="gv"><b class="${cls === 'over' ? 'neg' : ''}">${amount ? Math.round(pct * 100) + '%' : '–'}</b></div></div>
-        ${amount ? `<span class="progress ${cls}" style="display:block"><i style="width:${Math.min(100, pct * 100)}%"></i></span>
-        <div class="meta small"><span>${tr(saving ? 'Terkumpul {a} dari {b}' : 'Terpakai {a} dari {b}', { a: money(spent), b: money(amount) })}</span></div>` : ''}
-        <div class="bg-rows">${list.map(budgetRowHtml).join('') || `<p class="muted small">${tr('Belum ada pos anggaran di grup ini.')}</p>`}</div>
-        ${outside ? `<p class="small muted outside">${ic('info')}${tr('{x} terpakai di sub kategori tanpa anggaran', { x: money(outside) })}</p>` : ''}
-        <button class="btn ghost block" data-addsub="${esc(g)}">${ic('plus')}${tr('Tambah sub kategori')}</button>
-      </section>`;
-    };
-    body = `<section class="hero"><div class="lbl">${tr('Sisa anggaran belanja')}</div><div class="big" style="margin-bottom:10px">${money(tb - ts)}</div>
-      <div class="progress" style="background:rgb(255 255 255 / .2)"><i style="width:${Math.min(100, (ts / Math.max(1, tb)) * 100)}%;background:#fff"></i></div>
+  if (!rows.length) body = setupCard(ym);
+  else {
+    const groups = budgetGroups(ym).map((g) => groupSummary(ym, g));
+    const exp = groups.filter((g) => !g.saving && g.amount), sav = groups.filter((g) => g.saving && g.amount);
+    const tb = exp.reduce((a, g) => a + g.amount, 0), ts = exp.reduce((a, g) => a + g.spent, 0);
+    const sb = sav.reduce((a, g) => a + g.amount, 0), ss = sav.reduce((a, g) => a + g.spent, 0);
+    const r = alertRows(ym).filter((b) => b.pct * 100 >= state.settings.alertAt);
+    const o = r.filter((b) => b.pct > 1).length;
+    body = `<section class="hero"><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
+        <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
+      <div class="progress" style="background:rgb(255 255 255 / .2);margin-top:10px"><i style="width:${Math.min(100, (ts / Math.max(1, tb)) * 100)}%;background:#fff"></i></div>
       <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div></section>
-      ${(() => { const r = alertRows(ym).filter((b) => b.pct * 100 >= state.settings.alertAt); const o = r.filter((b) => b.pct > 1).length; return r.length ? `<div class="bsum"><span class="neg">● ${tr('{n} lewat batas', { n: o })}</span><span class="warnc">● ${tr('{n} hampir habis', { n: r.length - o })}</span></div>` : ''; })()}
-      ${budgetGroups(ym).map(groupCard).join('')}
-      <div class="btn-row"><button class="btn ghost" id="bmanual">${ic('list')}${tr('Ubah semua')}</button>${prev ? `<button class="btn ghost" id="bcopy">${ic('copy')}${tr('Salin ulang dari {m}', { m: monthName(prev) })}</button>` : ''}</div>
-      <button class="link small" id="bclear" style="align-self:center;color:var(--expense)">${tr('Hapus anggaran {m}', { m: monthName(ym) })}</button>`;
+      ${r.length ? `<div class="bsum">${o ? `<span class="neg">● ${tr('{n} lewat batas', { n: o })}</span>` : ''}${r.length - o ? `<span class="warnc">● ${tr('{n} hampir habis', { n: r.length - o })}</span>` : ''}</div>` : ''}
+      ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
+      <div class="bgrid">${budgetGroups(ym).map((g) => groupCard(ym, g)).join('')}</div>`;
   }
-  page.innerHTML = `${budgetMonthNav()}
+  const nav = budgetMonthNav();
+  page.innerHTML = `${nav.html}
     ${notifOff ? `<button class="alert warn" id="bnotif"><span class="mi">${ic('bell')}</span><span class="txt"><b>${tr('Aktifkan notifikasi anggaran')}</b><small>${tr('Dapat pemberitahuan di HP saat sub kategori hampir habis atau lewat batas, dan saat bulan baru dimulai.')}</small></span><span class="chev">${ic('right')}</span></button>` : ''}
     ${body}
+    <div class="bimport-row"><button type="button" class="btn ghost" id="bimport">${ic('upload')}${tr('Impor anggaran')}</button><button type="button" class="btn ghost" id="btpl">${ic('download')}${tr('Unduh template')}</button></div>
+    <p class="small muted bimport-note">${tr('Impor dari Excel / CSV dengan kolom Kategori, Sub Kategori, Anggaran. Hanya anggaran {m} yang diisi, transaksi tidak berubah.', { m: monthName(ym) })}</p>
     <a class="btn ghost block" href="#categories">${ic('grid')}${tr('Kelola kategori & sub kategori')}</a>`;
-  $('#bprev', page).onclick = () => { state.bmonth = shiftMonth(state.bmonth, -1); render(); };
-  $('#bnext', page).onclick = () => { state.bmonth = shiftMonth(state.bmonth, 1); render(); };
+  nav.bind(page, {
+    onPrev: () => { state.bmonth = shiftMonth(state.bmonth, -1); render(); },
+    onNext: () => { state.bmonth = shiftMonth(state.bmonth, 1); render(); },
+    onSelect: (v) => { state.bmonth = v; render(); },
+  });
   $('#bnotif', page)?.addEventListener('click', async () => { await enableNotifications(); render(); });
-  $('#bcopy', page)?.addEventListener('click', async () => {
-    if (rows.length && !confirm(tr('Ganti anggaran {m} dengan salinan dari {p}?', { m: monthName(ym), p: monthName(prev) }))) return;
-    state.mbudgets[ym] = { ...monthBudget(prev) };
-    await saveBudgets(); toast(tr('Anggaran disalin dari {m}', { m: monthName(prev) })); render();
-  });
-  $('#bmanual', page)?.addEventListener('click', () => openBudgetBulk(ym));
-  $('#bclear', page)?.addEventListener('click', async () => {
-    if (!confirm(tr('Hapus semua anggaran {m}?', { m: monthName(ym) }))) return;
-    delete state.mbudgets[ym]; await saveBudgets(); render();
-  });
+  $('#bedit', page)?.addEventListener('click', () => openBudgetEditor(ym));
+  $('#bimport', page).onclick = () => pickBudgetFile(ym);
+  $('#btpl', page).onclick = () => downloadBudgetTemplate(ym);
+  $$('[data-src]', page).forEach((b) => b.onclick = () => openBudgetEditor(ym, b.dataset.src));
+  $('#bauto', page)?.addEventListener('change', async (e) => { state.settings.budgetAutoCopy = e.target.checked; await saveSettings(); });
   $$('[data-addsub]', page).forEach((b) => b.onclick = () => openBudgetSheet(ym, null, b.dataset.addsub));
+  $$('[data-addbud]', page).forEach((b) => b.onclick = () => b.dataset.sub ? openBudgetSheet(ym, null, b.dataset.addbud, b.dataset.sub) : showTx(ym, b.dataset.addbud, ''));
   $$('[data-budget]', page).forEach((b) => b.addEventListener('click', () => openBudgetSheet(ym, b.dataset.budget)));
-  $$('[data-alert]', page).forEach((b) => b.addEventListener('click', () => {
-    const k = b.dataset.alert;
-    if (!k.startsWith('group:')) openBudgetSheet(ym, k);
-  }));
+  $$('[data-unb]', page).forEach((d) => d.addEventListener('toggle', () => { (state.bUnbOpen ||= {})[d.dataset.unb] = d.open; }));
 }
-// one sub category budget: add / edit / delete
-export function openBudgetSheet(ym, key, group = 'Kebutuhan') {
+
+// open the transactions list filtered on one budget row
+export function showTx(ym, cat, sub) {
+  Object.assign(state.filter, { month: ym, type: '', cat, sub: sub || '', wallet: '', from: '', to: '', q: '' });
+  state.txView = 'list';
+  $('#sheet').open && $('#sheet').close();
+  location.hash = 'tx';
+}
+
+// ---------- one budget row: add / edit / delete ----------
+export function openBudgetSheet(ym, key, group = 'Kebutuhan', presetSub = '') {
   const sheet = $('#sheet');
-  let [cat, sub] = key ? key.split('::') : [group, ''];
+  let [cat, sub] = key ? key.split('::') : [group, presetSub];
   sub = sub || '';
   let amount = key ? monthBudget(ym)[key] : 0;
   let fresh = false;
   const draw = () => {
     const taken = new Set(Object.keys(monthBudget(ym)).filter((k) => k !== key));
     const subs = groupSubs(cat).filter((s) => !taken.has(`${cat}::${s}`));
-    const sug = (sub || !fresh) ? avgSpend(cat, sub, ym) : 0;
+    if (sub && !fresh && !subs.includes(sub)) subs.unshift(sub);
     const saving = isSavingGroup(cat);
+    const last = shiftMonth(ym, -1);
+    const prev = prevBudgetMonth(ym);
+    const hints = (sub || !fresh) ? [
+      prev && monthBudget(prev)[sub ? `${cat}::${sub}` : cat] ? [tr('Anggaran {m}', { m: monthShort(prev) }), monthBudget(prev)[sub ? `${cat}::${sub}` : cat]] : null,
+      [tr('Terpakai {m}', { m: monthShort(last) }), round1k(spendIn(last, cat, sub))],
+      [tr('Rata-rata 3 bln'), avgSpend(cat, sub, ym)],
+    ].filter((h) => h && h[1]) : [];
+    const spentNow = key ? spendIn(ym, cat, sub) : 0;
     sheet.innerHTML = `<form class="sheet-in" id="bf"><div class="grab"></div>
       <div class="sheet-head"><h2>${tr(key ? 'Ubah anggaran' : 'Tambah anggaran')} · ${monthName(ym)}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
       <div class="row">
@@ -139,17 +206,19 @@ export function openBudgetSheet(ym, key, group = 'Kebutuhan') {
           ${fresh ? `<input id="bsubnew" class="input" style="margin-top:8px" placeholder="${tr('Nama sub kategori')}" value="${esc(sub)}" autocomplete="off">` : ''}</label>
       </div>
       <label class="amount-in ${saving ? 'income' : 'expense'}"><span>Rp</span><input id="bamt" inputmode="numeric" placeholder="0" value="${amount ? num(amount) : ''}" aria-label="${tr(saving ? 'Target bulan ini' : 'Batas bulan ini')}"></label>
-      <p class="muted small" style="text-align:center">${tr(saving ? 'Target menabung bulan ini' : 'Batas belanja bulan ini')}</p>
-      ${sug ? `<button type="button" class="btn soft" id="bsug">${ic('spark')}${tr('Pakai rata-rata 3 bulan: {x}', { x: money(sug, { force: true }) })}</button>` : ''}
+      <p class="muted small" style="text-align:center">${tr(saving ? 'Target menabung bulan ini' : 'Batas belanja bulan ini')}${key ? ' · ' + tr('terpakai {x}', { x: money(spentNow) }) : ''}</p>
+      ${hints.length ? `<div class="quickfill"><span class="small muted">${tr('Isi cepat')}</span>${hints.map(([l, v]) => `<button type="button" class="qf" data-v="${v}"><small>${esc(l)}</small><b>${money(v, { force: true })}</b></button>`).join('')}</div>` : ''}
       <p class="error" id="berr"></p>
-      <div class="actions">${key ? `<button type="button" class="btn danger" id="bdel">${ic('trash')}${tr('Hapus')}</button>` : ''}<button class="btn primary" type="submit">${tr('Simpan')}</button></div></form>`;
+      <div class="actions">${key ? `<button type="button" class="btn danger" id="bdel">${ic('trash')}${tr('Hapus')}</button>` : ''}<button class="btn primary" type="submit">${tr('Simpan')}</button></div>
+      ${key ? `<button type="button" class="link small inline-ic" id="btx" style="align-self:center">${ic('list')}${tr('Lihat transaksinya')}</button>` : ''}</form>`;
     const readAmt = () => (amount = Number($('#bamt', sheet).value.replace(/\D/g, '')) || 0);
     const readSub = () => { if (fresh) sub = ($('#bsubnew', sheet)?.value || '').trim(); };
     $('[data-close]', sheet).onclick = () => sheet.close();
     $('#bcat', sheet).onchange = (e) => { readAmt(); cat = e.target.value; sub = ''; fresh = false; draw(); };
     $('#bsub', sheet).onchange = (e) => { readAmt(); fresh = e.target.value === '__new'; sub = fresh ? '' : e.target.value; draw(); if (fresh) $('#bsubnew', sheet).focus(); };
     $('#bamt', sheet).oninput = (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? num(Number(d)) : ''; };
-    $('#bsug', sheet)?.addEventListener('click', () => { amount = sug; $('#bamt', sheet).value = num(sug); });
+    $$('.qf', sheet).forEach((b) => b.onclick = () => { amount = Number(b.dataset.v); $('#bamt', sheet).value = num(amount); });
+    $('#btx', sheet)?.addEventListener('click', () => showTx(ym, cat, sub));
     $('#bdel', sheet)?.addEventListener('click', async () => {
       delete state.mbudgets[ym][key];
       await saveBudgets(); sheet.close(); toast(tr('Anggaran dihapus')); render();
@@ -161,7 +230,7 @@ export function openBudgetSheet(ym, key, group = 'Kebutuhan') {
       if (!amount) return void ($('#berr', sheet).textContent = tr('Jumlah harus lebih dari 0.'));
       const nk = sub ? `${cat}::${sub}` : cat;
       if (nk !== key && monthBudget(ym)[nk] != null) return void ($('#berr', sheet).textContent = tr('Sub kategori ini sudah punya anggaran bulan ini.'));
-      if (fresh && sub) { addSub(cat, sub); await saveCats(); }
+      if (sub && !groupSubs(cat).includes(sub)) { addSub(cat, sub); await saveCats(); }
       state.mbudgets[ym] ||= {};
       if (key) delete state.mbudgets[ym][key];
       state.mbudgets[ym][nk] = amount;
@@ -173,53 +242,109 @@ export function openBudgetSheet(ym, key, group = 'Kebutuhan') {
   sheet.showModal();
 }
 
-// all sub categories at once (manual monthly setup)
-export function openBudgetBulk(ym) {
+// ---------- the whole month: fill automatically, then review and save ----------
+export function openBudgetEditor(ym, startSource) {
   const sheet = $('#sheet');
   const cur = monthBudget(ym);
   const groups = budgetGroups(ym);
-  const rowsOf = (g) => [...new Set([...groupSubs(g), ...Object.keys(cur).filter((k) => k.startsWith(g + '::')).map((k) => k.split('::')[1])])];
-  const field = (g, s) => {
+  const prev = prevBudgetMonth(ym);
+  const last = shiftMonth(ym, -1);
+  const prevB = prev ? monthBudget(prev) : {};
+  const lastSpend = (g, s) => round1k(spendIn(last, g, s));
+  // start values: what is saved, or the chosen source for an empty month
+  let src = startSource || '';
+  let values = hasBudget(ym) && !startSource ? { ...cur } : startSource ? sourceValues(ym, startSource) : {};
+  const subsOf = (g) => [...new Set([...groupSubs(g), ...Object.keys({ ...cur, ...prevB }).filter((k) => k.startsWith(g + '::')).map((k) => k.split('::')[1])])];
+  const fieldHtml = (g, s) => {
     const k = `${g}::${s}`;
-    const sug = avgSpend(g, s, ym);
-    return `<label class="brow"><span class="nm">${esc(s)}${sug ? `<small>${tr('rata-rata {x}', { x: money(sug, { force: true }) })}</small>` : ''}</span>
-      <input data-k="${esc(k)}" data-sug="${sug}" inputmode="numeric" placeholder="0" value="${cur[k] ? num(cur[k]) : ''}" autocomplete="off"></label>`;
+    const pv = prevB[k], ls = lastSpend(g, s), av = avgSpend(g, s, ym);
+    const hint = [pv ? tr('Anggaran {m} {x}', { m: monthShort(prev), x: num(pv) }) : '', ls ? tr('Terpakai {m} {x}', { m: monthShort(last), x: num(ls) }) : (av ? tr('Rata-rata {x}', { x: num(av) }) : '')].filter(Boolean).join(' · ');
+    return `<label class="brow"><span class="nm">${esc(s)}${hint ? `<small>${hint}</small>` : ''}</span>
+      <input data-k="${esc(k)}" inputmode="numeric" placeholder="0" value="${values[k] ? num(values[k]) : ''}" autocomplete="off"></label>`;
   };
-  sheet.innerHTML = `<form class="sheet-in" id="bbf"><div class="grab"></div>
+  const groupHtml = (g) => {
+    const subs = subsOf(g);
+    const main = subs.filter((s) => { const k = `${g}::${s}`; return values[k] || prevB[k] || lastSpend(g, s) || avgSpend(g, s, ym); });
+    const rest = subs.filter((s) => !main.includes(s));
+    return `<details class="bulk-g" ${isSavingGroup(g) && !main.some((s) => values[`${g}::${s}`]) ? '' : 'open'}><summary><span class="gname"><b>${esc(tr(g))}</b><small class="muted">${tr(isSavingGroup(g) ? 'Target menabung' : 'Batas belanja')}</small></span><b class="gsum" data-gt="${esc(g)}"></b></summary>
+      <div class="bulk-rows">${main.map((s) => fieldHtml(g, s)).join('')}
+      ${rest.length ? `<details class="more-subs"><summary>${tr('{n} sub kategori lain', { n: rest.length })}</summary>${rest.map((s) => fieldHtml(g, s)).join('')}</details>` : ''}
+      ${!subs.length ? `<p class="muted small">${tr('Belum ada sub kategori.')}</p>` : ''}
+      <div class="newsubs" data-newg="${esc(g)}"></div>
+      <button type="button" class="link small" data-addnew="${esc(g)}">${ic('plus')}${tr('Sub kategori baru')}</button></div></details>`;
+  };
+  const srcBtn = (k) => (k === 'copy' && !prev) || (k === 'last' && !inMonth(last).length) ? '' : `<button type="button" data-fill="${k}" aria-pressed="${src === k}">${sourceLabel(ym, k, 'short')}</button>`;
+  sheet.innerHTML = `<form class="sheet-in beditor" id="bbf"><div class="grab"></div>
     <div class="sheet-head"><h2>${tr('Anggaran {m}', { m: monthName(ym) })}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
-    <p class="muted small">${tr('Isi batas per sub kategori. Kosongkan yang tidak perlu dianggarkan.')}</p>
-    <button type="button" class="btn soft" id="bfill">${ic('spark')}${tr('Isi yang kosong dengan rata-rata 3 bulan')}</button>
-    ${groups.map((g) => `<details class="bulk-g" ${isSavingGroup(g) ? '' : 'open'}><summary><b>${esc(tr(g))}</b><span class="muted small" data-gt="${esc(g)}"></span></summary>
-      <div class="bulk-rows">${rowsOf(g).map((s) => field(g, s)).join('') || `<p class="muted small">${tr('Belum ada sub kategori.')}</p>`}</div>
-      <div class="row newsub"><input class="input" data-newsub="${esc(g)}" placeholder="${tr('Sub kategori baru')}" autocomplete="off"><input class="input" data-newamt="${esc(g)}" inputmode="numeric" placeholder="Rp 0" autocomplete="off"></div></details>`).join('')}
+    <div class="fillbox"><span class="small muted">${tr('Isi otomatis dari')}</span>
+      <div class="pick" id="bfill">${['copy', 'last', 'avg'].map(srcBtn).join('')}<button type="button" data-fill="clear">${tr('Kosongkan')}</button></div>
+      <p class="small muted" id="bfillhint">${src ? sourceLabel(ym, src, 'hint') : tr('Isi batas per sub kategori. Kosongkan yang tidak perlu dianggarkan.')}</p></div>
+    ${groups.map(groupHtml).join('')}
+    ${autoSwitch()}
+    ${hasBudget(ym) ? `<button type="button" class="link small" id="bclear" style="align-self:center;color:var(--expense)">${ic('trash')}${tr('Hapus anggaran {m}', { m: monthName(ym) })}</button>` : ''}
     <p class="error" id="bberr"></p>
-    <button class="btn primary block" type="submit">${tr('Simpan anggaran')}</button></form>`;
+    <div class="bfoot"><div class="tot"><span class="small muted">${tr('Total belanja')}</span><b id="btot"></b><span class="small muted" id="bsav"></span></div>
+      <button class="btn primary" type="submit">${tr('Simpan')}</button></div></form>`;
+  const val = (el) => Number((el?.value || '').replace(/\D/g, '')) || 0;
   const fmt = (el) => { const d = el.value.replace(/\D/g, ''); el.value = d ? num(Number(d)) : ''; };
-  const totals = () => groups.forEach((g) => {
-    const t = $$(`input[data-k^="${CSS.escape(g)}::"]`, sheet).reduce((a, el) => a + (Number(el.value.replace(/\D/g, '')) || 0), 0) + (Number($(`[data-newamt="${CSS.escape(g)}"]`, sheet)?.value.replace(/\D/g, '')) || 0);
-    $(`[data-gt="${CSS.escape(g)}"]`, sheet).textContent = t ? money(t, { force: true }) : '';
+  const totals = () => {
+    let tExp = 0, tSav = 0;
+    for (const g of groups) {
+      const t = $$(`input[data-k^="${CSS.escape(g)}::"]`, sheet).reduce((a, el) => a + val(el), 0) + $$(`[data-newg="${CSS.escape(g)}"] input[data-amt]`, sheet).reduce((a, el) => a + val(el), 0);
+      $(`[data-gt="${CSS.escape(g)}"]`, sheet).innerHTML = t ? money(t, { force: true }) : '';
+      if (isSavingGroup(g)) tSav += t; else tExp += t;
+    }
+    $('#btot', sheet).innerHTML = money(tExp, { force: true });
+    $('#bsav', sheet).innerHTML = tSav ? tr('Tabungan {x}', { x: money(tSav, { force: true }) }) : '';
+  };
+  $('#bbf', sheet).addEventListener('input', (e) => { if (e.target.matches('input[inputmode="numeric"]')) { fmt(e.target); totals(); } });
+  $$('[data-fill]', sheet).forEach((b) => b.onclick = () => {
+    src = b.dataset.fill === 'clear' ? '' : b.dataset.fill;
+    const v = src ? sourceValues(ym, src) : {};
+    $$('input[data-k]', sheet).forEach((el) => { el.value = v[el.dataset.k] ? num(v[el.dataset.k]) : ''; });
+    // show hidden rows that just got a value
+    $$('.more-subs', sheet).forEach((d) => { if ($$('input[data-k]', d).some((el) => el.value)) d.open = true; });
+    $$('[data-fill]', sheet).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.fill === src)));
+    $('#bfillhint', sheet).textContent = src ? sourceLabel(ym, src, 'hint') : tr('Isi batas per sub kategori. Kosongkan yang tidak perlu dianggarkan.');
+    values = v;
+    totals();
   });
-  $$('input[inputmode="numeric"]', sheet).forEach((el) => el.addEventListener('input', () => { fmt(el); totals(); }));
-  totals();
+  $$('[data-addnew]', sheet).forEach((b) => b.onclick = () => {
+    const box = $(`[data-newg="${CSS.escape(b.dataset.addnew)}"]`, sheet);
+    box.insertAdjacentHTML('beforeend', `<div class="brow newrow"><input class="input" data-name placeholder="${tr('Nama sub kategori')}" autocomplete="off"><input data-amt inputmode="numeric" placeholder="0" autocomplete="off"></div>`);
+    box.lastElementChild.querySelector('[data-name]').focus();
+  });
   $('[data-close]', sheet).onclick = () => sheet.close();
-  $('#bfill', sheet).onclick = () => { $$('input[data-k]', sheet).forEach((el) => { if (!el.value && Number(el.dataset.sug)) el.value = num(Number(el.dataset.sug)); }); totals(); };
+  $('#bauto', sheet).onchange = async (e) => { state.settings.budgetAutoCopy = e.target.checked; await saveSettings(); };
+  $('#bclear', sheet)?.addEventListener('click', async () => {
+    if (!confirm(tr('Hapus semua anggaran {m}?', { m: monthName(ym) }))) return;
+    delete state.mbudgets[ym]; await saveBudgets(); sheet.close(); render();
+  });
+  totals();
   $('#bbf', sheet).onsubmit = async (e) => {
     e.preventDefault();
     const next = {};
-    // keep group-level budgets (no sub) that are not shown as rows
-    for (const [k, v] of Object.entries(cur)) if (!k.includes('::')) next[k] = v;
-    $$('input[data-k]', sheet).forEach((el) => { const v = Number(el.value.replace(/\D/g, '')) || 0; if (v) next[el.dataset.k] = v; });
-    for (const g of groups) {
-      const name = $(`[data-newsub="${CSS.escape(g)}"]`, sheet).value.trim();
-      const v = Number($(`[data-newamt="${CSS.escape(g)}"]`, sheet).value.replace(/\D/g, '')) || 0;
-      if (name && v) { next[`${g}::${name}`] = v; addSub(g, name); }
-      else if (name && !v) return void ($('#bberr', sheet).textContent = tr('Isi jumlah untuk sub kategori baru "{x}".', { x: name }));
+    // keep group-level budgets (no sub category); they are edited in the single-row sheet
+    const base = src === 'copy' ? prevB : cur;
+    for (const [k, v] of Object.entries(base)) if (!k.includes('::')) next[k] = v;
+    $$('input[data-k]', sheet).forEach((el) => { const v = val(el); if (v) next[el.dataset.k] = v; });
+    let addedSub = false;
+    for (const row of $$('.newrow', sheet)) {
+      const g = row.closest('[data-newg]').dataset.newg;
+      const name = row.querySelector('[data-name]').value.trim();
+      const v = val(row.querySelector('[data-amt]'));
+      if (!name && !v) continue;
+      if (!name) return void ($('#bberr', sheet).textContent = tr('Nama sub kategori wajib diisi.'));
+      if (!v) return void ($('#bberr', sheet).textContent = tr('Isi jumlah untuk sub kategori baru "{x}".', { x: name }));
+      next[`${g}::${name}`] = v; addSub(g, name); addedSub = true;
     }
     if (!Object.keys(next).length) return void ($('#bberr', sheet).textContent = tr('Isi minimal satu anggaran.'));
     state.mbudgets[ym] = next;
-    await saveCats();
+    if (addedSub) await saveCats();
     await saveBudgets(); sheet.close(); toast(tr('Anggaran {m} disimpan', { m: monthName(ym) })); render();
     if (ym === today().slice(0, 7)) checkBudgets(ym);
   };
   sheet.showModal();
 }
+// old name, still used by older links
+export const openBudgetBulk = (ym) => openBudgetEditor(ym);

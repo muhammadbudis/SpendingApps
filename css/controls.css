@@ -52,3 +52,18 @@
 .month-nav b { font-size: 15.5px; font-weight: 700; text-align: center; flex: 1; }
 .month-nav .icon-btn { box-shadow: none; background: var(--surface-2); width: 38px; height: 38px; }
 .month-nav .icon-btn:disabled { opacity: 0.35; cursor: default; }
+
+/* ---------- v5.3: one period selector for Transaksi, Laporan, Anggaran ---------- */
+.pbar { display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 18px; padding: 6px; box-shadow: var(--shadow); flex: 1; min-width: 0; }
+.pbar .icon-btn { box-shadow: none; background: var(--surface-2); width: 38px; height: 38px; flex: none; }
+.pbar .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.pb-mid { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 8px; border-radius: 12px; font-weight: 700; font-size: 15px; color: var(--text); cursor: pointer; background: none; }
+.pb-mid:hover { background: var(--surface-2); }
+.pb-mid svg.i { width: 17px; height: 17px; flex: none; color: var(--muted); }
+.pb-mid svg.i:first-child { color: var(--primary); }
+.pb-mid .pb-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pb-mid .tag.small { font-size: 10.5px; padding: 2px 7px; flex: none; }
+.pb-mid select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.txbar .pbar { padding: 4px; }
+.txbar .pbar .icon-btn { width: 34px; height: 34px; }
+@media (max-width: 420px) { .txbar .pb-mid .tag.small { display: none; } .txbar .pb-mid { gap: 6px; padding: 0 4px; font-size: 14px; } }

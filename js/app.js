@@ -8,6 +8,10 @@ import { initAutoHide } from './features/autohide.js';
 import { initNotifications } from './features/notifications.js';
 import { ensureCats } from './features/categories.js';
 import { applyTheme } from './pages/settings.js';
+import { autoCopyBudget } from './pages/budgets.js';
+import { syncGold } from './pages/assets.js';
+import { initTitleCase } from './ui/titlecase.js';
+import { goldPrice } from './services/gold.js';
 import { initSwipe } from './ui/navigation.js';
 import { go, render, renderNav, route } from './ui/shell.js';
 
@@ -48,6 +52,10 @@ export async function main() {
       render();
     },
   });
+  await autoCopyBudget();
+  initTitleCase();
+  syncGold().then((c) => c && render());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCopyBudget().then((c) => c && render()); syncGold().then((c) => c && render()); });
   go();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW', err));
   initNotifications();

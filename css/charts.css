@@ -83,3 +83,61 @@
 .insight .mi svg.i { width: 19px; height: 19px; }
 .insight p { font-size: 13.5px; }
 .insight b { font-weight: 700; }
+
+/* ---------- budget performance (reports) ---------- */
+.perf .card-head h2 { display: flex; align-items: center; gap: 10px; }
+.perf .hi { color: var(--primary); display: grid; }
+.perf .hi svg.i { width: 20px; height: 20px; }
+.perf-sum { font-size: 13.5px; color: var(--expense); font-weight: 500; margin: -6px 0 12px; }
+.perf-sum.ok { color: var(--income); }
+.perf-table { display: flex; flex-direction: column; }
+.perf-row { display: grid; grid-template-columns: minmax(0, 2.4fr) 1.1fr 1.1fr 1.6fr 0.8fr; gap: 16px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; }
+button.perf-row:hover { background: var(--surface-2); }
+.perf-th { background: var(--surface-2); padding: 11px 14px; margin-bottom: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.perf-th span:nth-child(2), .perf-th span:nth-child(3), .perf-th span:nth-child(5) { text-align: right; }
+.pc-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pc-name .av { width: 34px; height: 34px; border-radius: 11px; font-size: 12px; flex: none; }
+.pc-name > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.pc-name b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-name small { font-size: 12px; color: var(--muted); }
+.pc-alloc, .pc-real { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-alloc { color: var(--muted); }
+.pc-alloc small, .pc-real small { display: none; }
+.pc-bar .progress { display: block; }
+.pc-pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.pc-pct.over { color: var(--expense); }
+.pc-pct.warn { color: var(--warn); }
+.perf-more { width: 100%; margin-top: 10px; min-height: 46px; border-radius: 14px; border: 1px solid var(--line); font-weight: 600; font-size: 14px; color: var(--text); }
+.perf-more:hover { background: var(--surface-2); }
+@media (max-width: 760px) {
+  .perf-th { display: none; }
+  .perf-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name pct" "bar bar" "alloc real"; gap: 8px 12px; padding: 12px 4px; border-radius: 0; border-top: 1px solid var(--line); }
+  .perf-row:nth-child(2) { border-top: 0; }
+  .pc-name { grid-area: name; } .pc-pct { grid-area: pct; } .pc-bar { grid-area: bar; }
+  .pc-alloc { grid-area: alloc; text-align: left; } .pc-real { grid-area: real; }
+  .pc-alloc, .pc-real { font-size: 13px; }
+  .pc-alloc small, .pc-real small { display: inline; color: var(--muted); font-weight: 500; margin-right: 6px; }
+}
+
+/* ---------- interactive charts (v5.8) ---------- */
+.donut .seg { cursor: pointer; transition: opacity 0.15s, stroke-width 0.15s; }
+.donut .seg.dim { opacity: 0.25; }
+.donut .seg:not(.dim):hover { stroke-width: 21; }
+.donut .center small { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.donut .center.sel span { max-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
+.legend .li { width: 100%; text-align: left; padding: 3px 6px; margin: -3px -6px; border-radius: 8px; }
+.legend .li:hover { background: var(--surface-2); }
+.legend .li.dim { opacity: 0.45; }
+.legend .li[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
+.chart-hint { font-size: 12px; color: var(--muted); margin-top: 12px; }
+.dn-go { font-weight: 600; }
+.daily .dbar { flex: 1; height: 100%; display: flex; align-items: flex-end; padding: 0; min-width: 0; cursor: pointer; }
+.daily .dbar i { width: 100%; }
+.daily .dbar:hover i, .daily .dbar.on i { opacity: 1; filter: brightness(0.9); }
+.daily .dbar.on i { background: var(--accent, var(--primary)); }
+.daily-sel:not(:empty) { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13.5px; }
+.hero a.pill { color: inherit; text-decoration: none; transition: transform 0.15s; }
+.hero a.pill:active { transform: scale(0.98); }
+.health a.hp { color: inherit; text-decoration: none; display: block; border-radius: 10px; }
+.health a.hp:hover .top span { text-decoration: underline; }
+.ring-link { display: block; flex: none; border-radius: 50%; }

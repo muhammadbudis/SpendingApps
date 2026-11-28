@@ -31,7 +31,7 @@ export const state = {
 };
 
 export function sortItems() {
-  state.items.sort((a, b) => (a.date === b.date ? (b.createdAt || 0) - (a.createdAt || 0) : a.date < b.date ? 1 : -1));
+  state.items.sort((a, b) => (a.date === b.date ? (b.time || '').localeCompare(a.time || '') || (b.createdAt || 0) - (a.createdAt || 0) : a.date < b.date ? 1 : -1));
 }
 export async function load() {
   const [items, settings, budgets, wallets, goals, notified] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified')]);
@@ -53,6 +53,7 @@ export async function load() {
   sortItems();
   ensureCats();
 }
+// state.gold: last daily gold price, see js/services/gold.js
 export const saveSettings = () => db.setKV('settings', state.settings);
 export const months = () => [...new Set(state.items.map((t) => t.date.slice(0, 7)))].sort().reverse();
 export const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));

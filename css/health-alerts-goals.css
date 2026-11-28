@@ -65,3 +65,52 @@
 .goal-top .main { flex: 1; min-width: 0; }
 .goal h3 { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
 .goal p svg.i { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* v5.3: one budget alert card on Beranda */
+.alert-sum .txt b { color: var(--text) !important; }
+.chips-mini { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.chips-mini > span { font-size: 12.5px; padding: 3px 8px; border-radius: 999px; background: var(--surface); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.chips-mini > span b { font-weight: 700; display: inline !important; font-size: 12.5px; color: inherit !important; }
+.chips-mini .warnc { color: var(--warn); }
+
+/* ---------- habit streak + zakat (v5.8) ---------- */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.duo.single { grid-template-columns: 1fr; }
+.duo > .card { margin: 0; }
+@media (max-width: 860px) { .duo { grid-template-columns: 1fr; } }
+.habit { display: flex; flex-direction: column; gap: 16px; }
+.hb-top { display: flex; align-items: center; gap: 12px; }
+.flame { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); flex: none; }
+.flame svg.i { width: 24px; height: 24px; }
+.flame.lit { background: var(--accent-soft); color: var(--accent); }
+.hb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hb-txt .hb-title { font-size: 16px; font-weight: 700; }
+.hb-txt small { color: var(--muted); font-size: 13px; }
+.hb-best { display: flex; flex-direction: column; align-items: flex-end; font-size: 11.5px; color: var(--muted); }
+.hb-best b { font-size: 14px; color: var(--text); }
+.hb-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.hb-day { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; border-radius: 12px; }
+.hb-day small { font-size: 11px; color: var(--muted); text-transform: capitalize; }
+.hb-day i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 600; color: var(--muted); border: 1.5px dashed var(--line); }
+.hb-day.on i { background: var(--primary); color: var(--primary-ink); border: 0; }
+.hb-day i svg.i { width: 16px; height: 16px; }
+.hb-day.today:not(.on) i { border-color: var(--accent); color: var(--accent); }
+.hb-day.today small { color: var(--text); font-weight: 700; }
+.hb-day:hover i { transform: scale(1.06); }
+.hb-quick { display: flex; flex-direction: column; gap: 9px; }
+.hb-quick .q-amt { color: var(--muted); font-weight: 500; }
+.hb-quick .q-amt.pos { color: var(--income); }
+.zakat .card-head h2 { display: flex; align-items: center; gap: 10px; }
+.zakat .hi { color: var(--primary); display: grid; }
+.zakat .hi svg.i { width: 20px; height: 20px; }
+.zakat { display: flex; flex-direction: column; gap: 12px; }
+.zakat .card-head { margin-bottom: 0; }
+.zk-lead { font-size: 14px; line-height: 1.5; margin: 0; }
+.zk-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.zk-nums > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.zk-nums small { font-size: 12px; color: var(--muted); }
+.zk-nums b { font-size: 16px; }
+.zk-done { display: flex; gap: 8px; align-items: center; color: var(--income); font-weight: 600; font-size: 14px; margin: 0; }
+.zk-done svg.i { width: 18px; height: 18px; }
+.zk-maal { display: flex; gap: 10px; font-size: 13px; color: var(--muted); line-height: 1.45; margin: 0; }
+.zk-maal svg.i { width: 16px; height: 16px; flex: none; margin-top: 2px; }

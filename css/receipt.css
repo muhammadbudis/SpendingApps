@@ -1,0 +1,67 @@
+/* ---------- Scan struk (v6.0) ---------- */
+/* "Scan struk" pill in the transaction form header */
+.hd-acts { display: flex; align-items: center; gap: 6px; }
+.tscan { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px;
+  background: var(--primary-soft); color: var(--primary); font-weight: 600; font-size: 13px; }
+.tscan svg.i { width: 18px; height: 18px; }
+/* camera button: floats above the bottom bar on Beranda & Transaksi (phone), sits under "Tambah transaksi" (web) */
+.scan-fab { position: absolute; right: 16px; bottom: calc(100% + 14px); width: 52px; height: 52px; border-radius: 18px;
+  display: grid; place-items: center; background: var(--surface); color: var(--primary);
+  border: 1px solid var(--line); box-shadow: 0 8px 20px rgb(0 0 0 / 0.14); transition: transform .15s; }
+.scan-fab:active { transform: scale(0.94); }
+.scan-fab svg.i { width: 24px; height: 24px; }
+.scan-fab .lbl { display: none; }
+:root:not([data-route="home"]):not([data-route="tx"]) .scan-fab { display: none; }
+@media (min-width: 900px) {
+  .nav .scan-fab, :root:not([data-route="home"]):not([data-route="tx"]) .nav .scan-fab { position: static; order: -1; display: flex; gap: 8px; justify-content: center; align-items: center;
+    width: 100%; height: 42px; margin: -6px 0 14px; border-radius: 14px; box-shadow: none; background: var(--primary-soft); border: 0; font-weight: 500; }
+  .scan-fab svg.i { width: 19px; height: 19px; }
+  .scan-fab .lbl { display: inline; }
+  .side-mini .scan-fab { width: 52px; margin: -6px auto 14px; }
+  .side-mini .scan-fab .lbl { display: none; }
+}
+
+/* picker sheet */
+.rscan { display: flex; flex-direction: column; gap: 14px; }
+.rs-pick { display: grid; gap: 10px; }
+.rs-btn { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 16px;
+  background: var(--surface-2); cursor: pointer; }
+.rs-btn > svg.i { width: 26px; height: 26px; color: var(--primary); flex: none; }
+.rs-btn span { display: flex; flex-direction: column; gap: 2px; }
+.rs-btn small { color: var(--muted); font-size: 12.5px; }
+.rs-btn.main { background: var(--primary); color: var(--primary-ink, #fff); }
+.rs-btn.main > svg.i, .rs-btn.main small { color: inherit; opacity: .9; }
+.rs-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.rs-btn:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.rs-tips { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.rs-run { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 6px 0 10px; }
+.rs-thumb { width: 140px; height: 180px; border-radius: 12px; overflow: hidden; background: var(--surface-2); }
+.rs-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.rs-bar { width: 100%; height: 8px; border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+.rs-bar i { display: block; height: 100%; width: 5%; background: var(--primary); border-radius: 8px; transition: width .3s; }
+.rs-run .btn { width: 100%; }
+
+/* "Dari struk …" banner on top of the filled form */
+.trcpt { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--primary-soft); }
+.trcpt img, .trcpt .ri { width: 44px; height: 56px; border-radius: 8px; object-fit: cover; flex: none; background: var(--surface); display: grid; place-items: center; color: var(--primary); }
+.trcpt > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.trcpt small { color: var(--muted); font-size: 12px; }
+.trcpt summary { font-size: 12.5px; font-weight: 600; color: var(--primary); cursor: pointer; margin-top: 2px; }
+.trcpt ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font-size: 12.5px; max-height: 160px; overflow: auto; }
+.trcpt li { display: flex; justify-content: space-between; gap: 10px; }
+.trcpt li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* budget left + wallet balance after this expense */
+.timpact { display: grid; gap: 10px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); }
+.ti-row { display: flex; gap: 10px; align-items: flex-start; }
+.ti-row > span svg.i { width: 18px; height: 18px; color: var(--muted); margin-top: 1px; }
+.ti-row > div { flex: 1; display: grid; gap: 3px; font-size: 13px; }
+.ti-row small { color: var(--muted); font-size: 12.5px; }
+.ti-row small b { color: var(--text); }
+.ti-row small b.neg { color: var(--expense, #c2410c); }
+.ti-row .progress { height: 6px; margin-top: 3px; }
+
+/* settings: API key */
+.rkey { display: flex; gap: 8px; }
+.rkey > .input { flex: 1 1 0; width: auto; min-width: 0; }
+.rkey > .btn { flex: none; width: auto; padding: 0 18px; }

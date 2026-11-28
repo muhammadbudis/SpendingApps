@@ -53,14 +53,15 @@ export function healthCard(p, compact = false) {
   if (!state.items.length) return '';
   const h = health(p);
   const colors = { save: 'var(--income)', budget: '#9a86c9', emerg: 'var(--transfer)' };
+  const where = { save: '#goals', budget: '#budgets', emerg: '#settings' };
   return `<div class="card health ${compact ? 'compact' : ''}">
-    ${ring(h.score, h.level[1], compact ? 104 : 132)}
+    <a href="#reports" class="ring-link" aria-label="${tr('Lihat laporan lengkap')}">${ring(h.score, h.level[1], compact ? 104 : 132)}</a>
     <div class="health-main">
       <div class="health-title">${ic('heart')}<h2>${tr('Skor Kesehatan Finansial')}</h2></div>
       ${compact ? '' : `<p class="muted small">${tr('Dihitung dari rasio tabungan, disiplin anggaran, dan dana darurat.')}</p>`}
       <span class="tag" style="color:${h.level[1]}">${tr(h.level[0])}</span>
-      <div class="health-parts">${h.parts.map((x) => `<div class="hp"><div class="top"><span>${tr(x.label)}</span><b style="color:${colors[x.key]}">${x.score == null ? '–' : Math.round(x.score * 100) + '%'}</b></div>
-        <div class="progress"><i style="width:${(x.score || 0) * 100}%;background:${colors[x.key]}"></i></div><small class="muted">${esc(x.note)}</small></div>`).join('')}</div>
+      <div class="health-parts">${h.parts.map((x) => `<a class="hp" href="${where[x.key]}"><div class="top"><span>${tr(x.label)}</span><b style="color:${colors[x.key]}">${x.score == null ? '–' : Math.round(x.score * 100) + '%'}</b></div>
+        <div class="progress"><i style="width:${(x.score || 0) * 100}%;background:${colors[x.key]}"></i></div><small class="muted">${esc(x.note)}</small></a>`).join('')}</div>
       ${compact ? `<a class="link small" href="#reports">${tr('Lihat laporan lengkap')} →</a>` : ''}
     </div></div>`;
 }

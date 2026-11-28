@@ -4,6 +4,7 @@ import { isHidden, toggleHidden } from '../core/format.js';
 import { state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { accountChip } from '../features/account.js';
+import { greetingLine, greetingTitle } from '../features/greeting.js';
 import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
 import { hasBudget } from '../features/budget-model.js';
 import { renderCategories } from '../features/categories.js';
@@ -19,6 +20,7 @@ import { openTxSheet } from '../pages/transaction-form.js';
 import { renderTx } from '../pages/transactions.js';
 import { ic } from './icons.js';
 import { openDrawer, pagerDots } from './navigation.js';
+import { titleCase } from './titlecase.js';
 
 // ---------- shell ----------
 export const ROUTES = {
@@ -49,6 +51,7 @@ export function renderNav() {
     ${item('home', 'home', 'Beranda')}
     ${item('tx', 'list', 'Transaksi')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
+    <button class="scan-fab" id="scan-fab" aria-label="${tr('Scan struk')}" title="${tr('Scan struk')}">${ic('camera')}<span class="lbl">${tr('Scan struk')}</span></button>
     ${item('reports', 'chart', 'Laporan')}
     ${item('assets', 'wallet', 'Aset', 'side-only')}
     ${item('budgets', 'target', 'Anggaran', 'side-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}
@@ -60,6 +63,7 @@ export function renderNav() {
       ${accountChip()}</div>
     ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
   $('#fab').onclick = () => openTxSheet();
+  $('#scan-fab').onclick = () => import('../features/receipt/scan.js').then((m) => m.openScanSheet());
   $('#side-toggle').onclick = () => { setSideMini(!sideMini()); renderNav(); };
   $$('#nav a').forEach((a) => { if (!a.title) a.title = a.textContent.trim(); });
   $('#nav a[href="#more"]').onclick = (e) => { e.preventDefault(); openDrawer(); };
@@ -71,9 +75,8 @@ export function renderTop(extra = '') {
   let title = tr(r.title);
   let sub = '';
   if (route === 'home') {
-    const h = new Date().getHours();
-    title = tr(h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam');
-    sub = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+    title = greetingTitle();
+    sub = greetingLine();
   }
   if (route === 'reports') sub = tr('Analisa kebiasaan keuanganmu.');
   const eye = `<button class="icon-btn" id="hide-btn" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;
@@ -86,10 +89,11 @@ export function renderTop(extra = '') {
 
 export function render() {
   const r = ROUTES[route];
-  document.title = `${tr(r.title)} · ${tr('Catatan Belanja')}`;
+  document.title = `${titleCase(tr(r.title))} · ${tr('Catatan Belanja')}`;
   renderNav();
   renderTop();
   const pg = $('#page');
+  document.documentElement.dataset.route = route;
   r.render(pg);
   pg.insertAdjacentHTML('afterbegin', pagerDots());
   if (state.slideDir) { pg.classList.remove('slide-left', 'slide-right'); void pg.offsetWidth; pg.classList.add('slide-' + state.slideDir); state.slideDir = ''; }

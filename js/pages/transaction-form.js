@@ -1,114 +1,313 @@
-// Add / edit transaction sheet.
+// Add / edit transaction sheet: type tabs, quick date chips, amount with calculator,
+// wallet and category chips (most used first, "Semua" for the rest), note and tags.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
-import { t as tr } from '../core/i18n.js';
-import { num, today } from '../core/format.js';
-import { newId, TYPES } from '../core/model.js';
+import { locale, t as tr } from '../core/i18n.js';
+import { colorOf, initials, money, monthName, num, shiftDay, shiftMonth, today, avText } from '../core/format.js';
+import { newId } from '../core/model.js';
 import { allWallets, isAdjustment, sortItems, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { checkBudgets } from '../features/budget-alerts.js';
-import { catGroups, catSubs, ensureCats } from '../features/categories.js';
+import { budgetRows, hasBudget, statusClass } from '../features/budget-model.js';
+import { catGroups, catOf, catSubs, ensureCats, SYSTEM_CATS } from '../features/categories.js';
 import { ic } from '../ui/icons.js';
 import { render, toast } from '../ui/shell.js';
+
+// the four tabs; "Tabungan" is stored as a transfer into a savings category
+const MODES = [
+  ['expense', 'Pengeluaran', 'arrowur', 'Tambah Pengeluaran'],
+  ['income', 'Pemasukan', 'arrowdl', 'Tambah Pemasukan'],
+  ['saving', 'Tabungan', 'piggy', 'Tambah Tabungan'],
+  ['transfer', 'Transfer', 'swap', 'Tambah Transfer'],
+];
+const HINT = {
+  saving: 'Pindahkan uang ke target tabunganmu',
+  transfer: 'Transfer antar dompet atau pembayaran tagihan kartu kredit dan paylater',
+};
+const modeOf = (t) => (t.type !== 'transfer' ? t.type : catOf(t.category)?.type === 'transfer' ? 'saving' : 'transfer');
+const typeOf = (mode) => (mode === 'saving' ? 'transfer' : mode);
+const nowTime = () => new Date().toTimeString().slice(0, 5);
+const SEP = '\u0001';
+
+// ---------- calculator: + − × ÷ with precedence, no eval ----------
+export function calc(expr) {
+  const s = String(expr).replace(/[.\s]/g, '').replace(/,/g, '').replace(/[x×*]/gi, '*').replace(/[÷:/]/g, '/').replace(/[−–]/g, '-');
+  const tok = s.match(/\d+|[-+*/()]/g) || [];
+  let i = 0;
+  const peek = () => tok[i];
+  const atom = () => {
+    const x = tok[i++];
+    if (x === '(') { const v = sum(); if (peek() === ')') i++; return v; }
+    if (x === '-') return -atom();
+    return Number(x) || 0;
+  };
+  const prod = () => { let v = atom(); while (peek() === '*' || peek() === '/') { const o = tok[i++]; const r = atom(); v = o === '*' ? v * r : r ? v / r : 0; } return v; };
+  const sum = () => { let v = prod(); while (peek() === '+' || peek() === '-') { const o = tok[i++]; const r = prod(); v = o === '+' ? v + r : v - r; } return v; };
+  const v = tok.length ? sum() : 0;
+  return Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;
+}
+const fmtExpr = (s) => String(s).replace(/[.,]/g, '').replace(/\d+/g, (d) => num(Number(d))).replace(/\s+/g, '');
+const isExpr = (s) => /[-+x×*÷:/−]/i.test(String(s).replace(/^\s*-/, ''));
 
 // ---------- add / edit ----------
 export function openTxSheet(existing, preset = {}) {
   const sheet = $('#sheet');
   const last = state.items.find((t) => !isAdjustment(t));
   const v = existing
-    ? { ...existing }
-    : { type: 'expense', date: today(), wallet: last?.wallet || '', category: '', subcategory: '', toWallet: '', note: '', amount: 0, ...preset };
-  const NEW = '__new';
-  const fresh = { cat: false, sub: false, wallet: false, toWallet: false };
-  const byCount = (arr) => { const m = new Map(); for (const x of arr) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'id')).map(([k]) => k); };
-  const opt = (val, label, cur) => `<option value="${esc(val)}" ${val === cur ? 'selected' : ''}>${esc(label)}</option>`;
-  const select = (id, list, cur, placeholder, newLabel, isNew, newPh) => {
-    const c = isNew ? NEW : cur;
-    return `<select id="${id}">${opt('', placeholder, c)}${list.map((x) => opt(x, x, c)).join('')}<option value="${NEW}" ${isNew ? 'selected' : ''}>＋ ${esc(newLabel)}</option></select>
-    ${isNew ? `<input id="${id}-new" class="input" style="margin-top:8px" autocomplete="off" placeholder="${esc(newPh)}" value="${esc(cur)}">` : ''}`;
+    ? { tags: [], time: '', ...existing, mode: modeOf(existing) }
+    : { mode: 'expense', date: today(), time: nowTime(), wallet: last?.wallet || '', category: '', subcategory: '', toWallet: '', note: '', amount: 0, tags: [], ...preset };
+  if (!v.mode) v.mode = modeOf({ type: v.type || 'expense', category: v.category });
+  let amountText = v.amount ? num(v.amount) : '';
+  const ui = { calc: false, all: false, more: { wallet: false, toWallet: false }, newWallet: '', newSub: '', newCat: false, tagIn: false, fee: '', next: false };
+
+  const walletList = (field) => {
+    const names = allWallets().map(([w]) => w);
+    const used = new Map();
+    for (const t of state.items) if (!isAdjustment(t) && t[field]) used.set(t[field], (used.get(t[field]) || 0) + 1);
+    const list = names.sort((a, b) => (used.get(b) || 0) - (used.get(a) || 0));
+    if (v[field] && !list.includes(v[field])) list.unshift(v[field]);
+    return list;
   };
-  const draw = () => {
-    const pool = state.items.filter((t) => t.type === v.type && !isAdjustment(t));
-    let cats = catGroups(v.type).map((g) => g.name);
-    if (v.category && !fresh.cat && !cats.includes(v.category)) cats = [v.category, ...cats];
-    let subs = catSubs(v.category);
-    if (v.subcategory && !fresh.sub && !subs.includes(v.subcategory)) subs = [v.subcategory, ...subs];
-    const wallets = allWallets().map(([w]) => w);
-    if (v.wallet && !fresh.wallet && !wallets.includes(v.wallet)) wallets.unshift(v.wallet);
-    const walletSel = (field, label, list) => `<label class="field"><span>${tr(label)}</span>${select('t-' + field, list, v[field], tr('— Pilih dompet —'), tr('Dompet baru…'), fresh[field], tr('Nama dompet'))}</label>`;
-    const catSel = `<label class="field"><span>${tr(v.type === 'transfer' ? 'Kategori (opsional)' : 'Kategori')}</span>${select('t-category', cats, v.category, tr('— Pilih kategori —'), tr('Kategori baru…'), fresh.cat, tr('Nama kategori'))}</label>`;
-    const subSel = (v.category || fresh.cat)
-      ? `<label class="field"><span>${tr('Sub kategori')}</span>${select('t-subcategory', subs, v.subcategory, tr('— Tanpa sub kategori —'), tr('Sub kategori baru…'), fresh.sub, tr('Nama sub kategori'))}</label>`
-      : `<label class="field"><span>${tr('Sub kategori')}</span><select disabled><option>${tr('Pilih kategori dulu')}</option></select></label>`;
-    const dateF = `<label class="field"><span>${tr('Tanggal')}</span><input type="date" id="tdate" value="${v.date}"></label>`;
-    sheet.innerHTML = `<form class="sheet-in" id="txf" novalidate><div class="grab"></div>
-      <div class="sheet-head"><h2>${tr(existing ? 'Ubah transaksi' : 'Tambah transaksi')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
-      <div class="seg type" id="ttype">${['expense', 'income', 'transfer'].map((x) => `<button type="button" data-v="${x}" aria-pressed="${v.type === x}">${tr(TYPES[x])}</button>`).join('')}</div>
-      <label class="amount-in ${v.type}"><span>Rp</span><input id="tamount" inputmode="numeric" autocomplete="off" placeholder="0" value="${v.amount ? num(v.amount) : ''}" aria-label="${tr('Jumlah')}"></label>
-      ${v.type === 'transfer'
-        ? `<div class="row">${walletSel('wallet', 'Dari dompet', wallets)}${walletSel('toWallet', 'Ke dompet', wallets.filter((w) => w !== v.wallet))}</div>
-           <div class="row">${catSel}${dateF}</div>`
-        : `<div class="row">${catSel}${subSel}</div>
-           <div class="row">${walletSel('wallet', 'Dompet', wallets)}${dateF}</div>`}
-      <label class="field"><span>${tr('Catatan (opsional)')}</span><input id="tnote" value="${esc(v.note)}" autocomplete="off" placeholder="${tr('mis. Belanja sayur')}"></label>
-      <p class="error" id="terr" role="alert"></p>
-      <div class="actions">
-        ${existing ? `<button type="button" class="btn danger" id="tdel" aria-label="${tr('Hapus')}">${ic('trash')}</button><button type="button" class="btn ghost" id="tdup">${ic('copy')}${tr('Duplikat')}</button>` : ''}
-        <button type="submit" class="btn primary">${tr('Simpan')}</button>
-      </div>
-    </form>`;
-    const FLAG = { category: 'cat', subcategory: 'sub', wallet: 'wallet', toWallet: 'toWallet' };
-    const read = () => {
-      v.amount = Number($('#tamount', sheet).value.replace(/\D/g, '')) || 0;
-      v.date = $('#tdate', sheet).value || v.date;
-      v.note = $('#tnote', sheet).value.trim();
-      for (const [field, flag] of Object.entries(FLAG)) {
-        const s = $('#t-' + field, sheet);
-        if (!s) continue;
-        v[field] = fresh[flag] ? ($('#t-' + field + '-new', sheet)?.value || '').trim() : s.value === NEW ? '' : s.value;
-      }
-    };
-    $('#tamount', sheet).addEventListener('input', (e) => {
-      const d = e.target.value.replace(/\D/g, '');
-      e.target.value = d ? num(Number(d)) : '';
-    });
-    $$('#ttype button', sheet).forEach((b) => b.addEventListener('click', () => {
-      read();
-      if (v.type !== b.dataset.v) { v.type = b.dataset.v; v.category = ''; v.subcategory = ''; fresh.cat = fresh.sub = false; }
-      draw();
-    }));
-    for (const [field, flag] of Object.entries(FLAG)) {
-      $('#t-' + field, sheet)?.addEventListener('change', (e) => {
-        read();
-        fresh[flag] = e.target.value === NEW;
-        v[field] = fresh[flag] ? '' : e.target.value;
-        if (field === 'category') { v.subcategory = ''; fresh.sub = false; }
-        if (field === 'wallet' && v.toWallet === v.wallet) v.toWallet = '';
-        draw();
-        if (fresh[flag]) $('#t-' + field + '-new', sheet)?.focus();
-      });
+  const mini = (name, wallet = false) => { const c = colorOf(name); return `<i class="mini" style="background:${c}22;color:${c}">${avText(name, wallet)}</i>`; };
+  const chip = (attrs, label, on, extra = '') => `<button type="button" class="tchip ${extra}" ${attrs} aria-pressed="${!!on}">${label}</button>`;
+
+  const walletChips = (field, label) => {
+    let list = walletList(field);
+    if (field === 'toWallet') list = list.filter((w) => w !== v.wallet);
+    const top = list.slice(0, 2);
+    if (v[field] && !top.includes(v[field])) top.unshift(v[field]);
+    const shown = ui.more[field] ? list : top;
+    const rest = list.length - shown.length;
+    const adding = ui.newWallet === field;
+    return `<div class="tsec"><span class="flabel">${tr(label)}</span><div class="tchips" id="tw-${field}">
+      ${shown.map((w) => chip(`data-w="${esc(w)}" data-f="${field}"`, `${mini(w, true)}${esc(w)}`, v[field] === w)).join('')}
+      ${rest > 0 ? chip(`data-more="${field}"`, `+${rest}`, false, 'more') : ''}
+      ${ui.more[field] || !list.length ? (adding
+        ? `<input class="tinline" id="tnew-${field}" autocomplete="off" placeholder="${tr('Nama dompet')}">`
+        : chip(`data-neww="${field}"`, `${ic('plus')}${tr('Dompet baru')}`, false, 'more')) : ''}
+    </div></div>`;
+  };
+
+  // most used category + sub pairs for this type
+  const topPairs = (type) => {
+    const c = new Map();
+    for (const t of state.items) {
+      if (t.type !== type || isAdjustment(t) || SYSTEM_CATS.has(t.category) || !t.category) continue;
+      if (type === 'transfer' && catOf(t.category)?.type !== 'transfer') continue;
+      const k = t.category + SEP + (t.subcategory || '');
+      c.set(k, (c.get(k) || 0) + 1);
     }
-    $('[data-close]', sheet).onclick = () => sheet.close();
-    $('#txf', sheet).addEventListener('submit', async (e) => {
-      e.preventDefault();
-      read();
-      const err = $('#terr', sheet);
-      if (!v.amount) return void (err.textContent = tr('Jumlah harus lebih dari 0.'));
-      if (!v.date) return void (err.textContent = tr('Tanggal wajib diisi.'));
-      if (!v.wallet) return void (err.textContent = tr('Pilih dompet.'));
-      if (v.type === 'transfer' && (!v.toWallet || v.toWallet === v.wallet)) return void (err.textContent = tr('Dompet asal dan tujuan tidak boleh sama.'));
-      if (v.type !== 'transfer' && !v.category && !v.subcategory) return void (err.textContent = tr('Pilih kategori.'));
-      const item = {
-        id: existing?.id || newId(), createdAt: existing?.createdAt || Date.now(),
-        type: v.type, amount: v.amount, date: v.date, category: v.category, subcategory: v.subcategory,
-        wallet: v.wallet, toWallet: v.type === 'transfer' ? v.toWallet : '', note: v.note,
-      };
-      await saveTx(item, existing);
-      sheet.close();
-      toast(tr(existing ? 'Transaksi diperbarui' : 'Transaksi disimpan'));
-      render();
-      if (item.type === 'expense') checkBudgets(item.date.slice(0, 7), item);
+    let pairs = [...c.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+    if (!pairs.length) pairs = catGroups(type).flatMap((g) => catSubs(g.name).map((s) => g.name + SEP + s));
+    return pairs;
+  };
+  const pairChip = (k) => {
+    const [cat, sub] = k.split(SEP);
+    const name = sub || cat;
+    return chip(`data-pair="${esc(k)}" title="${esc(cat)}"`, `${mini(name)}${esc(name)}`, v.category === cat && (v.subcategory || '') === (sub || ''));
+  };
+  const curPair = () => (v.category ? v.category + SEP + (v.subcategory || '') : '');
+
+  const categoryBlock = () => {
+    const type = typeOf(v.mode);
+    const label = v.mode === 'income' ? 'Sumber pemasukan' : 'Kategori';
+    let top = topPairs(type).slice(0, 4);
+    const cur = curPair();
+    if (cur && !top.includes(cur)) top = [cur, ...top.slice(0, 3)];
+    const groups = catGroups(type);
+    const panel = ui.all ? `<div class="tall" id="tall">${groups.map((g) => `<div class="tall-g"><b>${esc(tr(g.name))}</b><div class="tchips">
+        ${catSubs(g.name).map((s) => pairChip(g.name + SEP + s)).join('')}
+        ${ui.newSub === g.name
+          ? `<input class="tinline" id="tnewsub" data-g="${esc(g.name)}" autocomplete="off" placeholder="${tr('Nama sub kategori')}">`
+          : chip(`data-newsub="${esc(g.name)}"`, `${ic('plus')}${tr('Baru')}`, false, 'more')}
+      </div></div>`).join('')}
+      <div class="tall-g">${ui.newCat
+        ? `<input class="tinline" id="tnewcat" autocomplete="off" placeholder="${tr('Nama kategori')}">`
+        : `<button type="button" class="link-ish" id="tnewcat-btn">${ic('plus')} ${tr('Kategori baru…')}</button>`}</div>
+    </div>` : '';
+    return `<div class="tsec"><span class="flabel">${tr(label)}${v.mode === 'transfer' ? ` <small>${tr('(opsional)')}</small>` : ''}</span>
+      <div class="tchips" id="tcats">${top.map(pairChip).join('')}${chip('id="tall-btn"', `${ic('grid')}${tr(ui.all ? 'Ringkas' : 'Semua')}`, ui.all, 'more')}</div>${panel}</div>`;
+  };
+
+  const savingBlock = () => {
+    const groups = catGroups('transfer');
+    const pairs = groups.flatMap((g) => catSubs(g.name).map((s) => g.name + SEP + s));
+    const home = groups[0]?.name || 'Tabungan';
+    for (const g of state.goals || []) if (!pairs.some((k) => k.split(SEP)[1] === g.name)) pairs.push(home + SEP + g.name);
+    const cur = curPair();
+    if (cur && !pairs.includes(cur)) pairs.unshift(cur);
+    return `<div class="tsec"><span class="flabel">${tr('Target tabungan')}</span><div class="tchips" id="tcats">
+      ${pairs.map(pairChip).join('')}
+      ${ui.newSub === home
+        ? `<input class="tinline" id="tnewsub" data-g="${esc(home)}" autocomplete="off" placeholder="${tr('Nama target')}">`
+        : chip(`data-newsub="${esc(home)}"`, `${ic('plus')}${tr('Baru')}`, false, 'more')}
+    </div></div>`;
+  };
+
+  const dateBlock = () => {
+    const td = today(); const yd = shiftDay(td, -1);
+    const other = v.date !== td && v.date !== yd;
+    const otherLabel = other ? new Date(v.date + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: v.date.slice(0, 4) === td.slice(0, 4) ? undefined : 'numeric' }) : '';
+    return `<div class="tdates">
+      ${chip(`data-d="${td}"`, tr('Hari ini'), v.date === td, 'dchip')}
+      ${chip(`data-d="${yd}"`, tr('Kemarin'), v.date === yd, 'dchip')}
+      <label class="tchip dchip ${other ? '' : 'icon'}" aria-pressed="${other}" title="${tr('Pilih tanggal')}">${ic('calendar')}${esc(otherLabel)}
+        <input type="date" id="tdate" value="${v.date}" aria-label="${tr('Tanggal')}"></label>
+      <label class="tchip dchip time" title="${tr('Waktu')}">${ic('clock')}<span>${v.time || '--:--'}</span>
+        <input type="time" id="ttime" value="${v.time || ''}" aria-label="${tr('Waktu')}"></label>
+    </div>`;
+  };
+
+  const pad = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '000', '0', '⌫', '+', 'C', '='];
+
+  let drawing = false;
+  const draw = () => {
+    drawing = true; // removing a focused input fires change/blur; ignore those while redrawing
+    const scroll = sheet.scrollTop;
+    const mode = MODES.find((m) => m[0] === v.mode);
+    const preview = ui.calc && isExpr(amountText) ? `= ${money(calc(amountText), { force: true })}` : '';
+    const nextYm = shiftMonth(v.date.slice(0, 7), 1);
+    sheet.innerHTML = `<form class="sheet-in txs" id="txf" novalidate><div class="grab"></div>
+      <div class="sheet-head"><h2>${tr(existing ? 'Ubah transaksi' : 'Transaksi baru')}</h2><span class="hd-acts">
+        ${existing ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
+        <button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></span></div>
+      ${v.receipt ? receiptBanner(v.receipt) : ''}
+      <div class="ttabs" id="ttype" role="tablist">${MODES.map(([k, label, icon]) => `<button type="button" role="tab" data-v="${k}" class="m-${k}" aria-pressed="${v.mode === k}" aria-label="${tr(label)}" title="${tr(label)}"><span class="ti">${ic(icon)}</span><span class="tl">${tr(label)}</span></button>`).join('')}</div>
+      ${HINT[v.mode] ? `<p class="thint m-${v.mode}">${ic('bulb')}<span>${tr(HINT[v.mode])}</span></p>` : ''}
+      ${dateBlock()}
+      <div class="tsec"><span class="flabel">${tr('Jumlah')}</span>
+        <div class="amt-row"><label class="amt-box m-${v.mode}"><span>Rp</span><input id="tamount" inputmode="${ui.calc ? 'none' : 'numeric'}" autocomplete="off" placeholder="0" value="${esc(amountText)}" aria-label="${tr('Jumlah')}"></label>
+          <button type="button" class="calc-btn" id="tcalc" aria-pressed="${ui.calc}" aria-label="${tr('Kalkulator')}" title="${tr('Kalkulator')}">${ic('calc')}</button></div>
+        ${ui.calc ? `<p class="calc-prev" id="tprev">${preview}</p><div class="calcpad" id="tpad">${pad.map((k) => `<button type="button" data-k="${k}" class="${/[÷×−+=]/.test(k) ? 'op' : k === 'C' || k === '⌫' ? 'fn' : ''}${k === '=' ? ' eq' : ''}">${k}</button>`).join('')}</div>` : ''}
+      </div>
+      ${v.mode === 'expense' ? walletChips('wallet', 'Dari dompet') + categoryBlock() + `<div id="timpact">${impactHtml(v, existing)}</div>` : ''}
+      ${v.mode === 'income' ? walletChips('wallet', 'Ke dompet') + `<label class="tnext"><input type="checkbox" id="tnext" ${ui.next ? 'checked' : ''}><span><b>${tr('Terapkan ke periode berikutnya')}</b><small>${tr('Ini akan terhitung di {m}', { m: monthName(nextYm) })}</small></span></label>` + categoryBlock() : ''}
+      ${v.mode === 'saving' || v.mode === 'transfer' ? walletChips('wallet', 'Dari dompet') + `<div class="tarrow">${ic('down')}</div>` + walletChips('toWallet', 'Ke dompet') : ''}
+      ${v.mode === 'saving' ? savingBlock() : ''}
+      <div class="tsec"><span class="flabel">${tr('Catatan')}</span><input class="input" id="tnote" value="${esc(v.note)}" autocomplete="off" placeholder="${tr('cth. nasi goreng')}"></div>
+      ${v.mode === 'transfer' && !existing ? `<div class="tsec"><span class="flabel">${tr('Biaya')} <small>${tr('(opsional)')}</small></span><label class="amt-box small"><span>Rp</span><input id="tfee" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(ui.fee)}" aria-label="${tr('Biaya')}"></label></div>` : ''}
+      <div class="tsec"><span class="flabel">${tr('Tag')}</span><div class="tchips" id="ttags">
+        ${v.tags.map((g) => `<span class="tchip tag on">#${esc(g)}<button type="button" data-untag="${esc(g)}" aria-label="${tr('Hapus')}">${ic('close')}</button></span>`).join('')}
+        ${ui.tagIn ? `<input class="tinline" id="ttag-in" list="ttag-list" autocomplete="off" placeholder="${tr('Nama tag')}"><datalist id="ttag-list">${[...new Set(state.items.flatMap((t) => t.tags || []))].filter((g) => !v.tags.includes(g)).map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`
+          : chip('id="ttag-add"', `${ic('plus')}${tr('Tambah tag')}`, false, 'more')}
+      </div></div>
+      <div class="tfoot"><p class="error" id="terr" role="alert"></p>
+        <div class="actions">
+          ${existing ? `<button type="button" class="btn danger icon-only" id="tdel" aria-label="${tr('Hapus')}" title="${tr('Hapus')}">${ic('trash')}</button><button type="button" class="btn ghost icon-only" id="tdup" aria-label="${tr('Duplikat')}" title="${tr('Duplikat')}">${ic('copy')}</button>` : ''}
+          <button type="submit" class="btn primary">${tr(existing ? 'Simpan Perubahan' : mode[3])}</button>
+        </div></div>
+    </form>`;
+    drawing = false;
+    sheet.scrollTop = scroll;
+    bind();
+  };
+
+  // read typed fields back into v before a redraw
+  const read = () => {
+    amountText = $('#tamount', sheet).value;
+    v.amount = calc(amountText);
+    v.date = $('#tdate', sheet).value || v.date;
+    v.time = $('#ttime', sheet).value || v.time;
+    v.note = $('#tnote', sheet).value.trim();
+    if ($('#tfee', sheet)) ui.fee = $('#tfee', sheet).value;
+    if ($('#tnext', sheet)) ui.next = $('#tnext', sheet).checked;
+    commitInputs();
+  };
+  const commitInputs = () => {
+    const nw = ui.newWallet && $('#tnew-' + ui.newWallet, sheet)?.value.trim();
+    if (nw) { v[ui.newWallet] = nw; if (ui.newWallet === 'wallet' && v.toWallet === nw) v.toWallet = ''; ui.newWallet = ''; }
+    const ns = $('#tnewsub', sheet);
+    if (ns?.value.trim()) { v.category = ns.dataset.g; v.subcategory = ns.value.trim(); ui.newSub = ''; ui.all = false; }
+    const nc = $('#tnewcat', sheet)?.value.trim();
+    if (nc) { v.category = nc; v.subcategory = ''; ui.newCat = false; ui.all = false; }
+    const tg = $('#ttag-in', sheet)?.value.trim().replace(/^#/, '');
+    if (tg) { if (!v.tags.includes(tg)) v.tags = [...v.tags, tg]; }
+  };
+  const redraw = (focus) => { read(); draw(); if (focus) $(focus, sheet)?.focus(); };
+  const fmtAmount = (el) => { const d = el.value.replace(/\D/g, ''); el.value = d ? num(Number(d)) : ''; };
+
+  function bind() {
+    const on = (sel, fn, ev = 'click') => $$(sel, sheet).forEach((el) => el.addEventListener(ev, (e) => fn(el, e)));
+    const amt = $('#tamount', sheet);
+    amt.addEventListener('input', () => {
+      const box = $('#timpact', sheet);
+      if (box) queueMicrotask(() => { v.amount = calc(amt.value); box.innerHTML = impactHtml(v, existing); });
+      if (ui.calc) { amt.value = fmtExpr(amt.value.replace(/[^\d.,+\-x×*/÷:−() ]/gi, '')); $('#tprev', sheet).textContent = isExpr(amt.value) ? `= ${money(calc(amt.value), { force: true })}` : ''; } else fmtAmount(amt);
     });
+    amt.addEventListener('keydown', (e) => { if (ui.calc && e.key === '=' ) { e.preventDefault(); amt.value = num(calc(amt.value)); $('#tprev', sheet).textContent = ''; } });
+    on('#ttype button', (b) => {
+      if (v.mode === b.dataset.v) return;
+      read();
+      const fromType = typeOf(v.mode);
+      v.mode = b.dataset.v;
+      if (typeOf(v.mode) !== fromType || v.mode === 'saving' || v.mode === 'transfer') { v.category = ''; v.subcategory = ''; }
+      ui.all = false; ui.newSub = '';
+      draw();
+    });
+    on('[data-d]', (b) => { read(); v.date = b.dataset.d; draw(); });
+    const dateIn = $('#tdate', sheet);
+    dateIn.addEventListener('click', () => { try { dateIn.showPicker(); } catch {} });
+    dateIn.addEventListener('change', () => { if (dateIn.value) redraw(); });
+    const timeIn = $('#ttime', sheet);
+    timeIn.addEventListener('click', () => { try { timeIn.showPicker(); } catch {} });
+    timeIn.addEventListener('change', () => { $('.time span', sheet).textContent = timeIn.value || '--:--'; });
+    $('#tcalc', sheet).onclick = () => {
+      read();
+      ui.calc = !ui.calc;
+      amountText = ui.calc ? (v.amount ? num(v.amount) : '') : v.amount ? num(v.amount) : '';
+      draw();
+      if (ui.calc) $('#tamount', sheet).focus();
+    };
+    on('#tpad button', (b) => {
+      const k = b.dataset.k;
+      let s = amt.value;
+      if (k === 'C') s = '';
+      else if (k === '⌫') s = s.slice(0, -1);
+      else if (k === '=') s = String(calc(s) || '');
+      else if (/[÷×−+]/.test(k)) s = s.replace(/[÷×−+]\s*$/, '') + (s ? k : '');
+      else s += k;
+      amt.value = fmtExpr(s);
+      $('#tprev', sheet).textContent = isExpr(s) ? `= ${money(calc(s), { force: true })}` : '';
+    });
+    on('[data-w]', (b) => {
+      read();
+      const f = b.dataset.f;
+      v[f] = b.dataset.w;
+      if (f === 'wallet' && v.toWallet === v.wallet) v.toWallet = '';
+      draw();
+    });
+    on('[data-more]', (b) => { read(); ui.more[b.dataset.more] = true; draw(); });
+    on('[data-neww]', (b) => { read(); ui.newWallet = b.dataset.neww; draw(); $('#tnew-' + ui.newWallet, sheet)?.focus(); });
+    on('[data-pair]', (b) => {
+      read();
+      const [cat, sub] = b.dataset.pair.split(SEP);
+      const same = v.category === cat && (v.subcategory || '') === sub;
+      v.category = same && v.mode === 'transfer' ? '' : cat;
+      v.subcategory = same && v.mode === 'transfer' ? '' : sub;
+      ui.all = false;
+      draw();
+    });
+    $('#tall-btn', sheet)?.addEventListener('click', () => { read(); ui.all = !ui.all; ui.newSub = ''; ui.newCat = false; draw(); });
+    on('[data-newsub]', (b) => { read(); ui.newSub = b.dataset.newsub; draw(); $('#tnewsub', sheet)?.focus(); });
+    $('#tnewcat-btn', sheet)?.addEventListener('click', () => { read(); ui.newCat = true; draw(); $('#tnewcat', sheet)?.focus(); });
+    $('#ttag-add', sheet)?.addEventListener('click', () => { read(); ui.tagIn = true; draw(); $('#ttag-in', sheet)?.focus(); });
+    on('[data-untag]', (b) => { read(); v.tags = v.tags.filter((g) => g !== b.dataset.untag); draw(); });
+    // Enter in an inline input commits it instead of submitting the form
+    on('.tinline', (el, e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const tag = el.id === 'ttag-in';
+      read();
+      if (tag) ui.tagIn = !!el.value.trim(); // keep the box open for the next tag
+      draw();
+      if (tag && ui.tagIn) $('#ttag-in', sheet)?.focus();
+    }, 'keydown');
+    on('.tinline', (el) => { if (!drawing && el.id !== 'ttag-in' && el.value.trim()) redraw(); }, 'change');
+    if ($('#tfee', sheet)) $('#tfee', sheet).addEventListener('input', (e) => fmtAmount(e.target));
+    $('#tnext', sheet)?.addEventListener('change', (e) => { ui.next = e.target.checked; });
+    $('[data-close]', sheet).onclick = () => sheet.close();
+    $('#tscan', sheet)?.addEventListener('click', () => import('../features/receipt/scan.js').then((m) => m.openScanSheet()));
+    $('#txf', sheet).addEventListener('submit', submit);
     $('#tdel', sheet)?.addEventListener('click', async () => {
       if (!confirm(tr('Hapus transaksi ini?'))) return;
       await removeTx(existing.id);
@@ -120,9 +319,45 @@ export function openTxSheet(existing, preset = {}) {
       read();
       sheet.close();
       const { id, createdAt, ...rest } = v;
-      openTxSheet(null, { ...rest, date: today() });
+      openTxSheet(null, { ...rest, date: today(), time: nowTime() });
     });
-  };
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    read();
+    const err = $('#terr', sheet);
+    const fail = (m) => { err.textContent = tr(m); err.scrollIntoView({ block: 'nearest' }); };
+    const type = typeOf(v.mode);
+    if (!v.amount) return fail('Jumlah harus lebih dari 0.');
+    if (!v.date) return fail('Tanggal wajib diisi.');
+    if (!v.wallet) return fail('Pilih dompet.');
+    if (type === 'transfer' && (!v.toWallet || v.toWallet === v.wallet)) return fail('Dompet asal dan tujuan tidak boleh sama.');
+    if (v.mode === 'saving' && !v.category) return fail('Pilih target tabungan.');
+    if (type !== 'transfer' && !v.category && !v.subcategory) return fail('Pilih kategori.');
+    const date = v.mode === 'income' && ui.next ? shiftMonth(v.date.slice(0, 7), 1) + '-01' : v.date;
+    const item = {
+      id: existing?.id || newId(), createdAt: existing?.createdAt || Date.now(),
+      type, amount: v.amount, date, time: v.time || '', category: v.category, subcategory: v.subcategory,
+      wallet: v.wallet, toWallet: type === 'transfer' ? v.toWallet : '', note: v.note, tags: v.tags,
+    };
+    await saveTx(item, existing);
+    const fee = Number(String(ui.fee).replace(/\D/g, '')) || 0;
+    if (v.mode === 'transfer' && fee && !existing) {
+      const cat = catGroups('expense').find((g) => g.name === 'Kebutuhan')?.name || catGroups('expense')[0]?.name || 'Kebutuhan';
+      await saveTx({ id: newId(), createdAt: Date.now() + 1, type: 'expense', amount: fee, date, time: v.time || '', category: cat, subcategory: tr('Biaya transfer'),
+        wallet: v.wallet, toWallet: '', note: tr('Biaya transfer ke {w}', { w: v.toWallet }), tags: v.tags });
+    }
+    // a saving into a target also fills that target
+    const goal = v.mode === 'saving' && !existing && (state.goals || []).find((g) => g.name === v.subcategory);
+    if (goal) { goal.saved = (goal.saved || 0) + v.amount; await db.setKV('goals', state.goals); cloud.saveMeta(); }
+    sheet.close();
+    toast(goal ? tr('Ditambahkan ke target {g}', { g: goal.name }) : tr(existing ? 'Transaksi diperbarui' : 'Transaksi disimpan'));
+    render();
+    if (item.type === 'expense') checkBudgets(item.date.slice(0, 7), item);
+    if (item.type === 'income') import('../features/notifications.js').then((m) => m.runChecks()); // payday: zakat / sadaqah reminder
+  }
+
   draw();
   sheet.showModal();
   if (!existing) $('#tamount', sheet).focus();
@@ -138,4 +373,45 @@ export async function removeTx(id) {
   await db.remove(id);
   state.items = state.items.filter((t) => t.id !== id);
   cloud.remove(id);
+}
+
+// ---------- what this expense does to the budget and the wallet ----------
+// Shown under the category for every expense, so a scanned receipt shows right away
+// how much of "Belanja Harian" is left and what the bank / cash balance becomes.
+function impactHtml(v, existing) {
+  const ym = (v.date || today()).slice(0, 7);
+  const amount = v.amount || 0;
+  const parts = [];
+  const rows = budgetRows(ym);
+  const row = v.category && (rows.find((b) => b.key === `${v.category}::${v.subcategory || ''}`) || rows.find((b) => b.key === v.category));
+  if (row) {
+    // editing: the old amount is already in "spent"
+    const counted = existing && existing.date.startsWith(ym) && existing.category === row.cat && (!row.sub || existing.subcategory === row.sub);
+    const spent = row.spent - (counted ? existing.amount : 0);
+    const after = row.amount - spent - amount;
+    const pct = (spent + amount) / row.amount;
+    parts.push(`<div class="ti-row"><span>${ic('target')}</span><div><b>${tr('Anggaran {s}', { s: esc(row.sub || row.cat) })}</b>
+      <small>${tr('Sisa {a} dari {b}', { a: money(row.amount - spent), b: money(row.amount) })}${amount ? ` → <b class="${after < 0 ? 'neg' : ''}">${after < 0 ? tr('lebih {x}', { x: money(-after) }) : money(after)}</b>` : ''}</small>
+      <span class="progress ${statusClass(pct)}"><i style="width:${Math.min(100, Math.round(pct * 100))}%"></i></span></div></div>`);
+  } else if (v.category && hasBudget(ym)) {
+    parts.push(`<div class="ti-row"><span>${ic('target')}</span><div><small>${tr('{s} belum punya anggaran di {m}', { s: esc(v.subcategory || v.category), m: monthName(ym) })}</small></div></div>`);
+  }
+  if (v.wallet) {
+    const bal = new Map(allWallets()).get(v.wallet) || 0;
+    const back = existing && existing.wallet === v.wallet ? existing.amount : 0;
+    const now = bal + back;
+    parts.push(`<div class="ti-row"><span>${ic('wallet')}</span><div><b>${tr('Saldo {w}', { w: esc(v.wallet) })}</b>
+      <small>${money(now)}${amount ? ` → <b class="${now - amount < 0 ? 'neg' : ''}">${money(now - amount)}</b>` : ''}</small></div></div>`);
+  }
+  return parts.length ? `<div class="timpact">${parts.join('')}</div>` : '';
+}
+
+function receiptBanner(r) {
+  const why = { history: 'kategori dari riwayatmu di toko ini', keyword: 'kategori ditebak dari isi struk', ai: 'dibaca Claude AI', budget: 'kategori dari anggaran bulan ini', guess: 'kategori tebakan, cek lagi', usage: 'kategori tebakan, cek lagi' }[r.reason] || '';
+  const items = r.items || [];
+  return `<div class="trcpt">${r.thumb ? `<img src="${r.thumb}" alt="">` : `<span class="ri">${ic('receipt')}</span>`}
+    <div><b>${tr('Dari struk {m}', { m: esc(r.merchant || '') }).trim()}</b>
+      <small>${[r.how === 'guess' ? tr('total perkiraan, cek lagi') : '', why && tr(why)].filter(Boolean).join(' · ')}</small>
+      ${items.length ? `<details><summary>${tr('{n} item', { n: items.length })}</summary><ul>${items.map((i) => `<li><span>${esc(i.name)}</span><b>${num(i.amount)}</b></li>`).join('')}</ul></details>` : ''}
+    </div></div>`;
 }

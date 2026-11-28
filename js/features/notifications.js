@@ -32,7 +32,7 @@ export async function notify(title, body, tag, url = '#home') {
 // the settings the push server and the background check need
 export const pushPrefs = () => {
   const s = state.settings;
-  return { notifyDaily: s.notifyDaily !== false, reminderTime: s.reminderTime || '20:00', budgetAlerts: s.budgetAlerts !== false, alertAt: s.alertAt || 80, notifyLoans: s.notifyLoans !== false, notify: notifyOn(), lang };
+  return { notifyDaily: s.notifyDaily !== false, reminderTime: s.reminderTime || '20:00', budgetAlerts: s.budgetAlerts !== false, alertAt: s.alertAt || 80, notifyLoans: s.notifyLoans !== false, budgetAutoCopy: !!s.budgetAutoCopy, zakat: s.zakat !== false, sedekahPct: s.sedekahPct ?? 2.5, zakatNisab: s.zakatNisab || 0, notify: notifyOn(), lang };
 };
 
 let running = false;

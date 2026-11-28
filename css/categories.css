@@ -27,3 +27,39 @@ details.danger-zone[open] { display: flex; }
 details.danger-zone > * + * { margin-top: 10px; }
 .bg-head .gi.g-pemasukan { background: var(--income-soft); color: var(--income); }
 .sub-row .warnc { color: var(--warn); }
+
+/* v5.3: sub categories get the same initials avatar as everywhere else */
+.sub-row .sr-main { flex-direction: row; align-items: center; gap: 12px; }
+.sub-row .sr-main .av { width: 36px; height: 36px; border-radius: 12px; font-size: 12.5px; flex: none; }
+.sub-row .sr-txt { display: flex; flex-direction: column; min-width: 0; }
+.sub-row.is-hidden .av { opacity: 0.45; }
+
+/* ---------- needs vs wants suggestion (v5.8.1) ---------- */
+.cat-suggest { display: flex; flex-direction: column; gap: 12px; border: 1.5px solid var(--primary-soft); }
+.cs-head { display: flex; gap: 12px; align-items: flex-start; }
+.cs-head .mi { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); flex: none; }
+.cs-head h3 { font-size: 15.5px; font-weight: 700; margin: 0 0 3px; }
+.cs-head small { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; }
+.cs-list { display: flex; flex-direction: column; }
+.cs-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--line); cursor: pointer; }
+.cs-row:first-child { border-top: 0; }
+.cs-row input { width: 20px; height: 20px; accent-color: var(--primary); flex: none; margin: 0; }
+.cs-row .av { width: 34px; height: 34px; border-radius: 11px; font-size: 12px; flex: none; }
+.cs-txt { display: flex; flex-direction: column; min-width: 0; }
+.cs-txt b { font-weight: 600; }
+.cs-txt small { color: var(--muted); font-size: 12.5px; }
+.cs-hint { color: inherit; text-decoration: none; }
+.cs-hint b { color: var(--primary); }
+.cat-suggest .actions .btn.primary { flex: 2; }
+@media (max-width: 480px) { .cat-suggest .actions { flex-direction: column-reverse; } }
+
+/* ---------- category icons (v5.9) ---------- */
+.emo { font-size: 1.5em; line-height: 1; font-weight: 400; font-style: normal; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.av .emo { font-size: 19px; }
+.tchip .mini .emo { font-size: 14px; }
+.gi .emo { font-size: 21px; }
+.wemo { font-style: normal; margin-right: 6px; }
+.icon-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; }
+.icon-pick button { height: 42px; border-radius: 12px; background: var(--surface-2); font-size: 21px; }
+.icon-pick button[aria-pressed="true"] { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+.icon-pick .auto { font-size: 11px; font-weight: 600; color: var(--muted); }

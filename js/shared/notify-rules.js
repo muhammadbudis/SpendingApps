@@ -23,6 +23,10 @@
       recvSoonT: 'Piutang dari {x} jatuh tempo {d}',
       recvOverT: 'Piutang dari {x} sudah lewat jatuh tempo',
       loanB: 'Sisa {a}',
+      zakatT: 'Gajian sudah masuk, saatnya zakat',
+      zakatB: 'Penghasilan bulan ini {i} sudah mencapai nisab. Zakat 2,5%: {a}.',
+      sedekahT: 'Sisihkan sedekah bulan ini',
+      sedekahB: 'Pemasukan sudah masuk. Target sedekah {p}%: {a}.',
       today: 'hari ini', tomorrow: 'besok', inDays: '{n} hari lagi',
       months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
       locale: 'id-ID',
@@ -42,6 +46,10 @@
       recvSoonT: '{x} owes you, due {d}',
       recvOverT: '{x} owes you and it is overdue',
       loanB: '{a} remaining',
+      zakatT: 'Payday is here, time for zakat',
+      zakatB: 'This month’s income {i} has reached the nisab. Zakat at 2.5%: {a}.',
+      sedekahT: 'Set aside sadaqah this month',
+      sedekahB: 'Your income is in. Sadaqah goal {p}%: {a}.',
       today: 'today', tomorrow: 'tomorrow', inDays: 'in {n} days',
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       locale: 'en-GB',
@@ -56,6 +64,33 @@
     return { date: iso.slice(0, 10), month: iso.slice(0, 7), hhmm: iso.slice(11, 16) };
   }
   const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+
+  // ---------- zakat & sadaqah ----------
+  // Zakat penghasilan (BAZNAS): nisab = 85 g gold a year, so 85 g ÷ 12 for a month's income; rate 2.5%.
+  // settings.zakatNisab caches 85 g × today's gold price (set by the app when the price updates).
+  const NISAB_GRAMS = 85;
+  const FALLBACK_GOLD = 2200000; // rough rupiah per gram, only until the first price is fetched
+  const NOT_INCOME = /pengembalian|refund|kembali|reimburse/i;
+  const ZAKAT_RX = /zakat/i;
+  const SEDEKAH_RX = /sedekah|sedeqah|shodaqoh|infa[qk]|donasi|sosial|wakaf|santunan/i;
+  const text = (t) => `${t.category || ''} ${t.subcategory || ''} ${t.note || ''}`;
+  function zakatStatus(items, s, ym) {
+    s = s || {};
+    const month = (items || []).filter((t) => t.date && t.date.startsWith(ym));
+    const inc = month.filter((t) => t.type === 'income' && !ADJ.has(t.category) && t.category !== 'Saldo Awal' && !NOT_INCOME.test(t.subcategory || t.category || ''));
+    const income = inc.reduce((a, t) => a + t.amount, 0);
+    const nisabYear = Number(s.zakatNisab) || NISAB_GRAMS * FALLBACK_GOLD;
+    const nisab = nisabYear / 12;
+    const wajib = income > 0 && income >= nisab;
+    const due = wajib ? Math.round(income * 0.025) : 0;
+    const exp = month.filter(isExpense);
+    const paid = exp.filter((t) => ZAKAT_RX.test(text(t))).reduce((a, t) => a + t.amount, 0);
+    const pct = s.sedekahPct == null ? 2.5 : Number(s.sedekahPct) || 0;
+    const sedTarget = !wajib && income > 0 ? Math.round((income * pct) / 100) : 0;
+    const sedPaid = exp.filter((t) => !ZAKAT_RX.test(text(t)) && SEDEKAH_RX.test(text(t))).reduce((a, t) => a + t.amount, 0);
+    const firstIncome = inc.map((t) => t.date).sort()[0] || '';
+    return { ym, income, nisab, nisabYear, estimated: !Number(s.zakatNisab), wajib, due, paid, pct, sedTarget, sedPaid, firstIncome };
+  }
 
   /**
    * data: { items, settings, mbudgets, cats, assets, lang, offsetMin }
@@ -79,7 +114,14 @@
 
     // 2 + 3. budgets
     if (s.budgetAlerts !== false) {
-      const budget = (data.mbudgets || {})[ym] || {};
+      const all = data.mbudgets || {};
+      let budget = all[ym] || {};
+      // "salin otomatis tiap tanggal 1": the app copies last month's budget when it opens;
+      // until then the latest earlier budget counts for this month too
+      if (!Object.keys(budget).length && s.budgetAutoCopy) {
+        const prev = Object.keys(all).filter((m) => m < ym && Object.keys(all[m] || {}).length).sort().pop();
+        if (prev) budget = all[prev];
+      }
       if (!Object.keys(budget).length) {
         const m = L.months[Number(ym.slice(5)) - 1] + ' ' + ym.slice(0, 4);
         out.push({ key: `setup|${ym}`, kind: 'setup', title: fill(L.setupT, { m }), body: L.setupB, url: '#budgets' });
@@ -130,10 +172,19 @@
         });
       }
     }
+    // 5. zakat / sadaqah once this month's income (payday) is recorded
+    if (s.zakat !== false) {
+      const z = zakatStatus(items, s, ym);
+      if (z.wajib && z.paid < z.due) {
+        out.push({ key: `zakat|${ym}`, kind: 'zakat', url: '#home', title: L.zakatT, body: fill(L.zakatB, { i: fmt.format(z.income), a: fmt.format(z.due - z.paid) }) });
+      } else if (!z.wajib && z.sedTarget > 0 && z.sedPaid < z.sedTarget) {
+        out.push({ key: `sedekah|${ym}`, kind: 'zakat', url: '#home', title: L.sedekahT, body: fill(L.sedekahB, { p: String(z.pct).replace('.', L.locale === 'id-ID' ? ',' : '.'), a: fmt.format(z.sedTarget - z.sedPaid) }) });
+      }
+    }
     return out;
   }
 
-  const api = { compute, localParts };
+  const api = { compute, localParts, zakatStatus, NISAB_GRAMS, ZAKAT_RX, SEDEKAH_RX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NotifyRules = api;
 })(typeof self !== 'undefined' ? self : globalThis);

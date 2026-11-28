@@ -6,11 +6,13 @@ import { main } from '../app.js';
 import { colorOf, money, today } from '../core/format.js';
 import { newId } from '../core/model.js';
 import { clamp01 } from '../core/periods.js';
-import { allWallets, state } from '../core/state.js';
+import { allWallets, saveSettings, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
+import { render, toast } from '../ui/shell.js';
 import { openAdjustAll, openAssetSheet, openLoanSheet, openWalletActions, openWalletSheet } from './assets-sheets.js';
 import { saveTx } from './transaction-form.js';
 import { ic } from '../ui/icons.js';
+import { applyGold, DINAR_GRAMS, goldChange, goldPrice, goldValue, hasGoldAssets, refreshGold } from '../services/gold.js';
 
 // ---------- assets (liquid, fixed, debts & receivables) ----------
 export const ADJ = 'Penyesuaian Saldo';
@@ -34,6 +36,26 @@ export function netWorth() {
   return { cash, liquidOther, liquid, fixed, other: liquidOther + fixed, receivable, debt, total: liquid + fixed + receivable - debt };
 }
 export const saveAssets = async () => { await db.setKV('assets', state.assets); cloud.saveMeta(); };
+
+// gold assets follow the daily market price (js/services/gold.js); returns true when a value changed
+export async function syncGold(force = false) {
+  // the price is also needed for the zakat nisab (85 g of gold)
+  if (!force && !hasGoldAssets() && state.settings.zakat === false) return false;
+  const fresh = await refreshGold(force);
+  const nisab = state.gold?.perGram ? Math.round(state.gold.perGram * 85) : 0;
+  if (nisab && nisab !== state.settings.zakatNisab) { state.settings.zakatNisab = nisab; await saveSettings(); }
+  if (applyGold()) { await saveAssets(); return true; }
+  return fresh;
+}
+const fmtPct = (p) => `${p >= 0 ? '▲' : '▼'} ${Math.abs(p * 100).toFixed(1).replace('.', locale().startsWith('id') ? ',' : '.')}%`;
+export function goldLine() {
+  const g = goldPrice();
+  if (!g) return '';
+  const ch = goldChange();
+  const d = new Date(g.date + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  return `<div class="gold-line"><span class="gl-ic">${ic('spark')}</span><span class="gl-txt"><b>${tr('Harga emas {d}', { d })}</b><small>${tr('Pasar: {x}/gram (24K)', { x: money(g.perGram, { force: true }) })}${state.assets.some((a) => a.goldType === 'dinar') ? ' · ' + tr('dinar {x}/keping', { x: money(goldValue({ grams: DINAR_GRAMS, karat: 22 }), { force: true }) }) : ''}</small></span>
+    ${ch ? `<span class="gl-ch ${ch >= 0 ? 'pos' : 'neg'}">${fmtPct(ch)}</span>` : ''}<button class="icon-btn flat" id="gold-refresh" aria-label="${tr('Perbarui harga emas')}">${ic('refresh')}</button></div>`;
+}
 
 export async function adjustWallet(wallet, actual, date = today()) {
   const cur = allWallets().find(([w]) => w === wallet)?.[1] || 0;
@@ -59,9 +81,15 @@ export function renderAssets(page) {
   const pct = (x) => (gross > 0 ? Math.max(0, x) / gross * 100 : 0);
   const row = (x) => {
     const c = colorOf(x.name);
+    const gold = x.kind === 'emas' && x.grams > 0;
+    const ch = gold && x.follow !== false ? goldChange() : 0;
+    const dec = (n) => String(Math.round(n * 100) / 100).replace('.', locale().startsWith('id') ? ',' : '.');
+    const sm = gold
+      ? `${x.goldType === 'dinar' ? tr('{n} keping dinar', { n: dec(x.coins || x.grams / 4.25) }) : `${dec(x.grams)} g · ${x.goldType === 'perhiasan' ? (x.karat || 24) + 'K' : tr('batangan')}`} · ${x.follow !== false ? tr('harga harian') : tr('nilai manual')}`
+      : `${kindLabel(x.kind)}${x.updatedAt ? ' · ' + tr('diperbarui {d}', { d: new Date(x.updatedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}`;
     return `<button class="wallet-card" data-asset="${x.id}"><span class="av" style="background:${c}22;color:${c}">${ic(assetIcon[x.kind] || 'box')}</span>
-      <span class="main"><span class="nm">${esc(x.name)}</span><span class="sm">${kindLabel(x.kind)}${x.updatedAt ? ' · ' + tr('diperbarui {d}', { d: new Date(x.updatedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}</span></span>
-      <b>${money(x.value)}</b></button>`;
+      <span class="main"><span class="nm">${esc(x.name)}</span><span class="sm">${sm}</span></span>
+      <span class="val"><b>${money(x.value)}</b>${ch ? `<small class="${ch >= 0 ? 'pos' : 'neg'}">${fmtPct(ch)}</small>` : ''}</span></button>`;
   };
   const walletRow = ([name, v]) => {
     const c = colorOf(name);
@@ -93,7 +121,7 @@ export function renderAssets(page) {
     ${group('likuid', 'drop', 'Aset likuid', tr('Mudah dicairkan: kas, rekening, deposito, emas, saham'), money(nw.liquid), `
       <div class="sub-head"><span>${tr('Kas & rekening')} · ${money(nw.cash)}</span><button class="link" id="adjust-all">${tr('Sesuaikan saldo')}</button></div>
       <div class="list-gap">${w.map(walletRow).join('')}</div>
-      ${liquid.length ? `<div class="sub-head"><span>${tr('Investasi & simpanan')} · ${money(nw.liquidOther)}</span></div><div class="list-gap">${liquid.map(row).join('')}</div>` : ''}
+      ${liquid.length ? `<div class="sub-head"><span>${tr('Investasi & simpanan')} · ${money(nw.liquidOther)}</span></div>${liquid.some((x) => x.kind === 'emas') ? goldLine() : ''}<div class="list-gap">${liquid.map(row).join('')}</div>` : ''}
       <div class="btn-row"><button class="btn ghost" id="add-wallet">${ic('plus')}${tr('Dompet')}</button><button class="btn ghost" data-new="likuid">${ic('plus')}${tr('Aset likuid')}</button></div>`)}
     ${group('tetap', 'box', 'Aset tetap', tr('Jangka panjang: properti, tanah, kendaraan'), money(nw.fixed), `
       <div class="list-gap">${fixed.map(row).join('') || `<p class="muted small">${tr('Catat rumah, tanah, atau kendaraan supaya kekayaan bersih terlihat lengkap.')}</p>`}</div>
@@ -114,4 +142,13 @@ export function renderAssets(page) {
   $$('[data-newloan]', page).forEach((b) => b.onclick = () => openLoanSheet(null));
   $$('[data-asset]', page).forEach((b) => b.onclick = () => openAssetSheet(state.assets.find((x) => x.id === b.dataset.asset)));
   $$('[data-loan]', page).forEach((b) => b.onclick = () => openLoanSheet(state.assets.find((x) => x.id === b.dataset.loan)));
+  $('#gold-refresh', page)?.addEventListener('click', async (e) => {
+    e.currentTarget.classList.add('spin');
+    const before = goldPrice()?.fetchedAt;
+    await syncGold(true);
+    render();
+    toast(goldPrice() && goldPrice().fetchedAt !== before ? tr('Harga emas diperbarui') : tr('Harga emas belum bisa diambil. Coba lagi saat online.'));
+  });
+  // a stale price refreshes quietly when the page opens
+  if (hasGoldAssets()) syncGold().then((c) => { if (c && location.hash.slice(1) === 'assets') render(); });
 }

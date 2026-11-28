@@ -1,5 +1,7 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v14';
+const CACHE = 'catatan-belanja-v27';
+const OCR_CACHE = 'receipt-ocr-v1';
+const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
   './',
   'assets/fonts/roboto-400.woff2',
@@ -20,6 +22,7 @@ const SHELL = [
   'css/health-alerts-goals.css',
   'css/layout.css',
   'css/menu-dropdowns-assets.css',
+  'css/receipt.css',
   'css/sheet.css',
   'css/slider-sidebar.css',
   'css/transactions-header.css',
@@ -39,7 +42,18 @@ const SHELL = [
   'js/features/budget-alerts.js',
   'js/features/budget-model.js',
   'js/features/categories.js',
+  'js/features/greeting.js',
   'js/features/health.js',
+  'js/features/habit.js',
+  'js/features/receipt/ai.js',
+  'js/features/receipt/classify.js',
+  'js/features/receipt/image.js',
+  'js/features/receipt/ocr.js',
+  'js/features/receipt/parse.js',
+  'js/features/receipt/scan.js',
+  'js/features/receipt/settings.js',
+  'js/features/zakat.js',
+  'js/features/budget-import.js',
   'js/features/notifications.js',
   'js/lib/xlsx-reader.js',
   'js/pages/assets-sheets.js',
@@ -54,10 +68,13 @@ const SHELL = [
   'js/pages/transaction-form.js',
   'js/pages/transactions.js',
   'js/services/cloud.js',
+  'js/services/gold.js',
   'js/shared/notify-rules.js',
   'js/ui/icons.js',
   'js/ui/navigation.js',
+  'js/ui/period-bar.js',
   'js/ui/shell.js',
+  'js/ui/titlecase.js',
   'js/ui/widgets.js',
   'manifest.webmanifest',
 ];
@@ -69,13 +86,18 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== OCR_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
+  // the receipt reader (pinned versions, never change): keep a copy so scanning works offline
+  if (req.method === 'GET' && OCR_FILES.test(req.url)) {
+    e.respondWith(caches.open(OCR_CACHE).then(async (c) => (await c.match(req)) || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; })));
+    return;
+  }
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // network first (so new versions show up right away), cache when offline or slow
   e.respondWith(

@@ -68,3 +68,30 @@
   .grid-2 > .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 }
 .fab .lbl { display: none; }
+
+/* v5.3: comfortable reading width for single-column pages on the web */
+@media (min-width: 900px) {
+  :root:is([data-route="tx"], [data-route="settings"], [data-route="data"], [data-route="categories"], [data-route="goals"], [data-route="more"]) :is(.page, .topbar) { max-width: 860px; }
+  .bgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+}
+.bgrid { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 900px) { .bgrid { display: grid; } }
+
+/* v5.4: Beranda on the web — compact hero, three columns on wide screens */
+@media (min-width: 900px) {
+  :root[data-route="home"] .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 28px; align-items: center; padding-top: 22px; padding-bottom: 22px; }
+  :root[data-route="home"] .hero > .lbl, :root[data-route="home"] .hero > .big, :root[data-route="home"] .hero > .month { grid-column: 1; }
+  :root[data-route="home"] .hero > .split { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
+}
+@media (min-width: 1200px) {
+  :root[data-route="home"] :is(.page, .topbar) { max-width: 1240px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1.05fr 1fr; gap: 16px; align-items: start; }
+  .grid-3 > .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+}
+.topbar .sub { line-height: 1.4; }
+
+/* health card inside the narrow Beranda column: same stacked look as on the phone */
+.grid-3 .health.compact { flex-direction: row; align-items: flex-start; }
+.grid-3 .health.compact .health-parts { grid-template-columns: 1fr; gap: 6px; }
+.grid-3 .health.compact .hp { padding: 6px 10px; }
+.grid-3 .health-title h2 { font-size: 16px; }
