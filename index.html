@@ -4,168 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Catatan Belanja</title>
-  <meta name="description" content="Catat dan ringkas pengeluaran, pemasukan, dan transfer. Bisa dipakai offline.">
-  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b1f1d" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Catat pengeluaran, pemasukan, anggaran, dan saldo dompet. Bisa dipakai offline.">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101413" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="roboto-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="roboto-700.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Belanja">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <h1 id="view-title" data-dyn>Transaksi</h1>
-    <div class="top-actions">
-      <button id="install-btn" class="ghost small" hidden>Pasang aplikasi</button>
-      <div class="lang" role="group" aria-label="Bahasa" data-dyn>
-        <button data-lang="id" aria-pressed="true" title="Bahasa Indonesia">ID</button>
-        <button data-lang="en" aria-pressed="false" title="English">EN</button>
-      </div>
+  <div class="app">
+    <nav class="nav" id="nav" aria-label="Menu"></nav>
+    <div class="content">
+      <header class="topbar" id="topbar"></header>
+      <main class="page" id="page"></main>
     </div>
-  </header>
-
-  <main>
-    <!-- Transactions -->
-    <section id="view-list" class="view" data-title="Transaksi">
-      <div class="filters card">
-        <div class="row">
-          <label class="grow">Periode
-            <select id="f-period" data-dyn></select>
-          </label>
-          <button id="f-toggle" class="ghost small" aria-expanded="false" aria-controls="f-more">Filter lain</button>
-        </div>
-        <div id="f-range" class="row" hidden>
-          <label class="grow">Dari <input type="date" id="f-from"></label>
-          <label class="grow">Sampai <input type="date" id="f-to"></label>
-        </div>
-        <div class="chips" role="group" aria-label="Tipe">
-          <button class="chip" data-type="" aria-pressed="true">Semua</button>
-          <button class="chip" data-type="expense" aria-pressed="false">Pengeluaran</button>
-          <button class="chip" data-type="income" aria-pressed="false">Pemasukan</button>
-          <button class="chip" data-type="transfer" aria-pressed="false">Transfer</button>
-        </div>
-        <div id="f-more" hidden>
-          <div class="row">
-            <label class="grow">Kategori <select id="f-cat" data-dyn></select></label>
-            <label class="grow">Sub kategori <select id="f-sub" data-dyn></select></label>
-          </div>
-          <div class="row">
-            <label class="grow">Dompet <select id="f-wallet" data-dyn></select></label>
-            <label class="grow">Cari catatan <input type="search" id="f-q" placeholder="mis. Galon"></label>
-          </div>
-          <button id="f-reset" class="ghost small">Reset filter</button>
-        </div>
-      </div>
-      <div id="list-totals" class="totals" data-dyn></div>
-      <div id="tx-list" data-dyn></div>
-      <button id="more-btn" class="ghost wide" hidden>Tampilkan lebih banyak</button>
-      <div id="empty" class="empty" hidden>
-        <p>Belum ada transaksi.</p>
-        <p id="empty-hint" data-dyn></p>
-      </div>
-    </section>
-
-    <!-- Monthly summary -->
-    <section id="view-summary" class="view" data-title="Ringkasan" hidden>
-      <div class="month-nav card">
-        <button id="m-prev" class="icon-btn" aria-label="Bulan sebelumnya">‹</button>
-        <select id="m-select" aria-label="Bulan"></select>
-        <button id="m-next" class="icon-btn" aria-label="Bulan berikutnya">›</button>
-      </div>
-      <div class="stats">
-        <div class="stat card"><span>Pemasukan</span><b data-dyn id="s-income" class="pos"></b></div>
-        <div class="stat card"><span>Pengeluaran</span><b data-dyn id="s-expense" class="neg"></b></div>
-        <div class="stat card"><span>Selisih</span><b data-dyn id="s-net"></b></div>
-        <div class="stat card"><span>Ditabung</span><b data-dyn id="s-saved"></b></div>
-      </div>
-      <div class="card">
-        <h2>Pengeluaran per kategori</h2>
-        <div id="s-cats" data-dyn></div>
-      </div>
-      <div class="card">
-        <h2>12 bulan terakhir</h2>
-        <div id="s-trend" class="trend" data-dyn></div>
-        <div class="legend"><span class="key inc"></span>Pemasukan <span class="key exp"></span>Pengeluaran</div>
-      </div>
-      <div class="card">
-        <h2>Saldo dompet <small>(semua transaksi)</small></h2>
-        <div id="s-wallets" data-dyn></div>
-      </div>
-    </section>
-
-    <!-- Data: import / export -->
-    <section id="view-data" class="view" data-title="Data" hidden>
-      <div class="card">
-        <h2>Impor dari Excel</h2>
-        <p class="muted">Pilih file export Budggt (.xlsx). Kolom yang dibaca: Tanggal, Tipe, Jumlah, Kategori, Sub Kategori, Dompet, Ke Dompet, Catatan.</p>
-        <input type="file" id="import-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-        <fieldset class="radios">
-          <legend>Cara impor</legend>
-          <label><input type="radio" name="import-mode" value="merge" checked> Gabungkan (lewati yang sudah ada)</label>
-          <label><input type="radio" name="import-mode" value="replace"> Ganti semua data</label>
-        </fieldset>
-        <button id="import-btn" class="primary" disabled>Impor</button>
-        <p id="import-status" class="status" role="status" data-dyn></p>
-      </div>
-      <div class="card">
-        <h2>Ekspor</h2>
-        <p class="muted">Unduh semua transaksi sebagai CSV dengan kolom yang sama seperti export Excel.</p>
-        <button id="export-btn" class="ghost">Unduh CSV</button>
-      </div>
-      <div class="card">
-        <h2>Penyimpanan</h2>
-        <p id="storage-info" class="muted" data-dyn></p>
-        <button id="clear-btn" class="danger">Hapus semua data</button>
-      </div>
-    </section>
-  </main>
-
-  <button id="add-btn" class="fab" aria-label="Tambah transaksi">+</button>
-
-  <nav class="tabbar" aria-label="Navigasi">
-    <button data-view="view-list" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Transaksi</button>
-    <button data-view="view-summary"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Ringkasan</button>
-    <button data-view="view-data"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Data</button>
-  </nav>
-
-  <dialog id="tx-dialog">
-    <form id="tx-form" method="dialog">
-      <h2 id="tx-title" data-dyn>Tambah transaksi</h2>
-      <div class="seg" role="radiogroup" aria-label="Tipe">
-        <label><input type="radio" name="type" value="expense" checked><span>Pengeluaran</span></label>
-        <label><input type="radio" name="type" value="income"><span>Pemasukan</span></label>
-        <label><input type="radio" name="type" value="transfer"><span>Transfer</span></label>
-      </div>
-      <label>Jumlah (Rp)
-        <input name="amount" inputmode="numeric" autocomplete="off" required placeholder="0">
-      </label>
-      <label>Tanggal <input type="date" name="date" required></label>
-      <div class="row">
-        <label class="grow">Kategori <input name="category" list="dl-cat" autocomplete="off"></label>
-        <label class="grow">Sub kategori <input name="subcategory" list="dl-sub" autocomplete="off"></label>
-      </div>
-      <div class="row">
-        <label class="grow">Dompet <input name="wallet" list="dl-wallet" autocomplete="off" required></label>
-        <label class="grow to-wallet">Ke dompet <input name="toWallet" list="dl-wallet" autocomplete="off"></label>
-      </div>
-      <label>Catatan <input name="note" autocomplete="off"></label>
-      <p id="tx-error" class="error" role="alert" data-dyn></p>
-      <div class="actions">
-        <button type="button" id="tx-delete" class="danger" hidden>Hapus</button>
-        <span class="grow"></span>
-        <button type="button" id="tx-cancel" class="ghost">Batal</button>
-        <button type="submit" class="primary">Simpan</button>
-      </div>
-    </form>
-  </dialog>
-  <datalist id="dl-cat"></datalist>
-  <datalist id="dl-sub"></datalist>
-  <datalist id="dl-wallet"></datalist>
-
-  <div id="toast" class="toast" role="status" hidden data-dyn></div>
+  </div>
+  <dialog class="sheet" id="sheet"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>
