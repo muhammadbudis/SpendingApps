@@ -1,0 +1,80 @@
+/* ---------- v4.2: slide menu, dropdown form, grouped assets ---------- */
+.menu-btn { margin-left: -8px; }
+@media (min-width: 900px) { .menu-btn { display: none; } }
+.drawer { position: fixed; inset: 0; z-index: 60; }
+.drawer[hidden] { display: none; }
+.drawer .scrim { position: absolute; inset: 0; background: rgb(10 20 18 / 0.42); opacity: 0; transition: opacity 0.22s; }
+.drawer .panel {
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(300px, 84vw);
+  display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+  background: var(--surface); box-shadow: 8px 0 32px rgb(0 0 0 / 0.18);
+  transform: translateX(-104%); transition: transform 0.22s cubic-bezier(.2,.8,.2,1);
+}
+.drawer.open .scrim { opacity: 1; }
+.drawer.open .panel { transform: none; }
+.dw-head { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px 8px; }
+.dw-head img { width: 34px; height: 34px; border-radius: 10px; }
+.dw-head b { flex: 1; font-size: 17px; }
+.dw-nw { display: flex; flex-direction: column; gap: 2px; margin: 0 4px 10px; padding: 14px 16px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, var(--hero-1), var(--hero-2)); }
+.dw-nw span { font-size: 12.5px; opacity: 0.85; }
+.dw-nw b { font-size: 20px; }
+.dw-list, .dw-bottom { display: flex; flex-direction: column; gap: 2px; }
+.dw-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.drawer .panel a:not(.dw-nw):not(.acct-chip) { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; font-weight: 500; color: var(--text); }
+.drawer .panel a[aria-current="page"] { background: var(--primary-soft); color: var(--primary); }
+.drawer .panel a:not(.dw-nw):hover { background: var(--surface-2); }
+.drawer .badge { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: var(--expense); border-radius: 999px; padding: 1px 8px; }
+.drawer .side-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); padding: 4px 14px 6px; }
+
+.pager { display: flex; justify-content: center; gap: 6px; margin: -6px 0 -4px; }
+.pager a { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width 0.2s; }
+.pager a.on { width: 18px; background: var(--primary); }
+@media (min-width: 900px) { .pager { display: none; } }
+@keyframes slideL { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes slideR { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.page.slide-left { animation: slideL 0.22s ease-out; }
+.page.slide-right { animation: slideR 0.22s ease-out; }
+
+.field select, select.input {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 38px; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8784' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 18px;
+}
+.field select:disabled { opacity: 0.55; cursor: default; }
+.field input[type="date"] { min-width: 0; }
+.sheet-in .row { align-items: start; }
+
+.hero .mix { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / 0.2); margin: 4px 0 12px; }
+.hero .mix i { display: block; height: 100%; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.mix .l, .dot.l { background: #cfe8df; }
+.mix .f, .dot.f { background: #f2d9a8; }
+.mix .r, .dot.r { background: #a9c8f0; }
+.dot.d { background: #f3b2a6; }
+.hero .split.four { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hero .split.four .pill { padding: 10px 12px; }
+.hero .split.four .pill > div { min-width: 0; display: flex; flex-direction: column; }
+.hero .split.four .pill b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+details.grp { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
+details.grp > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+details.grp > summary::-webkit-details-marker { display: none; }
+details.grp .gi { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); flex: none; }
+details.grp[data-grp="tetap"] .gi { background: #f6ead2; color: #9a6b1c; }
+details.grp[data-grp="loan"] .gi { background: var(--transfer-soft); color: var(--transfer); }
+details.grp .gt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+details.grp .gt b { font-size: 16px; }
+details.grp .gt small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+details.grp .gv { font-weight: 700; white-space: nowrap; }
+details.grp .chev svg.i { width: 18px; height: 18px; color: var(--muted); transition: transform 0.2s; }
+details.grp[open] .chev svg.i { transform: rotate(180deg); }
+.grp-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 14px; }
+.grp-body .wallet-card { box-shadow: none; background: var(--surface-2); }
+.sub-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1; min-width: 140px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) details.grp[data-grp="tetap"] .gi { background: #3a3122; color: #e8c27e; } }
+:root[data-theme="dark"] details.grp[data-grp="tetap"] .gi { background: #3a3122; color: #e8c27e; }
+details.grp .chev svg.i { transform: rotate(90deg); }
+details.grp[open] .chev svg.i { transform: rotate(-90deg); }

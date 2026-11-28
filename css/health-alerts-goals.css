@@ -1,0 +1,67 @@
+/* ---------- v3: health, alerts, period, goals ---------- */
+.nav a.has-alert { position: relative; }
+.nav a.has-alert::after { content: ''; position: absolute; top: 4px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--expense); box-shadow: 0 0 0 2px var(--surface); }
+@media (min-width: 900px) { .nav a.has-alert::after { top: 50%; left: auto; right: 14px; transform: translateY(-50%); } }
+
+.health { display: flex; gap: 22px; align-items: center; }
+.health .health-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.health-title { display: flex; align-items: center; gap: 8px; }
+.health-title svg.i { color: var(--expense); }
+.health-title h2 { font-size: 17px; font-weight: 700; }
+.tag { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; background: var(--surface-2); padding: 4px 10px; border-radius: 8px; }
+.health-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.hp { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hp .top { display: flex; justify-content: space-between; gap: 6px; font-size: 12.5px; font-weight: 500; }
+.hp .progress { height: 6px; background: var(--line); }
+.hp small { font-size: 11.5px; line-height: 1.3; }
+.health.compact .hp small { display: none; }
+@media (max-width: 640px) {
+  .health { flex-direction: column; align-items: stretch; gap: 14px; }
+  .health .ring { margin: 0 auto; }
+  .health-title, .tag { align-self: center; }
+  .health.compact { flex-direction: row; align-items: flex-start; }
+  .health.compact .health-title, .health.compact .tag { align-self: flex-start; }
+  .health.compact .health-parts { grid-template-columns: 1fr; gap: 6px; }
+  .health.compact .hp { padding: 6px 10px; }
+  .health:not(.compact) .health-parts { grid-template-columns: 1fr; }
+}
+.ring { position: relative; flex: none; }
+.ring svg { width: 100%; height: 100%; }
+.ring svg circle { transition: stroke-dasharray 0.6s ease; }
+.ring-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring-c b { font-size: 30px; font-weight: 700; line-height: 1; }
+.ring-c span { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.health.compact .ring-c b { font-size: 24px; }
+.goal .ring-c b { font-size: 17px; }
+.goal .ring-c span { display: none; }
+
+.alerts { display: flex; flex-direction: column; gap: 10px; }
+.alert { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); text-align: left; width: 100%; }
+.alert.warn { background: var(--accent-soft); }
+.alert.over { background: var(--expense-soft); }
+.alert .mi { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; color: #fff; }
+.alert.warn .mi { background: var(--warn); }
+.alert.over .mi { background: var(--expense); }
+.alert .mi svg.i { width: 19px; height: 19px; }
+.alert .txt { flex: 1; min-width: 0; }
+.alert .txt b { display: block; font-weight: 700; font-size: 14px; }
+.alert.over .txt b { color: var(--expense); }
+.alert .txt small { font-size: 12.5px; color: var(--muted); }
+.alert .chev svg.i { width: 18px; height: 18px; color: var(--muted); }
+
+.period-bar { display: flex; align-items: center; gap: 8px; }
+.period-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-weight: 500; font-size: 14px; }
+.period-btn svg.i { width: 17px; height: 17px; color: var(--muted); }
+.period-bar .icon-btn:disabled { opacity: 0.35; cursor: default; }
+
+.big-stats .stat { padding: 16px; }
+.big-stats .stat > span:first-child { text-transform: uppercase; letter-spacing: 0.7px; font-size: 11.5px; font-weight: 700; }
+.big-stats .stat > span:first-child svg.i { width: 14px; height: 14px; }
+.big-stats .stat b { font-size: 20px; letter-spacing: -0.3px; }
+@media (min-width: 900px) { .big-stats .stat b { font-size: 23px; } }
+
+.goal { display: flex; flex-direction: column; gap: 12px; }
+.goal-top { display: flex; gap: 16px; align-items: center; }
+.goal-top .main { flex: 1; min-width: 0; }
+.goal h3 { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+.goal p svg.i { width: 14px; height: 14px; vertical-align: -2px; }

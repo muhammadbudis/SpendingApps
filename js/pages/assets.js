@@ -1,0 +1,117 @@
+// Aset page: liquid / fixed assets, net worth.
+import * as db from '../core/db.js';
+import * as cloud from '../services/cloud.js';
+import { t as tr, locale } from '../core/i18n.js';
+import { main } from '../app.js';
+import { colorOf, money, today } from '../core/format.js';
+import { newId } from '../core/model.js';
+import { clamp01 } from '../core/periods.js';
+import { allWallets, state } from '../core/state.js';
+import { $, $$, esc } from '../core/utils.js';
+import { openAdjustAll, openAssetSheet, openLoanSheet, openWalletActions, openWalletSheet } from './assets-sheets.js';
+import { saveTx } from './transaction-form.js';
+import { ic } from '../ui/icons.js';
+
+// ---------- assets (liquid, fixed, debts & receivables) ----------
+export const ADJ = 'Penyesuaian Saldo';
+export const ASSET_KINDS = [
+  ['deposito', 'Deposito', 'likuid'], ['investasi', 'Saham & reksa dana', 'likuid'], ['emas', 'Emas', 'likuid'], ['kripto', 'Kripto', 'likuid'], ['likuid', 'Lainnya (likuid)', 'likuid'],
+  ['properti', 'Properti & tanah', 'tetap'], ['kendaraan', 'Kendaraan', 'tetap'], ['elektronik', 'Elektronik & perabot', 'tetap'], ['lainnya', 'Lainnya (tetap)', 'tetap'],
+];
+export const GROUPS = { likuid: 'Aset likuid', tetap: 'Aset tetap' };
+export const isLoan = (x) => x.kind === 'utang' || x.kind === 'piutang';
+export const groupOf = (x) => x.group || ASSET_KINDS.find(([k]) => k === x.kind)?.[2] || 'tetap';
+export const kindLabel = (k) => tr(ASSET_KINDS.find(([x]) => x === k)?.[1] || 'Lainnya');
+export const assetIcon = { deposito: 'lock', investasi: 'chart', emas: 'spark', kripto: 'spark', likuid: 'drop', properti: 'home', kendaraan: 'swap', elektronik: 'phone', lainnya: 'box', piutang: 'file', utang: 'alert' };
+export function netWorth() {
+  const cash = allWallets().reduce((a, [, v]) => a + v, 0);
+  const own = state.assets.filter((x) => !isLoan(x));
+  const liquidOther = own.filter((x) => groupOf(x) === 'likuid').reduce((a, x) => a + x.value, 0);
+  const fixed = own.filter((x) => groupOf(x) === 'tetap').reduce((a, x) => a + x.value, 0);
+  const receivable = state.assets.filter((x) => x.kind === 'piutang').reduce((a, x) => a + x.value, 0);
+  const debt = state.assets.filter((x) => x.kind === 'utang').reduce((a, x) => a + x.value, 0);
+  const liquid = cash + liquidOther;
+  return { cash, liquidOther, liquid, fixed, other: liquidOther + fixed, receivable, debt, total: liquid + fixed + receivable - debt };
+}
+export const saveAssets = async () => { await db.setKV('assets', state.assets); cloud.saveMeta(); };
+
+export async function adjustWallet(wallet, actual, date = today()) {
+  const cur = allWallets().find(([w]) => w === wallet)?.[1] || 0;
+  const diff = Math.round(actual - cur);
+  if (!diff) return false;
+  const item = { id: newId(), createdAt: Date.now(), type: diff > 0 ? 'income' : 'expense', amount: Math.abs(diff), date,
+    category: ADJ, subcategory: ADJ, wallet, toWallet: '', note: tr('Penyesuaian saldo') };
+  await saveTx(item);
+  return true;
+}
+
+export const grpOpen = { likuid: true, tetap: true, loan: true };
+export function renderAssets(page) {
+  const w = allWallets();
+  const nw = netWorth();
+  const own = state.assets.filter((x) => !isLoan(x));
+  const liquid = own.filter((x) => groupOf(x) === 'likuid').sort((a, b) => b.value - a.value);
+  const fixed = own.filter((x) => groupOf(x) === 'tetap').sort((a, b) => b.value - a.value);
+  const loans = state.assets.filter(isLoan);
+  const open = loans.filter((x) => x.value > 0).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  const paid = loans.filter((x) => x.value <= 0);
+  const gross = Math.max(0, nw.liquid) + nw.fixed + nw.receivable;
+  const pct = (x) => (gross > 0 ? Math.max(0, x) / gross * 100 : 0);
+  const row = (x) => {
+    const c = colorOf(x.name);
+    return `<button class="wallet-card" data-asset="${x.id}"><span class="av" style="background:${c}22;color:${c}">${ic(assetIcon[x.kind] || 'box')}</span>
+      <span class="main"><span class="nm">${esc(x.name)}</span><span class="sm">${kindLabel(x.kind)}${x.updatedAt ? ' · ' + tr('diperbarui {d}', { d: new Date(x.updatedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}</span></span>
+      <b>${money(x.value)}</b></button>`;
+  };
+  const walletRow = ([name, v]) => {
+    const c = colorOf(name);
+    return `<button class="wallet-card" data-w="${esc(name)}"><span class="av" style="background:${c}22;color:${c}">${ic('wallet')}</span>
+      <span class="main"><span class="nm">${esc(name)}</span><span class="sm">${tr('Dompet')}</span></span><b class="${v < 0 ? 'neg' : ''}">${money(v)}</b></button>`;
+  };
+  const loanRow = (x) => {
+    const debt = x.kind === 'utang';
+    const overdue = x.value > 0 && x.due && x.due < today();
+    const p = x.original ? clamp01(1 - x.value / x.original) : 0;
+    return `<button class="wallet-card loan" data-loan="${x.id}"><span class="av" style="background:var(--${debt ? 'expense' : 'income'}-soft);color:var(--${debt ? 'expense' : 'income'})">${ic(debt ? 'up' : 'down')}</span>
+      <span class="main"><span class="nm">${esc(x.name)}</span>
+        <span class="sm"><span class="tagx ${debt ? 'neg' : 'pos'}">${tr(debt ? 'Utang' : 'Piutang')}</span>${x.value <= 0 ? ' · ' + tr('Lunas') : x.due ? ` · <span class="${overdue ? 'neg' : ''}">${tr(overdue ? 'Lewat tempo {d}' : 'Jatuh tempo {d}', { d: new Date(x.due + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>` : ''}</span>
+        ${x.original && x.value > 0 && p > 0 ? `<span class="progress" style="display:block;margin-top:6px"><i style="width:${p * 100}%;background:var(--${debt ? 'expense' : 'income'})"></i></span>` : ''}</span>
+      <b class="${debt ? 'neg' : 'pos'}">${x.value <= 0 ? '✓' : debt ? money(-x.value) : money(x.value)}</b></button>`;
+  };
+  const group = (key, icon, title, sub, total, body, cls = '') => `<details class="grp ${cls}" data-grp="${key}" ${grpOpen[key] ? 'open' : ''}>
+    <summary><span class="gi">${ic(icon)}</span><span class="gt"><b>${tr(title)}</b><small>${sub}</small></span><span class="gv">${total}</span><span class="chev">${ic('right')}</span></summary>
+    <div class="grp-body">${body}</div></details>`;
+  page.innerHTML = `
+    <section class="hero"><div class="lbl">${tr('Kekayaan bersih')}</div><div class="big">${money(nw.total)}</div>
+      <div class="mix" aria-hidden="true"><i class="l" style="width:${pct(nw.liquid)}%"></i><i class="f" style="width:${pct(nw.fixed)}%"></i><i class="r" style="width:${pct(nw.receivable)}%"></i></div>
+      <div class="split four">
+        <div class="pill"><div><span><i class="dot l"></i>${tr('Likuid')}</span><b>${money(nw.liquid)}</b></div></div>
+        <div class="pill"><div><span><i class="dot f"></i>${tr('Tetap')}</span><b>${money(nw.fixed)}</b></div></div>
+        <div class="pill"><div><span><i class="dot r"></i>${tr('Piutang')}</span><b>${money(nw.receivable)}</b></div></div>
+        <div class="pill"><div><span><i class="dot d"></i>${tr('Utang')}</span><b>${nw.debt ? money(-nw.debt) : money(0)}</b></div></div>
+      </div></section>
+    ${group('likuid', 'drop', 'Aset likuid', tr('Mudah dicairkan: kas, rekening, deposito, emas, saham'), money(nw.liquid), `
+      <div class="sub-head"><span>${tr('Kas & rekening')} · ${money(nw.cash)}</span><button class="link" id="adjust-all">${tr('Sesuaikan saldo')}</button></div>
+      <div class="list-gap">${w.map(walletRow).join('')}</div>
+      ${liquid.length ? `<div class="sub-head"><span>${tr('Investasi & simpanan')} · ${money(nw.liquidOther)}</span></div><div class="list-gap">${liquid.map(row).join('')}</div>` : ''}
+      <div class="btn-row"><button class="btn ghost" id="add-wallet">${ic('plus')}${tr('Dompet')}</button><button class="btn ghost" data-new="likuid">${ic('plus')}${tr('Aset likuid')}</button></div>`)}
+    ${group('tetap', 'box', 'Aset tetap', tr('Jangka panjang: properti, tanah, kendaraan'), money(nw.fixed), `
+      <div class="list-gap">${fixed.map(row).join('') || `<p class="muted small">${tr('Catat rumah, tanah, atau kendaraan supaya kekayaan bersih terlihat lengkap.')}</p>`}</div>
+      <div class="btn-row"><button class="btn ghost" data-new="tetap">${ic('plus')}${tr('Aset tetap')}</button></div>`)}
+    ${group('loan', 'swap', 'Utang & Piutang', tr('{n} belum lunas', { n: open.length }), `<span class="${nw.receivable - nw.debt < 0 ? 'neg' : 'pos'}">${money(nw.receivable - nw.debt, { sign: true })}</span>`, `
+      <div class="stats">
+        <div class="stat"><span>${ic('up')}${tr('Utang saya')}</span><b class="neg">${money(nw.debt)}</b><span class="delta muted">${tr('{n} belum lunas', { n: open.filter((x) => x.kind === 'utang').length })}</span></div>
+        <div class="stat"><span>${ic('down')}${tr('Piutang saya')}</span><b class="pos">${money(nw.receivable)}</b><span class="delta muted">${tr('{n} belum lunas', { n: open.filter((x) => x.kind === 'piutang').length })}</span></div>
+      </div>
+      <div class="list-gap">${open.map(loanRow).join('') || `<p class="muted small">${tr('Belum ada utang atau piutang. Catat uang yang Anda pinjam atau pinjamkan supaya tidak lupa.')}</p>`}
+        ${paid.length ? `<details class="paid"><summary>${tr('Sudah lunas ({n})', { n: paid.length })}</summary><div class="list-gap">${paid.map(loanRow).join('')}</div></details>` : ''}</div>
+      <div class="btn-row"><button class="btn ghost" data-newloan="1">${ic('plus')}${tr('Utang / piutang')}</button></div>`)}`;
+  $$('details.grp', page).forEach((d) => d.addEventListener('toggle', () => { grpOpen[d.dataset.grp] = d.open; }));
+  $$('[data-w]', page).forEach((b) => b.addEventListener('click', () => openWalletActions(b.dataset.w)));
+  $('#add-wallet').onclick = openWalletSheet;
+  $('#adjust-all').onclick = openAdjustAll;
+  $$('[data-new]', page).forEach((b) => b.onclick = () => openAssetSheet(null, b.dataset.new));
+  $$('[data-newloan]', page).forEach((b) => b.onclick = () => openLoanSheet(null));
+  $$('[data-asset]', page).forEach((b) => b.onclick = () => openAssetSheet(state.assets.find((x) => x.id === b.dataset.asset)));
+  $$('[data-loan]', page).forEach((b) => b.onclick = () => openLoanSheet(state.assets.find((x) => x.id === b.dataset.loan)));
+}

@@ -1,0 +1,82 @@
+// App state, loading from IndexedDB, and core transaction helpers.
+import * as db from './db.js';
+import { today } from './format.js';
+import { walletBalances } from './model.js';
+import { notify } from '../features/budget-alerts.js';
+import { ensureCats } from '../features/categories.js';
+import { emergencyWallets } from '../features/health.js';
+
+// ---------- state ----------
+export const state = {
+  items: [],
+  settings: { hide: false, theme: 'system', autoHide: true, autoHideSec: 30, budgetAlerts: true, alertAt: 80, notify: false, emergencyWallets: null },
+  revealed: false,
+  goals: [],
+  assets: [],
+  notified: {},
+  period: null, // { preset, from, to } for reports
+  budgets: {}, // legacy (v4.2 and older): same budget every month
+  mbudgets: {}, // 'YYYY-MM' -> { 'Kebutuhan::Listrik': amount }
+  budgetSubs: {}, // custom sub categories per group
+  bmonth: '',
+  cats: [], // category catalog
+  catTab: '',
+  txView: 'list',
+  txSearch: false,
+  txOpen: {},
+  extraWallets: [], // wallets created without transactions
+  filter: { month: '', type: '', cat: '', sub: '', wallet: '', from: '', to: '', q: '' },
+  shown: 120,
+  month: '', // month for reports / budgets
+};
+
+export function sortItems() {
+  state.items.sort((a, b) => (a.date === b.date ? (b.createdAt || 0) - (a.createdAt || 0) : a.date < b.date ? 1 : -1));
+}
+export async function load() {
+  const [items, settings, budgets, wallets, goals, notified] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified')]);
+  state.goals = goals || [];
+  state.assets = (await db.getKV('assets')) || [];
+  state.notified = notified || {};
+  state.items = items || [];
+  Object.assign(state.settings, settings || {});
+  if (!state.settings.v42) { state.settings.autoHide = true; state.settings.autoHideSec = 30; state.settings.v42 = true; saveSettings(); }
+  state.budgets = budgets || {};
+  state.mbudgets = (await db.getKV('mbudgets')) || {};
+  state.budgetSubs = (await db.getKV('budgetSubs')) || {};
+  state.cats = (await db.getKV('cats')) || [];
+  if (!Object.keys(state.mbudgets).length && Object.keys(state.budgets).length) {
+    state.mbudgets[today().slice(0, 7)] = { ...state.budgets };
+    await db.setKV('mbudgets', state.mbudgets);
+  }
+  state.extraWallets = wallets || [];
+  sortItems();
+  ensureCats();
+}
+export const saveSettings = () => db.setKV('settings', state.settings);
+export const months = () => [...new Set(state.items.map((t) => t.date.slice(0, 7)))].sort().reverse();
+export const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+export const sum = (arr) => arr.reduce((s, t) => s + t.amount, 0);
+export const LOAN_CAT = 'Utang & Piutang';
+export const isAdjustment = (t) => t.category === 'Penyesuaian Saldo' || t.category === LOAN_CAT;
+export const isIncome = (t) => t.type === 'income' && t.category !== 'Saldo Awal' && !isAdjustment(t);
+export const isExpense = (t) => t.type === 'expense' && !isAdjustment(t);
+export const inMonth = (ym) => state.items.filter((t) => t.date.startsWith(ym));
+export const latestMonth = () => months()[0] || today().slice(0, 7);
+export function allWallets() {
+  const bal = new Map(walletBalances(state.items));
+  for (const w of state.extraWallets) if (!bal.has(w)) bal.set(w, 0);
+  return [...bal.entries()].sort((a, b) => b[1] - a[1]);
+}
+export function usage(field, filterFn = () => true) {
+  const c = new Map();
+  for (const t of state.items) if (filterFn(t) && t[field]) c.set(t[field], (c.get(t[field]) || 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+}
+export function monthStats(ym) {
+  const items = inMonth(ym);
+  const income = sum(items.filter(isIncome));
+  const expense = sum(items.filter(isExpense));
+  const saved = sum(items.filter((t) => t.type === 'transfer' && t.category === 'Tabungan'));
+  return { items, income, expense, net: income - expense, saved };
+}

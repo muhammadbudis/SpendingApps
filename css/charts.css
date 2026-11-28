@@ -1,0 +1,85 @@
+/* ---------- charts ---------- */
+.donut-wrap { display: flex; align-items: center; gap: 18px; }
+.donut { position: relative; width: 150px; height: 150px; flex: none; }
+.donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.donut .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.donut .center span { font-size: 11.5px; color: var(--muted); }
+.donut .center b { font-size: 14px; font-weight: 700; }
+.legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.legend .li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; min-width: 0; }
+.legend .dot { width: 10px; height: 10px; border-radius: 4px; flex: none; }
+.legend .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.legend .pc { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 380px) { .donut-wrap { flex-direction: column; align-items: stretch; } .donut { margin: 0 auto; } }
+
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 170px; }
+.bars .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bars .stack { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.bars .stack i { width: 40%; max-width: 12px; border-radius: 6px 6px 3px 3px; min-height: 2px; }
+.bars i.inc { background: var(--income); opacity: 0.85; }
+.bars i.exp { background: var(--expense); opacity: 0.85; }
+.bars .col small { font-size: 11px; color: var(--muted); }
+.bars .col.sel small { color: var(--text); font-weight: 700; }
+.bars .col.sel i { opacity: 1; }
+.bars .col { cursor: pointer; }
+.daily { display: flex; align-items: flex-end; gap: 2px; height: 110px; }
+.daily i { flex: 1; background: var(--primary); opacity: 0.75; border-radius: 4px 4px 2px 2px; min-height: 2px; }
+.daily i.zero { background: var(--line); opacity: 1; }
+.axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px; }
+.chart-legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 12px; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.progress { height: 8px; border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+.progress i { display: block; height: 100%; border-radius: 8px; background: var(--primary); }
+.progress.warn i { background: var(--warn); }
+.progress.over i { background: var(--expense); }
+
+.cat-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; width: 100%; text-align: left; }
+.cat-row + .cat-row { border-top: 1px solid var(--line); }
+.cat-row .main { flex: 1; min-width: 0; }
+.cat-row .top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.cat-row .top .nm { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-row .top b { font-weight: 700; white-space: nowrap; }
+.cat-row .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 5px; }
+
+.wallet-card {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; width: 100%; text-align: left;
+  background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow);
+}
+.wallet-card .main { flex: 1; min-width: 0; }
+.wallet-card .nm { font-weight: 500; display: block; }
+.wallet-card .sm { font-size: 12.5px; color: var(--muted); }
+.wallet-card b { font-weight: 700; white-space: nowrap; }
+.wallets-scroll { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 6px; margin: 0 -2px; }
+.wallets-scroll::-webkit-scrollbar { display: none; }
+.wchip { flex: none; min-width: 150px; background: var(--surface); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); text-align: left; }
+.wchip span { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.wchip b { display: block; font-size: 15px; margin-top: 2px; }
+
+.menu { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
+.menu a, .menu button, .menu label.item {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; text-align: left;
+  color: var(--text); text-decoration: none; font-weight: 500; cursor: pointer;
+}
+.menu > * + * { border-top: 1px solid var(--line); }
+.menu .mi { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); flex: none; }
+.menu .mi svg.i { width: 20px; height: 20px; }
+.menu .txt { flex: 1; min-width: 0; }
+.menu .txt small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.menu .chev { color: var(--muted); }
+.menu .chev svg.i { width: 18px; height: 18px; }
+.section-title { font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; padding: 6px 4px 0; }
+
+.switch { position: relative; width: 46px; height: 28px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch i { position: absolute; inset: 0; border-radius: 999px; background: var(--line); transition: background 0.2s; }
+.switch i::after { content: ''; position: absolute; width: 22px; height: 22px; top: 3px; left: 3px; border-radius: 50%; background: #fff; transition: transform 0.2s; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+.switch input:checked + i { background: var(--primary); }
+.switch input:checked + i::after { transform: translateX(18px); }
+
+.insight { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--r); background: var(--accent-soft); }
+.insight .mi { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: #fff; flex: none; }
+.insight .mi svg.i { width: 19px; height: 19px; }
+.insight p { font-size: 13.5px; }
+.insight b { font-weight: 700; }

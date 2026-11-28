@@ -1,0 +1,29 @@
+/* ---------- v4.4: category manager, grouped transactions ---------- */
+.view-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.view-bar .seg { flex: 1; max-width: 300px; }
+#catchips, #subchips { flex-wrap: nowrap; }
+#catchips .chip, #subchips .chip { flex: none; }
+.cgroup { display: flex; flex-direction: column; gap: 10px; }
+.cgroup.is-hidden { opacity: 0.6; }
+.cg-head { display: flex; align-items: center; gap: 10px; }
+.cg-head .gt { flex: 1; min-width: 0; }
+.cg-head h2 { font-size: 17px; }
+.cg-head small { color: var(--muted); font-size: 12.5px; }
+.sub-list { display: flex; flex-direction: column; }
+.sub-row { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); }
+.sub-row:first-child { border-top: 0; }
+.sub-row .sr-main { flex: 1; min-width: 0; text-align: left; padding: 10px 4px; display: flex; flex-direction: column; }
+.sub-row .nm { font-weight: 500; }
+.sub-row small { color: var(--muted); font-size: 12px; }
+.sub-row.is-hidden .nm { color: var(--muted); text-decoration: line-through; }
+.icon-btn.sm { width: 36px; height: 36px; }
+.icon-btn.sm svg.i { width: 19px; height: 19px; color: var(--muted); }
+.item-line { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: pointer; }
+.item-line > span:first-child { flex: 1; display: flex; flex-direction: column; font-weight: 500; }
+.item-line small { font-size: 12.5px; color: var(--muted); font-weight: 400; }
+details.danger-zone { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+details.danger-zone summary { cursor: pointer; color: var(--expense); font-weight: 500; font-size: 14px; }
+details.danger-zone[open] { display: flex; }
+details.danger-zone > * + * { margin-top: 10px; }
+.bg-head .gi.g-pemasukan { background: var(--income-soft); color: var(--income); }
+.sub-row .warnc { color: var(--warn); }

@@ -1,0 +1,117 @@
+// Routes, bottom nav / sidebar, top bar, render() and toast().
+import { t as tr, locale } from '../core/i18n.js';
+import { isHidden, toggleHidden } from '../core/format.js';
+import { state } from '../core/state.js';
+import { $, $$, esc } from '../core/utils.js';
+import { accountChip } from '../features/account.js';
+import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
+import { hasBudget } from '../features/budget-model.js';
+import { renderCategories } from '../features/categories.js';
+import { renderAssets } from '../pages/assets.js';
+import { renderBudgets } from '../pages/budgets.js';
+import { renderData } from '../pages/data.js';
+import { renderGoals } from '../pages/goals.js';
+import { renderHome } from '../pages/home.js';
+import { renderMore } from '../pages/more.js';
+import { exportPeriod, renderReports } from '../pages/reports.js';
+import { renderSettings } from '../pages/settings.js';
+import { openTxSheet } from '../pages/transaction-form.js';
+import { renderTx } from '../pages/transactions.js';
+import { ic } from './icons.js';
+import { openDrawer, pagerDots } from './navigation.js';
+
+// ---------- shell ----------
+export const ROUTES = {
+  home: { title: 'Beranda', render: renderHome, nav: 'home' },
+  tx: { title: 'Transaksi', render: renderTx, nav: 'tx' },
+  reports: { title: 'Laporan', render: renderReports, nav: 'reports' },
+  more: { title: 'Lainnya', render: renderMore, nav: 'more' },
+  assets: { title: 'Aset', render: renderAssets, nav: 'assets' },
+  wallets: { title: 'Aset', render: renderAssets, nav: 'assets' },
+  budgets: { title: 'Anggaran', render: renderBudgets, nav: 'budgets' },
+  goals: { title: 'Target Tabungan', render: renderGoals, nav: 'goals' },
+  categories: { title: 'Kelola kategori', render: renderCategories, nav: 'categories' },
+  data: { title: 'Impor & Ekspor', render: renderData, nav: 'data' },
+  settings: { title: 'Pengaturan', render: renderSettings, nav: 'settings' },
+};
+export let route = 'home';
+
+export const sideMini = () => document.documentElement.classList.contains('side-mini');
+export function setSideMini(on) {
+  document.documentElement.classList.toggle('side-mini', on);
+  try { localStorage.setItem('sideMini', on ? '1' : ''); } catch {}
+}
+export function renderNav() {
+  const item = (r, icon, label, cls = '') =>
+    `<a href="#${r}" class="${cls}" ${ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
+  $('#nav').innerHTML = `
+    <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${tr('Catatan Belanja')}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
+    ${item('home', 'home', 'Beranda')}
+    ${item('tx', 'list', 'Transaksi')}
+    <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
+    ${item('reports', 'chart', 'Laporan')}
+    ${item('assets', 'wallet', 'Aset', 'side-only')}
+    ${item('budgets', 'target', 'Anggaran', 'side-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}
+    ${item('goals', 'flag', 'Target Tabungan', 'side-only')}
+    <div class="side-bottom side-only"><div class="side-label">${tr('Lainnya')}</div>
+      ${item('categories', 'grid', 'Kelola kategori')}
+      ${item('data', 'data', 'Impor & Ekspor')}
+      ${item('settings', 'settings', 'Pengaturan')}
+      ${accountChip()}</div>
+    ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
+  $('#fab').onclick = () => openTxSheet();
+  $('#side-toggle').onclick = () => { setSideMini(!sideMini()); renderNav(); };
+  $$('#nav a').forEach((a) => { if (!a.title) a.title = a.textContent.trim(); });
+  $('#nav a[href="#more"]').onclick = (e) => { e.preventDefault(); openDrawer(); };
+}
+
+export function renderTop(extra = '') {
+  const r = ROUTES[route];
+  const back = `<button class="icon-btn flat menu-btn" id="menu-btn" aria-label="${tr('Menu')}">${ic('menu')}</button>`;
+  let title = tr(r.title);
+  let sub = '';
+  if (route === 'home') {
+    const h = new Date().getHours();
+    title = tr(h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam');
+    sub = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  if (route === 'reports') sub = tr('Analisa kebiasaan keuanganmu.');
+  const eye = `<button class="icon-btn" id="hide-btn" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;
+  if (route === 'reports') extra = `<button class="icon-btn" id="export-btn" aria-label="${tr('Ekspor CSV')}">${ic('download')}</button>` + extra;
+  $('#topbar').innerHTML = `${back}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
+  $('#hide-btn').onclick = toggleHidden;
+  $('#menu-btn').onclick = openDrawer;
+  $('#export-btn')?.addEventListener('click', exportPeriod);
+}
+
+export function render() {
+  const r = ROUTES[route];
+  document.title = `${tr(r.title)} · ${tr('Catatan Belanja')}`;
+  renderNav();
+  renderTop();
+  const pg = $('#page');
+  r.render(pg);
+  pg.insertAdjacentHTML('afterbegin', pagerDots());
+  if (state.slideDir) { pg.classList.remove('slide-left', 'slide-right'); void pg.offsetWidth; pg.classList.add('slide-' + state.slideDir); state.slideDir = ''; }
+}
+
+export function go() {
+  const h = location.hash.slice(1).split('?')[0];
+  route = ROUTES[h] ? h : 'home';
+  render();
+  window.scrollTo(0, 0);
+}
+
+export let toastTimer;
+export function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), 2400);
+}
+
+export function emptyState(title, text, action = '') {
+  return `<div class="card empty"><div class="art">${ic('wallet')}</div><h3>${tr(title)}</h3><p class="small">${tr(text)}</p>${action}</div>`;
+}
+export const importBtn = () => `<a class="btn primary" href="#data">${ic('upload')}${tr('Impor Excel')}</a>`;

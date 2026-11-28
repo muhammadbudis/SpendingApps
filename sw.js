@@ -1,9 +1,65 @@
-// Offline support: cache the app shell, serve it cache-first, refresh in the background.
-const CACHE = 'catatan-belanja-v7';
+// Offline support: cache the app shell, try the network first and fall back to the cache.
+const CACHE = 'catatan-belanja-v14';
 const SHELL = [
-  './', 'index.html', 'styles.css', 'app.js', 'db.js', 'model.js', 'i18n.js', 'xlsx-reader.js', 'cloud.js', 'firebase-config.js',
-  'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png',
-  'roboto-400.woff2', 'roboto-500.woff2', 'roboto-700.woff2',
+  './',
+  'assets/fonts/roboto-400.woff2',
+  'assets/fonts/roboto-500.woff2',
+  'assets/fonts/roboto-700.woff2',
+  'assets/icons/apple-touch-icon.png',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/icon.svg',
+  'assets/icons/maskable-512.png',
+  'css/base.css',
+  'css/budgets.css',
+  'css/cards.css',
+  'css/categories.css',
+  'css/charts.css',
+  'css/controls.css',
+  'css/forms-assets-account.css',
+  'css/health-alerts-goals.css',
+  'css/layout.css',
+  'css/menu-dropdowns-assets.css',
+  'css/sheet.css',
+  'css/slider-sidebar.css',
+  'css/transactions-header.css',
+  'css/transactions.css',
+  'index.html',
+  'js/app.js',
+  'js/config/firebase-config.js',
+  'js/core/db.js',
+  'js/core/format.js',
+  'js/core/i18n.js',
+  'js/core/model.js',
+  'js/core/periods.js',
+  'js/core/state.js',
+  'js/core/utils.js',
+  'js/features/account.js',
+  'js/features/autohide.js',
+  'js/features/budget-alerts.js',
+  'js/features/budget-model.js',
+  'js/features/categories.js',
+  'js/features/health.js',
+  'js/features/notifications.js',
+  'js/lib/xlsx-reader.js',
+  'js/pages/assets-sheets.js',
+  'js/pages/assets.js',
+  'js/pages/budgets.js',
+  'js/pages/data.js',
+  'js/pages/goals.js',
+  'js/pages/home.js',
+  'js/pages/more.js',
+  'js/pages/reports.js',
+  'js/pages/settings.js',
+  'js/pages/transaction-form.js',
+  'js/pages/transactions.js',
+  'js/services/cloud.js',
+  'js/shared/notify-rules.js',
+  'js/ui/icons.js',
+  'js/ui/navigation.js',
+  'js/ui/shell.js',
+  'js/ui/widgets.js',
+  'manifest.webmanifest',
 ];
 
 self.addEventListener('install', (e) => {
@@ -21,17 +77,91 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // network first (so new versions show up right away), cache when offline or slow
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const key = req.mode === 'navigate' ? 'index.html' : req;
       const cached = await cache.match(key, { ignoreSearch: true });
-      const network = fetch(req)
-        .then((res) => {
-          if (res.ok && res.type === 'basic') cache.put(key, res.clone());
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
+      const network = fetch(req, { cache: 'no-cache' }).then((res) => {
+        if (res.ok && res.type === 'basic') cache.put(key, res.clone());
+        return res;
+      });
+      if (!cached) return network;
+      const slow = new Promise((r) => setTimeout(() => r(cached), 3000));
+      return Promise.race([network.catch(() => cached), slow]);
     }),
   );
+});
+
+// ---------- notifications ----------
+importScripts('js/shared/notify-rules.js');
+const ICON = 'assets/icons/icon-192.png';
+
+// read the app's IndexedDB (same database the app writes)
+function idb() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('catatan-belanja', 2);
+    r.onupgradeneeded = () => { r.transaction.abort(); };
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+const req = (r) => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+async function readData() {
+  const db = await idb();
+  const t = db.transaction(['transactions', 'kv'], 'readonly');
+  const kv = t.objectStore('kv');
+  const get = (k) => req(kv.get(k));
+  const [items, settings, mbudgets, cats, assets, notified, lang] = await Promise.all([
+    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'),
+  ]);
+  db.close();
+  return { items: items || [], settings: settings || {}, mbudgets: mbudgets || {}, cats: cats || [], assets: assets || [], notified: notified || {}, lang: lang || 'id' };
+}
+async function saveNotified(notified) {
+  const db = await idb();
+  const t = db.transaction('kv', 'readwrite');
+  t.objectStore('kv').put(notified, 'notified');
+  await new Promise((r) => { t.oncomplete = r; t.onerror = r; });
+  db.close();
+}
+
+// background check without a server (Chrome: Periodic Background Sync on an installed app)
+async function backgroundCheck() {
+  const data = await readData();
+  if (!data.settings.notify) return;
+  // skip if the app is open and visible: it shows its own notifications
+  const open = await self.clients.matchAll({ type: 'window' });
+  if (open.some((c) => c.visibilityState === 'visible')) return;
+  const fresh = self.NotifyRules.compute(data).filter((n) => !data.notified[n.key]);
+  for (const n of fresh) {
+    data.notified[n.key] = Date.now();
+    await self.registration.showNotification(n.title, { body: n.body, tag: n.key, data: { url: n.url }, icon: ICON, badge: ICON });
+  }
+  if (fresh.length) await saveNotified(data.notified);
+}
+self.addEventListener('periodicsync', (e) => {
+  if (e.tag === 'daily-check') e.waitUntil(backgroundCheck());
+});
+
+// push from the server (Firebase Cloud Messaging, see SETUP-PUSH.md)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data && e.data.text() }; }
+  const n = d.data || d.notification || d;
+  e.waitUntil(self.registration.showNotification(n.title || 'Catatan Belanja', {
+    body: n.body || '', tag: n.tag || n.key || undefined, data: { url: n.url || '#home' }, icon: ICON, badge: ICON,
+  }));
+});
+
+// tapping a notification opens the app on the right page
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '#home';
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = wins.find((w) => new URL(w.url).pathname.startsWith(new URL(self.registration.scope).pathname));
+    if (app) { await app.focus(); app.postMessage({ type: 'open', url: url.replace(/^#/, '') }); return; }
+    await self.clients.openWindow(new URL(url, self.registration.scope).href);
+  })());
 });

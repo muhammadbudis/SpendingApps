@@ -1,0 +1,20 @@
+/* ---------- v4.5: calmer transactions header ---------- */
+.txbar { display: flex; gap: 8px; align-items: center; }
+.month-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 42px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.month-pick svg.i { width: 18px; height: 18px; color: var(--primary); }
+.month-pick select { flex: 1; min-width: 0; border: 0; background: none; font-weight: 600; font-size: 15px; outline: none; appearance: none; -webkit-appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8784' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right center; background-size: 16px; padding-right: 20px; }
+.txbar .icon-btn.on { background: var(--primary-soft); color: var(--primary); }
+.sumline { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); padding: 12px 16px; }
+.sumline > div { display: flex; flex-direction: column; min-width: 0; }
+.sumline span { font-size: 12px; color: var(--muted); }
+.sumline b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sumline > div:last-child { text-align: right; }
+details.txg { padding: 0; overflow: hidden; }
+details.txg > summary { list-style: none; cursor: pointer; padding: 14px 16px; }
+details.txg > summary::-webkit-details-marker { display: none; }
+details.txg .chev svg.i { width: 18px; height: 18px; color: var(--muted); transform: rotate(90deg); transition: transform 0.2s; }
+details.txg[open] .chev svg.i { transform: rotate(-90deg); }
+details.txg .bg-rows { margin: 0; padding: 0 10px 10px; }
+#tx-body { display: flex; flex-direction: column; gap: 12px; }

@@ -1,0 +1,28 @@
+/* ---------- v4.6: wallet slider, collapsible sidebar ---------- */
+.slider { position: relative; }
+.slider .wallets-scroll { scroll-snap-type: x proximity; scroll-behavior: smooth; }
+.slider .wchip { scroll-snap-align: start; }
+.sl-btn { position: absolute; top: calc(50% - 4px); transform: translateY(-50%); z-index: 2; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--surface); color: var(--text); box-shadow: 0 2px 10px rgb(0 0 0 / 0.15); transition: opacity 0.15s; }
+.sl-btn svg.i { width: 18px; height: 18px; }
+.sl-btn.prev { left: -6px; }
+.sl-btn.next { right: -6px; }
+.slider.at-start .sl-btn.prev, .slider.at-end .sl-btn.next { opacity: 0; pointer-events: none; }
+.side-toggle { display: none; }
+@media (min-width: 900px) {
+  .nav { transition: width 0.2s; }
+  .nav .brand > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .side-toggle { display: grid; width: 32px; height: 32px; margin-right: -6px; }
+  .side-toggle svg.i { width: 18px; height: 18px; color: var(--muted); }
+  .side-mini .nav { width: 76px; padding-left: 12px; padding-right: 12px; }
+  .side-mini .nav .brand { flex-direction: column; gap: 8px; padding: 0 0 14px; }
+  .side-mini .nav .brand > span, .side-mini .nav a > span, .side-mini .side-label, .side-mini .fab .lbl { display: none !important; }
+  .side-mini .side-toggle { margin: 0; }
+  .side-mini .nav a { justify-content: center; padding: 11px 0; }
+  .side-mini .nav a.has-alert::after { right: 6px; top: 8px; transform: none; }
+  .side-mini .fab { width: 52px; height: 46px; margin: 0 auto; }
+  .side-mini .acct-chip { justify-content: center; padding: 8px 0 !important; }
+}
+@media (min-width: 900px) { .nav .brand { font-size: 15.5px; gap: 8px; } }
+.wchip b, .hero .pill b, .stat b, .sumline b { white-space: nowrap; }
+@media (min-width: 900px) { .nav .brand { padding-left: 6px; padding-right: 0; } .nav .brand img { width: 30px; height: 30px; } .side-toggle { margin-right: -10px; } }

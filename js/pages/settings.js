@@ -1,0 +1,94 @@
+// Pengaturan (settings) page.
+import { t as tr, lang, setLang } from '../core/i18n.js';
+import { allWallets, saveSettings, state } from '../core/state.js';
+import { $, $$, esc, VERSION } from '../core/utils.js';
+import { accountCard, bindAccount } from '../features/account.js';
+import { armAutoHide, delayLabel, hideDelay } from '../features/autohide.js';
+import { enableNotifications, notify, notifyOn, notifyStatus, pushModeText, syncNotifySetup } from '../features/notifications.js';
+import { emergencyWallets } from '../features/health.js';
+import { ic } from '../ui/icons.js';
+import { render, toast } from '../ui/shell.js';
+
+// ---------- settings ----------
+export function applyTheme() {
+  const t = state.settings.theme;
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('theme', t); } catch {}
+  const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  $$('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#101413' : '#f5f3ef'));
+}
+export function renderSettings(page) {
+  const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
+  const standalone = matchMedia('(display-mode: standalone)').matches;
+  page.innerHTML = `
+    <div class="section-title">${tr('Akun & sinkronisasi')}</div>
+    ${accountCard()}
+    <div class="section-title">${tr('Tampilan')}</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:16px">
+      <div class="field"><span>${ic('globe')} ${tr('Bahasa')}</span>${seg('slang', [['id', 'Bahasa Indonesia'], ['en', 'English']], lang)}</div>
+      <div class="field"><span>${tr('Tema')}</span>${seg('stheme', [['system', tr('Otomatis')], ['light', tr('Terang')], ['dark', tr('Gelap')]], state.settings.theme)}</div>
+    </div>
+    <div class="section-title">${tr('Privasi')}</div>
+    <div class="menu">
+      <label class="item"><span class="mi">${ic('lock')}</span><span class="txt">${tr('Sembunyikan otomatis')}<small>${tr('Nominal langsung tersembunyi saat aplikasi dibuka atau ditinggal, dan setelah {s} tidak disentuh. Ketuk ikon mata untuk melihat.', { s: delayLabel(hideDelay()) })}</small></span>
+        <span class="switch"><input type="checkbox" id="sauto" ${state.settings.autoHide ? 'checked' : ''}><i></i></span></label>
+      ${state.settings.autoHide ? `<div class="item" style="display:block;padding:12px 16px"><div class="field"><span>${tr('Sembunyikan lagi setelah tidak disentuh')}</span>${seg('sautosec', [15, 30, 60, 300].map((x) => [x, delayLabel(x)]), hideDelay())}</div></div>` : ''}
+      <label class="item"><span class="mi">${ic('eyeoff')}</span><span class="txt">${tr('Selalu sembunyikan nominal')}<small>${tr('Tampilkan •••• sebagai ganti angka')}</small></span>
+        <span class="switch"><input type="checkbox" id="shide" ${state.settings.hide ? 'checked' : ''}><i></i></span></label>
+    </div>
+    <div class="section-title">${tr('Notifikasi')}</div>
+    <div class="menu">
+      <label class="item"><span class="mi">${ic('bell')}</span><span class="txt">${tr('Notifikasi HP & web')}<small>${tr(notifyStatus())}</small></span>
+        <span class="switch"><input type="checkbox" id="snotify" ${notifyOn() ? 'checked' : ''}><i></i></span></label>
+      <label class="item"><span class="mi">${ic('calendar')}</span><span class="txt">${tr('Pengingat harian')}<small>${tr('Kalau belum ada transaksi sampai jam {t}', { t: state.settings.reminderTime || '20:00' })}</small></span>
+        <span class="switch"><input type="checkbox" id="sdaily" ${state.settings.notifyDaily !== false ? 'checked' : ''}><i></i></span></label>
+      ${state.settings.notifyDaily !== false ? `<div class="item" style="display:block;padding:12px 16px"><div class="field"><span>${tr('Jam pengingat')}</span>${seg('stime', ['18:00', '19:00', '20:00', '21:00', '22:00'].map((x) => [x, x]), state.settings.reminderTime || '20:00')}</div></div>` : ''}
+      <label class="item"><span class="mi">${ic('alert')}</span><span class="txt">${tr('Peringatan anggaran')}<small>${tr('Per sub kategori dan total grup, plus pengingat buat anggaran tiap tanggal 1.')}</small></span>
+        <span class="switch"><input type="checkbox" id="salert" ${state.settings.budgetAlerts ? 'checked' : ''}><i></i></span></label>
+      ${state.settings.budgetAlerts ? `<div class="item" style="display:block;padding:12px 16px"><div class="field"><span>${tr('Peringatkan saat terpakai')}</span>${seg('salertat', [[70, '70%'], [80, '80%'], [90, '90%'], [100, '100%']], state.settings.alertAt)}</div></div>` : ''}
+      <label class="item"><span class="mi">${ic('swap')}</span><span class="txt">${tr('Jatuh tempo utang & piutang')}<small>${tr('3 hari sebelum dan saat lewat jatuh tempo')}</small></span>
+        <span class="switch"><input type="checkbox" id="sloans" ${state.settings.notifyLoans !== false ? 'checked' : ''}><i></i></span></label>
+      <div class="item" style="display:block;padding:12px 16px"><p class="small muted">${tr(pushModeText())}</p>
+        <button class="btn ghost" id="stest" style="margin-top:10px" ${notifyOn() ? '' : 'disabled'}>${ic('bell')}${tr('Kirim notifikasi uji')}</button></div>
+    </div>
+    <div class="section-title">${tr('Skor kesehatan')}</div>
+    <div class="card"><div class="field"><span>${tr('Dompet dana darurat')}</span>
+      <div class="pick" id="semerg">${allWallets().map(([w]) => `<button type="button" data-v="${esc(w)}" aria-pressed="${emergencyWallets().includes(w)}">${esc(w)}</button>`).join('')}</div>
+      <small class="muted">${tr('Dipakai untuk menghitung berapa bulan pengeluaran yang tertutup dana darurat.')}</small></div></div>
+    <div class="section-title">${tr('Aplikasi')}</div>
+    <div class="menu">
+      ${standalone ? `<div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Aplikasi sudah terpasang')}</span></div>`
+        : `<button id="install"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Pasang di perangkat')}<small>${tr(state.deferredInstall ? 'Tambahkan ke layar utama' : 'Di Chrome: menu ⋮ → Install app / Add to Home screen')}</small></span><span class="chev">${ic('right')}</span></button>`}
+      <div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('info')}</span><span class="txt">${tr('Catatan Belanja')} v${VERSION}<small>${tr('Semua data disimpan di perangkat ini dan bisa dipakai offline.')}</small></span></div>
+    </div>`;
+  bindAccount(page);
+  const changed = async () => { await saveSettings(); await syncNotifySetup(); render(); };
+  $$('#slang button', page).forEach((b) => b.onclick = () => { setLang(b.dataset.v); render(); });
+  $$('#stheme button', page).forEach((b) => b.onclick = () => { state.settings.theme = b.dataset.v; saveSettings(); applyTheme(); render(); });
+  $('#shide', page).onchange = (e) => { state.settings.hide = e.target.checked; if (!e.target.checked) state.revealed = true; saveSettings(); render(); };
+  $('#sauto', page).onchange = (e) => { state.settings.autoHide = e.target.checked; state.revealed = true; saveSettings(); armAutoHide(); render(); };
+  $$('#sautosec button', page).forEach((b) => b.onclick = () => { state.settings.autoHideSec = Number(b.dataset.v); saveSettings(); armAutoHide(); render(); });
+  $('#salert', page).onchange = (e) => { state.settings.budgetAlerts = e.target.checked; changed(); };
+  $$('#salertat button', page).forEach((b) => b.onclick = () => { state.settings.alertAt = Number(b.dataset.v); changed(); });
+  $('#snotify', page).addEventListener('change', async (e) => {
+    if (e.target.checked) { if (!(await enableNotifications())) e.target.checked = false; render(); return; }
+    state.settings.notify = false; changed();
+  });
+  $('#sdaily', page).onchange = (e) => { state.settings.notifyDaily = e.target.checked; changed(); };
+  $$('#stime button', page).forEach((b) => b.onclick = () => { state.settings.reminderTime = b.dataset.v; changed(); });
+  $('#sloans', page).onchange = (e) => { state.settings.notifyLoans = e.target.checked; changed(); };
+  $('#stest', page).onclick = () => notify(tr('Notifikasi uji'), tr('Kalau pesan ini muncul, notifikasi sudah berjalan.'), 'test', '#settings');
+  $$('#semerg button', page).forEach((b) => b.onclick = () => {
+    const cur = emergencyWallets();
+    state.settings.emergencyWallets = cur.includes(b.dataset.v) ? cur.filter((w) => w !== b.dataset.v) : [...cur, b.dataset.v];
+    saveSettings();
+    render();
+  });
+  $('#install', page)?.addEventListener('click', async () => {
+    if (!state.deferredInstall) return toast(tr('Di Chrome: menu ⋮ → Install app / Add to Home screen'));
+    state.deferredInstall.prompt();
+    await state.deferredInstall.userChoice;
+    state.deferredInstall = null;
+    render();
+  });
+}

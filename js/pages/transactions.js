@@ -1,0 +1,120 @@
+// Transaksi page: list, per-category view, filter sheet.
+import { t as tr } from '../core/i18n.js';
+import { money, monthName, num } from '../core/format.js';
+import { TYPES } from '../core/model.js';
+import { allWallets, isExpense, isIncome, months, state, sum, uniq } from '../core/state.js';
+import { $, $$, esc } from '../core/utils.js';
+import { txGroupView } from '../features/categories.js';
+import { ic } from '../ui/icons.js';
+import { emptyState, importBtn, render, route } from '../ui/shell.js';
+import { bindTxRows, groupedList } from '../ui/widgets.js';
+
+// ---------- transactions ----------
+export function resetFilter() {
+  Object.assign(state.filter, { month: '', type: '', cat: '', sub: '', wallet: '', from: '', to: '', q: '' });
+  state.shown = 120;
+}
+export function filtered() {
+  const f = state.filter;
+  const q = f.q.trim().toLowerCase();
+  return state.items.filter((t) => {
+    if (f.month && !t.date.startsWith(f.month)) return false;
+    if (f.from && t.date < f.from) return false;
+    if (f.to && t.date > f.to) return false;
+    if (f.type && t.type !== f.type) return false;
+    if (f.cat && t.category !== f.cat) return false;
+    if (f.sub && t.subcategory !== f.sub) return false;
+    if (f.wallet && t.wallet !== f.wallet && t.toWallet !== f.wallet) return false;
+    if (q && !`${t.note} ${t.subcategory} ${t.category} ${t.wallet} ${t.amount}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+export function renderTx(page) {
+  if (!state.items.length) {
+    page.innerHTML = emptyState('Belum ada transaksi', 'Impor file export Excel dari Budggt, atau tekan + untuk mencatat transaksi pertama.', importBtn());
+    return;
+  }
+  const f = state.filter;
+  const ms = months();
+  const advanced = f.type || f.cat || f.sub || f.wallet || f.from || f.to;
+  const chips = [
+    f.type && ['type', tr(TYPES[f.type])],
+    f.cat && ['cat', f.cat],
+    f.sub && ['sub', f.sub],
+    f.wallet && ['wallet', f.wallet],
+    (f.from || f.to) && ['range', `${f.from || '…'} – ${f.to || '…'}`],
+  ].filter(Boolean);
+  const searching = state.txSearch || f.q;
+  const grp = state.txView === 'group';
+  page.innerHTML = `
+    <div class="txbar">
+      <label class="month-pick">${ic('calendar')}<select id="msel" aria-label="${tr('Bulan')}"><option value="">${tr('Semua bulan')}</option>${ms.map((m) => `<option value="${m}" ${f.month === m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</select></label>
+      <button class="icon-btn ${searching ? 'on' : ''}" id="search-btn" aria-label="${tr('Cari')}">${ic('search')}</button>
+      <button class="icon-btn ${grp ? 'on' : ''}" id="view-btn" aria-label="${tr(grp ? 'Tampilan daftar' : 'Tampilan per kategori')}">${ic(grp ? 'list' : 'grid')}</button>
+      <button class="icon-btn ${advanced ? 'badge-dot' : ''}" id="filter-btn" aria-label="${tr('Filter')}">${ic('filter')}</button>
+    </div>
+    ${searching ? `<label class="search">${ic('search')}<span class="sr">${tr('Cari')}</span><input id="q" type="search" placeholder="${tr('Cari catatan, kategori, dompet…')}" value="${esc(f.q)}"></label>` : ''}
+    ${chips.length ? `<div class="chips">${chips.map(([k, v]) => `<button class="chip x" data-clear="${k}">${esc(v)}${ic('close')}</button>`).join('')}</div>` : ''}
+    <div id="tx-body"></div>`;
+  const body = $('#tx-body');
+  const draw = () => {
+    const list = filtered();
+    const inc = sum(list.filter(isIncome)), exp = sum(list.filter(isExpense));
+    body.innerHTML = list.length
+      ? `<div class="sumline"><div><span>${tr('Keluar')}</span><b class="neg">${money(exp)}</b></div><div><span>${tr('Masuk')}</span><b class="pos">${money(inc)}</b></div><div><span>${tr('Transaksi')}</span><b>${num(list.length)}</b></div></div>
+         ${grp ? txGroupView(list) : groupedList(list.slice(0, state.shown)) + (list.length > state.shown ? `<button class="btn ghost block" id="more">${tr('Tampilkan lebih banyak')}</button>` : '')}`
+      : `<div class="card empty"><div class="art">${ic('search')}</div><h3>${tr('Tidak ada hasil')}</h3><p class="small">${tr('Coba ubah kata kunci atau filter.')}</p></div>`;
+    $('#more', body)?.addEventListener('click', () => { state.shown += 120; draw(); });
+    $$('[data-gcat]', body).forEach((b) => b.onclick = () => { f.cat = b.dataset.gcat; f.sub = b.dataset.gsub; state.txView = 'list'; state.shown = 120; render(); });
+    $$('details.txg', body).forEach((d) => d.addEventListener('toggle', () => { state.txOpen[d.dataset.g] = d.open; }));
+  };
+  draw();
+  bindTxRows(body);
+  let timer;
+  $('#q')?.addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(() => { f.q = e.target.value; state.shown = 120; draw(); }, 160); });
+  $('#msel').onchange = (e) => { f.month = e.target.value; f.from = f.to = ''; state.shown = 120; render(); };
+  $('#search-btn').onclick = () => { state.txSearch = !searching; if (!state.txSearch) f.q = ''; render(); if (state.txSearch) $('#q')?.focus(); };
+  $('#view-btn').onclick = () => { state.txView = grp ? 'list' : 'group'; render(); };
+  $$('[data-clear]').forEach((c) => c.addEventListener('click', () => {
+    const k = c.dataset.clear;
+    if (k === 'range') f.from = f.to = ''; else f[k] = '';
+    if (k === 'cat') f.sub = '';
+    render();
+  }));
+  $('#filter-btn').onclick = openFilterSheet;
+}
+
+export function openFilterSheet() {
+  const f = { ...state.filter };
+  const sheet = $('#sheet');
+  const opts = (vals, cur, all) => `<option value="">${tr(all)}</option>` + vals.map((v) => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const draw = () => {
+    sheet.innerHTML = `<form class="sheet-in" method="dialog"><div class="grab"></div>
+      <div class="sheet-head"><h2>${tr('Filter')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+      <div class="seg type" id="ftype">${['', 'expense', 'income', 'transfer'].map((v) => `<button type="button" data-v="${v}" aria-pressed="${f.type === v}">${tr(v ? TYPES[v] : 'Semua')}</button>`).join('')}</div>
+      <label class="field"><span>${tr('Kategori')}</span><select id="fcat">${opts([...new Set([...state.cats.map((g) => g.name), ...uniq(state.items.map((t) => t.category))])], f.cat, 'Semua kategori')}</select></label>
+      <label class="field"><span>${tr('Sub kategori')}</span><select id="fsub">${opts(uniq(state.items.filter((t) => !f.cat || t.category === f.cat).map((t) => t.subcategory)), f.sub, 'Semua sub kategori')}</select></label>
+      <label class="field"><span>${tr('Dompet')}</span><select id="fwallet">${opts(allWallets().map(([w]) => w), f.wallet, 'Semua dompet')}</select></label>
+      <div class="row"><label class="field"><span>${tr('Dari tanggal')}</span><input type="date" id="ffrom" value="${f.from}"></label>
+      <label class="field"><span>${tr('Sampai tanggal')}</span><input type="date" id="fto" value="${f.to}"></label></div>
+      <div class="actions"><button type="button" class="btn ghost" id="freset">${tr('Reset')}</button><button type="button" class="btn primary" id="fapply">${tr('Terapkan')}</button></div>
+    </form>`;
+    $$('#ftype button', sheet).forEach((b) => b.addEventListener('click', () => { f.type = b.dataset.v; draw(); }));
+    $('#fcat', sheet).onchange = (e) => { f.cat = e.target.value; f.sub = ''; draw(); };
+    $('#fsub', sheet).onchange = (e) => (f.sub = e.target.value);
+    $('#fwallet', sheet).onchange = (e) => (f.wallet = e.target.value);
+    $('#ffrom', sheet).onchange = (e) => (f.from = e.target.value);
+    $('#fto', sheet).onchange = (e) => (f.to = e.target.value);
+    $('[data-close]', sheet).onclick = () => sheet.close();
+    $('#freset', sheet).onclick = () => { const q = state.filter.q; resetFilter(); state.filter.q = q; sheet.close(); render(); };
+    $('#fapply', sheet).onclick = () => {
+      if (f.from || f.to) f.month = '';
+      Object.assign(state.filter, f);
+      state.shown = 120;
+      sheet.close();
+      if (route !== 'tx') location.hash = 'tx'; else render();
+    };
+  };
+  draw();
+  sheet.showModal();
+}
