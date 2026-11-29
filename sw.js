@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v29';
+const CACHE = 'catatan-belanja-v30';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -29,12 +29,14 @@ const SHELL = [
   'css/transactions.css',
   'index.html',
   'js/app.js',
+  'js/boot.js',
   'js/config/firebase-config.js',
   'js/core/db.js',
   'js/core/format.js',
   'js/core/i18n.js',
   'js/core/model.js',
   'js/core/periods.js',
+  'js/core/sanitize.js',
   'js/core/state.js',
   'js/core/utils.js',
   'js/features/account.js',
@@ -95,7 +97,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   // the receipt reader (pinned versions, never change): keep a copy so scanning works offline
   if (req.method === 'GET' && OCR_FILES.test(req.url)) {
-    e.respondWith(caches.open(OCR_CACHE).then(async (c) => (await c.match(req)) || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; })));
+    e.respondWith(caches.open(OCR_CACHE).then(async (c) => (await c.match(req)) || fetch(req).then((res) => { if (res.ok && (res.type === 'cors' || res.type === 'basic')) c.put(req, res.clone()); return res; })));
     return;
   }
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;

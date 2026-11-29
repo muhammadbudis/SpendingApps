@@ -1,4 +1,4 @@
-# Catatan Belanja (PWA) v6.0.2
+# Catatan Belanja (PWA) v6.1
 
 Aplikasi pencatat keuangan dari export Excel Budggt. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
@@ -36,6 +36,7 @@ css/                     Urutan file penting, mengikuti <link> di index.html
   slider-sidebar.css     Slider dompet, sidebar yang bisa diciutkan
 
 js/
+  boot.js                Tema & lebar sidebar sebelum halaman tampil (pengganti script inline)
   app.js                 Titik masuk: muat data, pasang event global, mulai aplikasi
   config/
     firebase-config.js   Tempel config Firebase di sini (lihat SETUP-GOOGLE.md)
@@ -47,6 +48,7 @@ js/
     periods.js           Navigasi bulan, periode laporan
     i18n.js              Terjemahan Indonesia → Inggris
     utils.js             $, $$, esc, VERSION
+    sanitize.js          Pembersih data dari luar (backup, sinkronisasi, impor, AI): tipe, panjang, batas angka
   services/
     cloud.js             Sinkronisasi Firebase (login Google, Firestore)
     gold.js              Harga emas harian (Rp/gram) dari currency-api (jsDelivr), dipakai aset emas
@@ -111,6 +113,21 @@ js/
 | Scan struk: kata kunci toko / item → kategori | `js/features/receipt/classify.js` (SHOP_HINTS, ITEM_HINTS) |
 | Scan struk: cara baca total / tanggal | `js/features/receipt/parse.js` |
 | Import Excel Budggt | `js/lib/xlsx-reader.js`, `js/core/model.js` (rowsToTransactions) |
+
+## Keamanan
+
+- **Content-Security-Policy** ada di `<meta>` paling atas `index.html`. Hanya file dari situs ini dan layanan yang
+  terdaftar (jsDelivr, Firebase/Google, Anthropic, currency-api) yang boleh dijalankan atau dihubungi; script inline,
+  plugin, dan form ke situs lain diblokir. **Kalau menambah layanan luar baru, tambahkan domainnya di CSP itu.**
+- **Semua data dari luar dibersihkan** lewat `js/core/sanitize.js` sebelum disimpan: file backup, data sinkronisasi
+  Firebase, impor Excel/CSV, dan jawaban AI struk. Field dicek tipenya, panjangnya dibatasi, angka dibatasi, karakter
+  kontrol dan kunci berbahaya (`__proto__`) dibuang, ikon hanya boleh emoji pendek.
+- **Semua teks dari pengguna di-escape** (`esc()`) sebelum masuk HTML.
+- **Batas ukuran file**: Excel 25 MB, backup 50 MB, CSV anggaran 10 MB, foto struk 25 MB.
+- **Ekspor CSV aman dibuka di Excel**: sel yang diawali `= + - @` diberi tanda `'` supaya tidak dijalankan sebagai rumus.
+- **Kunci API Claude** (opsional) disimpan hanya di IndexedDB perangkat (`receiptKey`), tidak ikut backup atau sinkronisasi.
+- **Firestore**: pakai aturan di SETUP-GOOGLE.md (hanya pemilik akun yang bisa baca/tulis datanya).
+- **Library luar dikunci versinya** (Tesseract 6.0.1, Anthropic SDK 1.7.0, Firebase) supaya tidak berubah diam-diam.
 
 ## Menjalankan di komputer
 
