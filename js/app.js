@@ -1,6 +1,8 @@
 // Entry point: loads data, wires global events, starts the app.
+import { cleanItems, cleanMeta } from './core/sanitize.js';
 import * as db from './core/db.js';
 import * as cloud from './services/cloud.js';
+import { initWelcome } from './features/welcome.js';
 import { today } from './core/format.js';
 import { load, sortItems, state } from './core/state.js';
 import { $, VERSION } from './core/utils.js';
@@ -17,6 +19,8 @@ import { go, render, renderNav, route } from './ui/shell.js';
 
 // ---------- start ----------
 export async function main() {
+  // opened from a "link sambungan": store the Firebase config, then start again with it
+  if (cloud.takeConfigFromLink()) { location.reload(); return; }
   await load();
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
@@ -31,7 +35,8 @@ export async function main() {
   cloud.init({
     getItems: () => state.items,
     async setItems(items) {
-      state.items = items;
+      state.items = cleanItems(items);
+      items = state.items;
       sortItems();
       await db.clear();
       await db.putMany(items);
@@ -39,19 +44,22 @@ export async function main() {
       render();
     },
     getMeta: () => ({ budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, updatedAt: Date.now() }),
-    async setMeta(m, initial) {
-      if (m.budgets && typeof m.budgets === 'object') state.budgets = m.budgets;
-      if (m.mbudgets && typeof m.mbudgets === 'object') state.mbudgets = m.mbudgets;
-      if (m.budgetSubs && typeof m.budgetSubs === 'object') state.budgetSubs = m.budgetSubs;
-      if (Array.isArray(m.cats) && m.cats.length) state.cats = m.cats;
+    async setMeta(raw, initial) {
+      if (!raw || typeof raw !== 'object') return;
+      const m = cleanMeta(raw);
+      if (raw.budgets) state.budgets = m.budgets;
+      if (raw.mbudgets) state.mbudgets = m.mbudgets;
+      if (raw.budgetSubs) state.budgetSubs = m.budgetSubs;
+      if (m.cats.length) state.cats = m.cats;
       ensureCats();
-      if (Array.isArray(m.wallets)) state.extraWallets = m.wallets;
-      if (Array.isArray(m.goals)) state.goals = m.goals;
-      if (Array.isArray(m.assets)) state.assets = m.assets;
+      if (Array.isArray(raw.wallets)) state.extraWallets = m.wallets;
+      if (Array.isArray(raw.goals)) state.goals = m.goals;
+      if (Array.isArray(raw.assets)) state.assets = m.assets;
       await Promise.all([db.setKV('budgets', state.budgets), db.setKV('mbudgets', state.mbudgets), db.setKV('budgetSubs', state.budgetSubs), db.setKV('cats', state.cats), db.setKV('wallets', state.extraWallets), db.setKV('goals', state.goals), db.setKV('assets', state.assets)]);
       render();
     },
   });
+  initWelcome();
   await autoCopyBudget();
   initTitleCase();
   syncGold().then((c) => c && render());

@@ -1,0 +1,43 @@
+/* ---------- v6.4: first screen (login Google) and Firebase setup ---------- */
+.welcome {
+  position: fixed; inset: 0; z-index: 60; overflow-y: auto;
+  display: grid; place-items: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  background: linear-gradient(160deg, var(--hero-1), var(--hero-2));
+}
+:root.wl-open body { overflow: hidden; }
+.wl-card {
+  width: 100%; max-width: 420px; background: var(--surface); color: var(--text);
+  border-radius: 28px; padding: 32px 24px 24px; box-shadow: var(--shadow-lg, 0 18px 48px rgb(0 0 0 / 0.2));
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
+}
+.wl-logo { width: 72px; height: 72px; border-radius: 20px; }
+.wl-card h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.4px; }
+.wl-lead { color: var(--muted); font-size: 15px; line-height: 1.5; margin-top: -6px; }
+.wl-points { list-style: none; padding: 0; display: grid; gap: 10px; width: 100%; text-align: left; margin: 4px 0; }
+.wl-points li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 14px; }
+.wl-points svg.i { width: 20px; height: 20px; color: var(--primary); flex: none; }
+.wl-main { width: 100%; min-height: 52px; font-size: 16px; font-weight: 600; }
+.wl-main svg.g { width: 22px; height: 22px; }
+.wl-skip { color: var(--primary); font-weight: 600; padding: 6px 10px; }
+.wl-note { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: -6px; }
+.wl-err { color: var(--expense); font-size: 13px; overflow-wrap: anywhere; }
+
+/* setup steps */
+.cs-steps { counter-reset: s; list-style: none; padding: 0; min-width: 0; display: grid; gap: 14px; margin: 6px 0 4px; }
+.cs-steps li { counter-increment: s; position: relative; min-width: 0; padding: 0 0 0 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cs-steps li::before {
+  content: counter(s); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-weight: 700; font-size: 14px;
+}
+.cs-steps b { font-weight: 700; }
+.cs-steps span { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.cs-steps .btn svg.i { width: 15px; height: 15px; }
+.cs-copy { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--surface-2); }
+.cs-copy code { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-copy .btn { background: var(--surface); }
+#cs-config { width: 100%; font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1.5px solid transparent; color: var(--text); resize: vertical; }
+#cs-config:focus { outline: none; border-color: var(--primary); }
+.cs-extra { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 4px; }
+.cs-extra small { flex-basis: 100%; }
+.cs-steps li > * { max-width: 100%; }
+.cs-steps span { overflow-wrap: anywhere; }

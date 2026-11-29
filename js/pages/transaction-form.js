@@ -1,5 +1,6 @@
 // Add / edit transaction sheet: type tabs, quick date chips, amount with calculator,
 // wallet and category chips (most used first, "Semua" for the rest), note and tags.
+import { addToGoal } from '../features/goals-model.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { locale, t as tr } from '../core/i18n.js';
@@ -350,7 +351,7 @@ export function openTxSheet(existing, preset = {}) {
     }
     // a saving into a target also fills that target
     const goal = v.mode === 'saving' && !existing && (state.goals || []).find((g) => g.name === v.subcategory);
-    if (goal) { goal.saved = (goal.saved || 0) + v.amount; await db.setKV('goals', state.goals); cloud.saveMeta(); }
+    if (goal) { addToGoal(goal, v.amount, 'tx'); await db.setKV('goals', state.goals); cloud.saveMeta(); }
     sheet.close();
     toast(goal ? tr('Ditambahkan ke target {g}', { g: goal.name }) : tr(existing ? 'Transaksi diperbarui' : 'Transaksi disimpan'));
     render();

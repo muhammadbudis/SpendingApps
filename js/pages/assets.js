@@ -12,7 +12,7 @@ import { render, toast } from '../ui/shell.js';
 import { openAdjustAll, openAssetSheet, openLoanSheet, openWalletActions, openWalletSheet } from './assets-sheets.js';
 import { saveTx } from './transaction-form.js';
 import { ic } from '../ui/icons.js';
-import { applyGold, DINAR_GRAMS, goldChange, goldPrice, goldValue, hasGoldAssets, refreshGold } from '../services/gold.js';
+import { antamPrice, applyGold, DINAR_GRAMS, goldChange, goldPrice, goldValue, hasGoldAssets, refreshGold } from '../services/gold.js';
 
 // ---------- assets (liquid, fixed, debts & receivables) ----------
 export const ADJ = 'Penyesuaian Saldo';
@@ -52,8 +52,9 @@ export function goldLine() {
   const g = goldPrice();
   if (!g) return '';
   const ch = goldChange();
-  const d = new Date(g.date + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
-  return `<div class="gold-line"><span class="gl-ic">${ic('spark')}</span><span class="gl-txt"><b>${tr('Harga emas {d}', { d })}</b><small>${tr('Pasar: {x}/gram (24K)', { x: money(g.perGram, { force: true }) })}${state.assets.some((a) => a.goldType === 'dinar') ? ' · ' + tr('dinar {x}/keping', { x: money(goldValue({ grams: DINAR_GRAMS, karat: 22 }), { force: true }) }) : ''}</small></span>
+  const an = antamPrice();
+  const d = new Date((an?.date || g.date) + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  return `<div class="gold-line"><span class="gl-ic">${ic('spark')}</span><span class="gl-txt"><b>${tr('Harga emas {d}', { d })}</b><small>${an ? tr('Antam: jual {s} · buyback {b} /gram', { s: money(an.sell, { force: true }), b: an.buyback ? money(an.buyback, { force: true }) : '–' }) + (an.estimated ? ' (' + tr('perkiraan') + ')' : '') + (g.perGram ? '<br>' : '') : ''}${g.perGram ? tr('Pasar: {x}/gram (24K)', { x: money(g.perGram, { force: true }) }) : ''}${state.assets.some((a) => a.goldType === 'dinar') ? ' · ' + tr('dinar {x}/keping', { x: money(goldValue({ grams: DINAR_GRAMS, karat: 22 }), { force: true }) }) : ''}</small></span>
     ${ch ? `<span class="gl-ch ${ch >= 0 ? 'pos' : 'neg'}">${fmtPct(ch)}</span>` : ''}<button class="icon-btn flat" id="gold-refresh" aria-label="${tr('Perbarui harga emas')}">${ic('refresh')}</button></div>`;
 }
 
@@ -82,10 +83,10 @@ export function renderAssets(page) {
   const row = (x) => {
     const c = colorOf(x.name);
     const gold = x.kind === 'emas' && x.grams > 0;
-    const ch = gold && x.follow !== false ? goldChange() : 0;
+    const ch = gold && x.follow !== false ? goldChange(x) : 0;
     const dec = (n) => String(Math.round(n * 100) / 100).replace('.', locale().startsWith('id') ? ',' : '.');
     const sm = gold
-      ? `${x.goldType === 'dinar' ? tr('{n} keping dinar', { n: dec(x.coins || x.grams / 4.25) }) : `${dec(x.grams)} g · ${x.goldType === 'perhiasan' ? (x.karat || 24) + 'K' : tr('batangan')}`} · ${x.follow !== false ? tr('harga harian') : tr('nilai manual')}`
+      ? `${x.goldType === 'dinar' ? tr('{n} keping dinar', { n: dec(x.coins || x.grams / 4.25) }) : `${dec(x.grams)} g · ${x.goldType === 'perhiasan' ? (x.karat || 24) + 'K' : tr('batangan')}`} · ${x.follow === false ? tr('nilai manual') : antamPrice() && (x.goldType || 'batangan') === 'batangan' && (x.karat || 24) === 24 ? tr(x.basis === 'buyback' ? 'harga buyback Antam' : 'harga jual Antam') : tr('harga harian')}`
       : `${kindLabel(x.kind)}${x.updatedAt ? ' · ' + tr('diperbarui {d}', { d: new Date(x.updatedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}`;
     return `<button class="wallet-card" data-asset="${x.id}"><span class="av" style="background:${c}22;color:${c}">${ic(assetIcon[x.kind] || 'box')}</span>
       <span class="main"><span class="nm">${esc(x.name)}</span><span class="sm">${sm}</span></span>

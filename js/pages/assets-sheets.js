@@ -11,7 +11,7 @@ import { moneyInput, readMoney } from './goals.js';
 import { saveTx } from './transaction-form.js';
 import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
-import { DINAR_GRAMS, GOLD_TYPES, goldPrice, goldValue, KARAT } from '../services/gold.js';
+import { antamPrice, DINAR_GRAMS, GOLD_TYPES, goldPrice, goldValue, KARAT } from '../services/gold.js';
 import { syncGold } from './assets.js';
 import { render, toast } from '../ui/shell.js';
 
@@ -170,6 +170,7 @@ export function openAssetSheet(x, startGroup = 'likuid') {
   let follow = x?.follow !== false;
   let karat = x?.karat || 24;
   let gtype = x?.goldType || (x?.karat && x.karat !== 24 ? 'perhiasan' : 'batangan');
+  let basis = x?.basis === 'buyback' ? 'buyback' : 'sell';
   const draw = () => {
     const name = $('#aname', sheet)?.value ?? x?.name ?? '';
     const val = $('#aval', sheet)?.value ?? (x ? num(x.value) : '');
@@ -180,6 +181,9 @@ export function openAssetSheet(x, startGroup = 'likuid') {
     const dinar = gtype === 'dinar';
     const g = goldPrice();
     const gd = g ? new Date(g.date + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '';
+    // bars follow Antam's own price when the hourly price file has it; no shop price needed then
+    const an = gtype === 'batangan' ? antamPrice() : null;
+    const ad = an?.date ? new Date(an.date + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : gd;
     sheet.innerHTML = `<form class="sheet-in" id="asf"><div class="grab"></div>
       <div class="sheet-head"><h2>${tr(x ? 'Ubah aset' : 'Tambah aset')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
       <div class="seg" id="agroup">${Object.entries(GROUPS).map(([g, l]) => `<button type="button" data-v="${g}" aria-pressed="${group === g}">${tr(l)}</button>`).join('')}</div>
@@ -196,7 +200,12 @@ export function openAssetSheet(x, startGroup = 'likuid') {
             ${gtype === 'perhiasan' ? `<label class="field"><span>${tr('Kadar')}</span><select id="akarat">${Object.keys(KARAT).sort((a, b) => b - a).map((k) => `<option value="${k}" ${Number(k) === karat ? 'selected' : ''}>${k}K</option>`).join('')}</select></label>` : `<div class="field"><span>${tr('Kadar')}</span><div class="fixed-val">24K (99,99%)</div></div>`}</div>`}
         <label class="auto-copy"><span class="txt"><b>${tr('Ikuti harga emas harian')}</b><small id="amkt">${g ? '' : tr('Harga diambil otomatis saat online.')}</small></span>
           <span class="switch"><input type="checkbox" id="afollow" ${follow ? 'checked' : ''}><i></i></span></label>
-        ${follow ? `<label class="field"><span>${tr(dinar ? 'Harga beli di penjual hari ini, per keping (opsional)' : 'Harga di toko hari ini, per gram (opsional)')}</span>
+        ${follow && an ? `<div class="field"><span>${tr('Hitung nilai dengan')}</span><div class="seg" id="abasis">${[['sell', tr('Harga jual Antam')], ['buyback', tr('Harga buyback')]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${basis === k}" ${k === 'buyback' && !an.buyback ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+            <small class="muted">${tr('Antam {d}: jual {s}/gram · buyback {b}/gram', { d: ad, s: money(an.sell, { force: true }), b: an.buyback ? money(an.buyback, { force: true }) : '–' })}${an.estimated ? ' · ' + tr('perkiraan') : ''}</small></div>
+          <details class="explain"><summary>${ic('info')}${tr('Jual atau buyback?')}</summary>
+            <p>${tr('Harga jual adalah harga yang Anda bayar untuk membeli emas di Logam Mulia hari ini. Harga buyback adalah yang dibayar Antam bila Anda menjual emas kembali, biasanya lebih rendah. Pilih buyback kalau ingin tahu nilai yang benar-benar bisa dicairkan.')}</p>
+            <p>${tr('Harga diambil dari Logam Mulia setiap jam dan dihitung dari harga 1 gram dikali berat. Kalau halaman Antam tidak bisa dibaca, aplikasi memakai perkiraan dari harga emas dunia dengan selisih terakhir yang diketahui.')}</p></details>`
+        : follow ? `<label class="field"><span>${tr(dinar ? 'Harga beli di penjual hari ini, per keping (opsional)' : 'Harga di toko hari ini, per gram (opsional)')}</span>
             <input id="ashop" inputmode="numeric" placeholder="${tr(dinar ? 'mis. harga 1 dinar di Gerai Dinar' : 'mis. harga 1 gram di Logam Mulia')}" value="${esc(shop)}" autocomplete="off">
             <small class="muted" id="aprem-line"></small></label>
           <details class="explain"><summary>${ic('info')}${tr('Kenapa harga toko berbeda?')}</summary>
@@ -231,18 +240,20 @@ export function openAssetSheet(x, startGroup = 'likuid') {
     const est = () => {
       const um = unitMarket();
       const mk = $('#amkt', sheet);
-      if (mk && g) mk.innerHTML = tr(dinar ? 'Harga pasar {d}: {x} per keping' : 'Harga pasar {d}: {x} per gram', { d: gd, x: money(Math.round(um), { force: true }) });
+      if (mk && an) mk.innerHTML = tr('Harga Antam {d}: {x} per gram', { d: ad, x: money(basis === 'buyback' && an.buyback ? an.buyback : an.sell, { force: true }) }) + (an.estimated ? ' · ' + tr('perkiraan') : '');
+      else if (mk && g) mk.innerHTML = tr(dinar ? 'Harga pasar {d}: {x} per keping' : 'Harga pasar {d}: {x} per gram', { d: gd, x: money(Math.round(um), { force: true }) });
       const pl = $('#aprem-line', sheet);
       if (pl) pl.textContent = readMoney($('#ashop', sheet)) && um ? tr('Selisih {p} dari harga pasar. Selisih ini dipakai terus setiap hari.', { p: fmtP(premium()) }) : '';
       const el = $('#aest', sheet); if (!el) return;
       const sp = spec();
-      const v = goldValue({ ...sp, premium: premium() });
+      const v = goldValue({ ...sp, basis, premium: premium() });
       el.innerHTML = v != null ? money(v, { force: true }) : (sp.grams ? tr('menunggu harga…') : '–');
     };
     est();
     ['#agram', '#acoin', '#ashop'].forEach((s) => $(s, sheet)?.addEventListener('input', est));
     $('#akarat', sheet)?.addEventListener('change', (e) => { karat = Number(e.target.value); est(); });
     $$('#agtype button', sheet).forEach((b) => b.onclick = () => { if (gtype !== b.dataset.v) { gtype = b.dataset.v; if (gtype !== 'perhiasan') karat = 24; draw(); } });
+    $$('#abasis button', sheet).forEach((b) => b.onclick = () => { basis = b.dataset.v; $$('#abasis button', sheet).forEach((o) => o.setAttribute('aria-pressed', o === b)); est(); });
     $('#afollow', sheet)?.addEventListener('change', (e) => { follow = e.target.checked; draw(); });
     if (gold && follow && !goldPrice()) syncGold(true).then(() => { if (sheet.open && goldPrice()) draw(); });
     $$('#agroup button', sheet).forEach((b) => b.onclick = () => {
@@ -263,11 +274,12 @@ export function openAssetSheet(x, startGroup = 'likuid') {
         Object.assign(item, spec(), { follow });
         if (follow) {
           if (!item.grams) return void ($('#aerr', sheet).textContent = tr(dinar ? 'Isi jumlah keping dinar.' : 'Isi berat emas dalam gram.'));
-          item.premium = premium();
-          item.shopPrice = readMoney($('#ashop', sheet)) || 0;
+          item.premium = an ? x?.premium || 0 : premium();
+          item.shopPrice = an ? x?.shopPrice || 0 : readMoney($('#ashop', sheet)) || 0;
+          if (gtype === 'batangan') item.basis = basis;
           // no price yet (offline): keep the last value until the price arrives
           item.value = goldValue(item) ?? x?.value ?? 0;
-          item.priceDate = goldPrice()?.date || '';
+          item.priceDate = (an?.date || goldPrice()?.date) || '';
         } else item.value = readMoney($('#aval', sheet));
       } else item.value = readMoney($('#aval', sheet));
       if (x) state.assets[state.assets.findIndex((a) => a.id === x.id)] = item; else state.assets.push(item);

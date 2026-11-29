@@ -2,7 +2,7 @@
 import { t as tr } from '../core/i18n.js';
 import { money } from '../core/format.js';
 import { state } from '../core/state.js';
-import { $, $$ } from '../core/utils.js';
+import { $, $$, APP_NAME } from '../core/utils.js';
 import { accountChip } from '../features/account.js';
 import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
 import { hasBudget } from '../features/budget-model.js';
@@ -33,7 +33,7 @@ export function openDrawer() {
   const a = ([r, i, l], extra = '') => `<a href="#${r}" ${cur === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${tr(l)}</span>${extra}</a>`;
   const over = overBudgetCount();
   d.innerHTML = `<div class="scrim" data-x></div><aside class="panel" role="dialog" aria-modal="true" aria-label="${tr('Menu')}">
-    <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${tr('Catatan Belanja')}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${APP_NAME}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <a href="#assets" class="dw-nw"><span>${tr('Kekayaan bersih')}</span><b>${money(netWorth().total)}</b></a>
     <nav class="dw-list">${MENU.map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
     <div class="dw-bottom"><div class="side-label">${tr('Lainnya')}</div>${a(['categories', 'grid', 'Kelola kategori'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}${accountChip()}

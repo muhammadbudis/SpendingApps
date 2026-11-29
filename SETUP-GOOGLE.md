@@ -1,11 +1,19 @@
 # Mengaktifkan login Google & simpan data di cloud
 
+> **Cara termudah (v6.4):** buka aplikasi → **Sambungkan ke Google** (di layar awal atau Pengaturan).
+> Aplikasi menuntun 4 langkah dengan tombol yang langsung membuka halaman Firebase yang tepat, tombol salin
+> domain dan aturan, lalu Anda cukup **menempel kode firebaseConfig** di aplikasi. Tidak perlu mengedit file.
+> HP/laptop lain: Pengaturan → **Salin link sambungan untuk HP lain**, buka link itu di perangkat lain, login Google.
+>
+> Langkah manual di bawah tetap berlaku. Mengisi `js/config/firebase-config.js` membuat semua perangkat langsung
+> tersambung tanpa link (dan lebih diutamakan daripada konfigurasi yang ditempel).
+
 Aplikasi memakai **Firebase** (gratis untuk pemakaian pribadi) supaya bisa login dengan akun Google
 dan data tersimpan otomatis di cloud, sama di HP dan laptop. Kira-kira 10 menit.
 
 ## 1. Buat project Firebase
 1. Buka https://console.firebase.google.com dan login dengan akun Google Anda.
-2. Klik **Create a project** (Buat project). Beri nama, misalnya `catatan-belanja`. Google Analytics boleh dimatikan.
+2. Klik **Create a project** (Buat project). Beri nama, misalnya `keuangan-keluarga`. Google Analytics boleh dimatikan.
 
 ## 2. Aktifkan login Google
 1. Di menu kiri: **Build → Authentication → Get started**.
@@ -39,7 +47,7 @@ service cloud.firestore {
 3. Salin bagian `const firebaseConfig = { ... }`.
 
 ## 5. Masukkan ke aplikasi
-1. Di GitHub, buka file `firebase-config.js` di repo SpendingApps → ikon ✏ (Edit).
+1. Di GitHub, buka file `js/config/firebase-config.js` di repo SpendingApps → ikon ✏ (Edit).
 2. Ganti baris `export const firebaseConfig = null;` dengan:
    ```js
    export const firebaseConfig = {

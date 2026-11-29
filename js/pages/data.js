@@ -1,4 +1,5 @@
 // Impor & Ekspor page: Excel import, CSV export, backup / restore.
+import { checkFile, cleanItems, cleanMeta } from '../core/sanitize.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr } from '../core/i18n.js';
@@ -38,8 +39,10 @@ export function renderData(page) {
     if (mode === 'replace' && state.items.length && !confirm(tr('Ganti {n} transaksi yang ada dengan isi file ini?', { n: num(state.items.length) }))) return;
     status.textContent = tr('Membaca file…');
     try {
+      checkFile(file, 'xlsx');
       const { rows, sheetName } = await readXlsx(await file.arrayBuffer());
-      const { items, skipped } = rowsToTransactions(rows);
+      const parsed = rowsToTransactions(rows);
+      const items = cleanItems(parsed.items), skipped = parsed.skipped;
       if (!items.length) throw new Error('Tidak ada transaksi yang terbaca dari file ini.');
       let added = items;
       if (mode === 'replace') await db.clear(); else added = newOnly(state.items, items);
@@ -75,19 +78,16 @@ export function renderData(page) {
     const file = e.target.files[0];
     if (!file) return;
     try {
+      checkFile(file, 'json');
       const data = JSON.parse(await file.text());
-      if (!Array.isArray(data.transactions)) throw new Error(tr('File backup tidak valid.'));
+      if (!data || !Array.isArray(data.transactions)) throw new Error(tr('File backup tidak valid.'));
       if (!confirm(tr('Ganti semua data dengan isi backup ({n} transaksi)?', { n: num(data.transactions.length) }))) return;
-      const clean = data.transactions.filter((t) => t && t.id && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && TYPES[t.type] && Number.isFinite(t.amount));
+      // every field is type-checked and length-limited; unknown or unsafe values are dropped
+      const clean = cleanItems(data.transactions);
+      const meta = cleanMeta(data);
       await db.clear();
       await db.putMany(clean);
-      await db.setKV('budgets', data.budgets && typeof data.budgets === 'object' ? data.budgets : {});
-      await db.setKV('mbudgets', data.mbudgets && typeof data.mbudgets === 'object' ? data.mbudgets : {});
-      await db.setKV('budgetSubs', data.budgetSubs && typeof data.budgetSubs === 'object' ? data.budgetSubs : {});
-      await db.setKV('cats', Array.isArray(data.cats) ? data.cats.filter((g) => g && g.name && Array.isArray(g.subs)) : []);
-      await db.setKV('wallets', Array.isArray(data.wallets) ? data.wallets.filter((w) => typeof w === 'string') : []);
-      await db.setKV('assets', Array.isArray(data.assets) ? data.assets.filter((a) => a && a.id && a.name && Number.isFinite(a.value)) : []);
-      await db.setKV('goals', Array.isArray(data.goals) ? data.goals.filter((g) => g && g.id && g.name && Number.isFinite(g.target)) : []);
+      await Promise.all(['budgets', 'mbudgets', 'budgetSubs', 'cats', 'wallets', 'assets', 'goals'].map((k) => db.setKV(k, meta[k])));
       await load();
       cloud.replaceAll(state.items);
       cloud.saveMeta();

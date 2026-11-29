@@ -2,7 +2,7 @@
 import { t as tr } from '../core/i18n.js';
 import { money } from '../core/format.js';
 import { allWallets, state } from '../core/state.js';
-import { $, VERSION } from '../core/utils.js';
+import { $, VERSION, APP_NAME } from '../core/utils.js';
 import { accountCard, bindAccount } from '../features/account.js';
 import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
 import { hasBudget, monthBudget } from '../features/budget-model.js';
@@ -23,6 +23,6 @@ export function renderMore(page) {
       ${mi('settings', 'settings', 'Pengaturan', tr('Bahasa, tema, privasi'))}
     </div>
     ${accountCard()}
-    <p class="muted small" style="text-align:center">${tr('Catatan Belanja')} v${VERSION}</p>`;
+    <p class="muted small" style="text-align:center">${APP_NAME} v${VERSION}</p>`;
   bindAccount(page);
 }

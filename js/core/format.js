@@ -1,4 +1,5 @@
 // Money, number and date formatting, hide-amounts toggle.
+import { safeIcon } from './sanitize.js';
 import { t as tr, lang, locale } from './i18n.js';
 import { TYPES } from './model.js';
 import { saveSettings, state } from './state.js';
@@ -97,15 +98,15 @@ export const WALLET_ICONS = [
 export function iconOf(name) {
   if (!name) return '';
   for (const g of state.cats || []) {
-    if (g.name === name && g.icon) return g.icon;
-    const s = g.subs?.find((x) => x.name === name && x.icon);
+    if (g.name === name && safeIcon(g.icon)) return g.icon;
+    const s = g.subs?.find((x) => x.name === name && safeIcon(x.icon));
     if (s) return s.icon;
   }
   return CAT_ICONS.find(([rx]) => rx.test(name))?.[1] || '';
 }
-export const walletIcon = (name) => (state.settings.walletIcons || {})[name] || WALLET_ICONS.find(([rx]) => rx.test(name))[1];
+export const walletIcon = (name) => safeIcon((state.settings.walletIcons || {})[name]) || WALLET_ICONS.find(([rx]) => rx.test(name))[1];
 // what goes inside an avatar: the emoji, or initials when nothing fits
-export const avText = (name, wallet = false) => { const e = wallet ? walletIcon(name) : iconOf(name); return e ? `<b class="emo">${e}</b>` : esc(initials(name)); };
+export const avText = (name, wallet = false) => { const e = wallet ? walletIcon(name) : iconOf(name); return e ? `<b class="emo">${esc(e)}</b>` : esc(initials(name)); };
 export function avatar(t) {
   const saving = t.type === 'transfer' && (state.cats || []).find((g) => g.name === t.category)?.type === 'transfer';
   if (t.type === 'transfer' && !saving) return `<span class="av" style="background:var(--transfer-soft);color:var(--transfer)">${ic('swap')}</span>`;

@@ -4,6 +4,7 @@ import { t as tr } from '../core/i18n.js';
 import { money, monthName, num } from '../core/format.js';
 import { state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
+import { amount, checkFile, cleanBudget, csvSafe, safeKey, str } from '../core/sanitize.js';
 import { readXlsx } from '../lib/xlsx-reader.js';
 import { catGroups, catOf, catSubs, saveCats, SYSTEM_CATS } from './categories.js';
 import { ic } from '../ui/icons.js';
@@ -11,11 +12,11 @@ import { render, toast } from '../ui/shell.js';
 
 const H = { cat: /^(kategori|category|grup|group)$/i, sub: /^(sub ?kategori|subcategory|sub category|pos)$/i, amt: /^(anggaran|alokasi|jumlah|budget|amount|nominal|limit)$/i, month: /^(bulan|month|periode)$/i };
 const budgetGroups = () => [...catGroups('expense', true), ...catGroups('transfer', true)].filter((g) => !SYSTEM_CATS.has(g.name));
-const toAmount = (v) => (typeof v === 'number' ? Math.round(v) : Number(String(v ?? '').replace(/[^\d]/g, '')) || 0);
+const toAmount = (v) => Math.max(0, amount(typeof v === 'number' ? v : Number(String(v ?? '').slice(0, 20).replace(/[^\d]/g, '')) || 0));
 
 export function downloadBudgetTemplate(ym) {
   const cur = state.mbudgets[ym] || {};
-  const q = (s) => (/[;"\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : s);
+  const q = (v) => { const s = csvSafe(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const lines = ['sep=;', 'Kategori;Sub Kategori;Anggaran'];
   for (const g of budgetGroups()) for (const s of catSubs(g.name, true)) lines.push([q(g.name), q(s), cur[`${g.name}::${s}`] || ''].join(';'));
   const a = Object.assign(document.createElement('a'), {
@@ -52,8 +53,9 @@ function rowsToBudget(rows) {
   const groups = budgetGroups();
   const out = [];
   for (const r of rows.slice(hi + 1)) {
-    let cat = ci >= 0 ? String(r[ci] ?? '').trim() : '';
-    let sub = si >= 0 ? String(r[si] ?? '').trim() : '';
+    let cat = ci >= 0 ? str(r[ci]) : '';
+    let sub = si >= 0 ? str(r[si]) : '';
+    if (!safeKey(cat) || !safeKey(sub)) continue;
     const amount = toAmount(r[ai]);
     if ((!cat && !sub) || !amount) continue;
     // Budggt lists the sub category as "Kategori": find its group
@@ -78,9 +80,10 @@ function rowsToBudget(rows) {
 
 async function readFile(file) {
   const name = file.name.toLowerCase();
+  checkFile(file, name.endsWith('.xlsx') ? 'xlsx' : 'csv');
   if (name.endsWith('.json')) {
     const data = JSON.parse(await file.text());
-    const obj = data.mbudgets ? Object.values(data.mbudgets).at(-1) : data;
+    const obj = cleanBudget(data.mbudgets ? Object.values(data.mbudgets).at(-1) : data);
     return rowsToBudget([['Kategori', 'Sub Kategori', 'Anggaran'], ...Object.entries(obj).map(([k, v]) => { const [c, s] = k.split('::'); return [c, s || '', v]; })]);
   }
   if (name.endsWith('.csv') || name.endsWith('.txt')) return rowsToBudget(parseCsv(await file.text()));

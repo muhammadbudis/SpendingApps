@@ -32,7 +32,7 @@ export async function notify(title, body, tag, url = '#home') {
 // the settings the push server and the background check need
 export const pushPrefs = () => {
   const s = state.settings;
-  return { notifyDaily: s.notifyDaily !== false, reminderTime: s.reminderTime || '20:00', budgetAlerts: s.budgetAlerts !== false, alertAt: s.alertAt || 80, notifyLoans: s.notifyLoans !== false, budgetAutoCopy: !!s.budgetAutoCopy, zakat: s.zakat !== false, sedekahPct: s.sedekahPct ?? 2.5, zakatNisab: s.zakatNisab || 0, notify: notifyOn(), lang };
+  return { notifyDaily: s.notifyDaily !== false, reminderTime: s.reminderTime || '20:00', budgetAlerts: s.budgetAlerts !== false, alertAt: s.alertAt || 80, notifyLoans: s.notifyLoans !== false, budgetAutoCopy: !!s.budgetAutoCopy, zakat: s.zakat !== false, sedekahPct: s.sedekahPct ?? 2.5, zakatNisab: s.zakatNisab || 0, notifyGoals: s.notifyGoals !== false, savePct: s.savePct ?? 10, notify: notifyOn(), lang };
 };
 
 let running = false;
@@ -41,7 +41,7 @@ export async function runChecks() {
   if (!rules || running) return;
   running = true;
   try {
-    const list = rules.compute({ items: state.items, settings: state.settings, mbudgets: state.mbudgets, cats: state.cats, assets: state.assets, lang });
+    const list = rules.compute({ items: state.items, settings: state.settings, mbudgets: state.mbudgets, cats: state.cats, assets: state.assets, goals: state.goals, lang });
     const fresh = list.filter((n) => !state.notified[n.key]);
     if (!fresh.length) return;
     for (const n of fresh) state.notified[n.key] = Date.now();

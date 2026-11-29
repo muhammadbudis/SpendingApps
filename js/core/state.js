@@ -2,6 +2,7 @@
 import * as db from './db.js';
 import { today } from './format.js';
 import { walletBalances } from './model.js';
+import { cleanItems, cleanMeta } from './sanitize.js';
 import { notify } from '../features/budget-alerts.js';
 import { ensureCats } from '../features/categories.js';
 import { emergencyWallets } from '../features/health.js';
@@ -35,21 +36,22 @@ export function sortItems() {
 }
 export async function load() {
   const [items, settings, budgets, wallets, goals, notified] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified')]);
-  state.goals = goals || [];
-  state.assets = (await db.getKV('assets')) || [];
-  state.notified = notified || {};
-  state.items = items || [];
+  const meta = cleanMeta({ budgets, mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets') });
+  state.goals = meta.goals;
+  state.assets = meta.assets;
+  state.notified = notified && typeof notified === 'object' ? notified : {};
+  state.items = cleanItems(items);
   Object.assign(state.settings, settings || {});
   if (!state.settings.v42) { state.settings.autoHide = true; state.settings.autoHideSec = 30; state.settings.v42 = true; saveSettings(); }
-  state.budgets = budgets || {};
-  state.mbudgets = (await db.getKV('mbudgets')) || {};
-  state.budgetSubs = (await db.getKV('budgetSubs')) || {};
-  state.cats = (await db.getKV('cats')) || [];
+  state.budgets = meta.budgets;
+  state.mbudgets = meta.mbudgets;
+  state.budgetSubs = meta.budgetSubs;
+  state.cats = meta.cats;
   if (!Object.keys(state.mbudgets).length && Object.keys(state.budgets).length) {
     state.mbudgets[today().slice(0, 7)] = { ...state.budgets };
     await db.setKV('mbudgets', state.mbudgets);
   }
-  state.extraWallets = wallets || [];
+  state.extraWallets = meta.wallets;
   sortItems();
   ensureCats();
 }

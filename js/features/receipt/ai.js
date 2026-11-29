@@ -2,6 +2,7 @@
 // handwritten receipts). Uses the user's own Anthropic API key, stored only on this device
 // (IndexedDB key "receiptKey": not in settings, backups or cloud sync).
 import * as db from '../../core/db.js';
+import { amount, str } from '../../core/sanitize.js';
 
 const SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.7.0/+esm';
 const MODEL = 'claude-opus-5-5';
@@ -52,16 +53,19 @@ ${keys.join('\n')}` },
   if (res.stop_reason === 'refusal') throw new Error('REFUSED');
   const text = res.content.find((b) => b.type === 'text')?.text || '';
   const out = JSON.parse(text);
-  if (!out.is_receipt) throw new Error('NOT_RECEIPT');
-  const [category, subcategory] = out.category ? out.category.split('::') : ['', ''];
+  if (!out || !out.is_receipt) throw new Error('NOT_RECEIPT');
+  // the reply is data: keep only known values, bounded, and a category from our own list
+  const pick = keys.includes(out.category) ? out.category : '';
+  const [category, subcategory] = pick ? pick.split('::') : ['', ''];
+  const method = ['cash', 'card', 'qris', 'ewallet'].includes(out.payment_method) ? out.payment_method : out.payment_method === 'transfer' ? 'card' : '';
   return {
-    total: out.total || 0,
+    total: Math.max(0, amount(out.total)),
     totalHow: 'ai',
     date: /^\d{4}-\d{2}-\d{2}$/.test(out.date) ? out.date : '',
     time: /^\d{2}:\d{2}$/.test(out.time) ? out.time : '',
-    merchant: out.merchant || '',
-    items: out.items || [],
-    payment: { method: out.payment_method === 'unknown' ? '' : out.payment_method === 'transfer' ? 'card' : out.payment_method, name: (out.payment_name || '').toLowerCase() },
+    merchant: str(out.merchant, 60),
+    items: (Array.isArray(out.items) ? out.items : []).slice(0, 60).map((i) => ({ name: str(i?.name, 60), amount: Math.max(0, amount(i?.amount)) })).filter((i) => i.name),
+    payment: { method, name: str(out.payment_name, 20).toLowerCase().replace(/[^a-z0-9 ]/g, '') },
     category: category || '',
     subcategory: subcategory || '',
     lines: [],

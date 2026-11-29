@@ -1,4 +1,4 @@
-# Catatan Belanja (PWA) v6.1
+# Keuangan Keluarga (PWA) v6.4
 
 Aplikasi pencatat keuangan dari export Excel Budggt. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
@@ -12,7 +12,10 @@ sw.js                    Service worker: cache untuk offline. Harus tetap di roo
 SETUP-GOOGLE.md          Cara mengaktifkan login Google (Firebase)
 SETUP-PUSH.md            Cara mengaktifkan notifikasi push (HP & web)
 .github/workflows/       push-notifications.yml: server push tiap jam (GitHub Actions)
+                         gold-price.yml: ambil harga emas Antam tiap jam → data/gold.json
 scripts/push/            Skrip server push (Node, firebase-admin)
+scripts/gold/            fetch-gold.mjs: pembaca harga Antam (jual & buyback) + harga emas dunia
+data/gold.json           Harga emas terbaru (ditulis otomatis oleh workflow, jangan diedit tangan)
 
 assets/
   icons/                 Ikon aplikasi (192, 512, maskable, apple-touch, svg)
@@ -27,6 +30,7 @@ css/                     Urutan file penting, mengikuti <link> di index.html
   charts.css             Donut, bar, grafik harian
   sheet.css              Panel bawah / jendela dialog
   health-alerts-goals.css  Skor kesehatan, peringatan, target tabungan
+  goals.css              Halaman Target Tabungan v6.3 (dorong tabungan, kartu target, 2 kolom di web)
   forms-assets-account.css Form tambah, akun Google
   menu-dropdowns-assets.css Menu geser, dropdown, grup aset
   budgets.css            Halaman Anggaran
@@ -51,7 +55,7 @@ js/
     sanitize.js          Pembersih data dari luar (backup, sinkronisasi, impor, AI): tipe, panjang, batas angka
   services/
     cloud.js             Sinkronisasi Firebase (login Google, Firestore)
-    gold.js              Harga emas harian (Rp/gram) dari currency-api (jsDelivr), dipakai aset emas
+    gold.js              Harga emas: Antam dari data/gold.json, cadangan harga dunia dari currency-api
   lib/
     xlsx-reader.js       Pembaca file .xlsx (tanpa library luar)
   features/              Logika fitur yang dipakai beberapa halaman
@@ -66,6 +70,7 @@ js/
     habit.js             Kartu "rajin mencatat" (streak + Catat Cepat) di Beranda
     zakat.js             Pengingat zakat & sedekah setelah gajian
     budget-import.js     Impor anggaran dari Excel / CSV / JSON + template
+    goals-model.js       Target tabungan: rencana per bulan, riwayat setoran, beruntun, saran dorong tabungan
     receipt/             Scan struk (lihat js/features/receipt/README.md)
       scan.js            Alur: pilih foto → baca → isi form transaksi
       image.js           Perkecil & pertajam foto
@@ -110,9 +115,57 @@ js/
 | Isi otomatis anggaran, salin tiap tanggal 1 | `js/pages/budgets.js` (sourceValues, autoCopyBudget, openBudgetEditor) |
 | Kategori bawaan (Kebutuhan, Keinginan, ...) | `js/features/categories.js` (DEFAULT_GROUPS) |
 | Isi / aturan notifikasi | `js/shared/notify-rules.js` (teks ID & EN ada di file itu) |
+| Target tabungan: rencana, beruntun, saran (gajian, sisa anggaran, pembulatan, 52 minggu) | `js/features/goals-model.js` (planOf, streak, boosts) |
+| Notifikasi setor tabungan | `js/shared/notify-rules.js` (bagian 6) |
 | Scan struk: kata kunci toko / item → kategori | `js/features/receipt/classify.js` (SHOP_HINTS, ITEM_HINTS) |
 | Scan struk: cara baca total / tanggal | `js/features/receipt/parse.js` |
+| Harga emas Antam: sumber / cara baca halaman | `scripts/gold/fetch-gold.mjs` (parseLmSell, parseLmBuyback, parseHargaEmasOrg) |
+| Nilai aset emas (Antam, dinar, perhiasan) | `js/services/gold.js` (goldValue, antamUnit) |
 | Import Excel Budggt | `js/lib/xlsx-reader.js`, `js/core/model.js` (rowsToTransactions) |
+
+## Nama & login (v6.4)
+
+- Nama aplikasi **Keuangan Keluarga** ada di satu tempat: `APP_NAME` di `js/core/utils.js` (plus `index.html` dan
+  `manifest.webmanifest`). Nama database (`catatan-belanja`) sengaja tidak diganti supaya data lama tetap terbaca.
+- **Layar awal** (`js/features/welcome.js`, `css/welcome.css`): muncul saat belum login. Pilihan: Masuk dengan Google,
+  atau Lanjut tanpa login (diingat di perangkat itu; login tetap bisa dari Pengaturan).
+- **Sambung Firebase tanpa edit file**: tombol Sambungkan ke Google → 4 langkah → tempel kode `firebaseConfig`.
+  Kode disaring (hanya apiKey, authDomain, projectId, appId, dll. dengan format yang benar) lalu disimpan di
+  perangkat. **Link sambungan** (`#fb=...`) membawa konfigurasi itu ke perangkat lain; bagian `#` tidak pernah dikirim
+  ke server. Konfigurasi di `js/config/firebase-config.js` tetap didahulukan bila diisi.
+
+## Target Tabungan (v6.3)
+
+- Tiap target bisa punya **setoran per bulan** (kosong = dihitung otomatis dari tenggat) dan **tanggal pengingat**.
+  Setiap setoran dicatat di `history` target, jadi aplikasi tahu setoran bulan ini, status "Bulan ini beres" atau
+  "Kurang Rp X", dan berapa bulan beruntun rencana terpenuhi.
+- **Dorong tabungan** (atur lewat tombol Atur di halaman): sisihkan sekian % dari gajian, pindahkan sisa anggaran
+  bulan lalu, pembulatan belanja, dan tantangan 52 minggu. Tombol "Setor" mengisi jumlahnya dan memilih target yang
+  paling tertinggal.
+- **Notifikasi**: di tanggal pengingat kalau setoran bulan itu belum cukup, dan saat gajian masuk kalau bagian yang
+  disisihkan belum tercapai. Berlaku untuk notifikasi di aplikasi, latar belakang, dan push server.
+- Setoran lewat form transaksi tab **Tabungan** juga masuk ke riwayat target.
+- Setor di aplikasi hanya mencatat. Uangnya tetap perlu dipindahkan sendiri ke rekening tabungan.
+
+## Harga emas (v6.2)
+
+- **Emas batangan Antam / LM** mengikuti harga Logam Mulia: pilih per aset **harga jual** (harga beli di Antam hari ini)
+  atau **harga buyback** (yang dibayar Antam saat Anda menjual). Nilai = harga 1 gram × berat.
+- **Dinar dan perhiasan** tetap memakai harga emas dunia × kadar, ditambah selisih harga toko yang Anda isi sekali.
+- Harga Antam diambil oleh **GitHub Actions** (`.github/workflows/gold-price.yml`) tiap jam 07.17–21.17 WIB, lalu
+  disimpan ke `data/gold.json` di repo ini. Aplikasi membaca file itu dari situsnya sendiri (tanpa domain baru di CSP).
+  Sumber: logammulia.com, cadangan harga-emas.org. Setiap angka dicek terhadap harga dunia (harga jual harus 1,00–1,45×,
+  buyback 0,90–1,30×); angka di luar itu ditolak.
+- Kalau halaman Antam tidak bisa dibaca, skrip menulis **perkiraan** = harga dunia × selisih terakhir yang diketahui
+  (ditandai "perkiraan" di aplikasi). Kalau `data/gold.json` tidak ada sama sekali, aplikasi kembali ke harga dunia.
+
+**Aktifkan sekali:**
+1. Upload folder `.github/workflows/gold-price.yml`, `scripts/gold/` ke repo.
+2. Repo → **Settings → Actions → General → Workflow permissions** → pilih **Read and write permissions** → Save.
+3. Tab **Actions** → **Gold price** → **Run workflow**. Setelah selesai, `data/gold.json` muncul di repo.
+4. GitHub Pages ("Deploy from a branch") otomatis memuat file baru itu dalam 1–2 menit.
+
+Uji di komputer: `node scripts/gold/fetch-gold.mjs` (Node 20+), lihat hasilnya di `data/gold.json`.
 
 ## Keamanan
 

@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v30';
+const CACHE = 'catatan-belanja-v33';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -20,11 +20,13 @@ const SHELL = [
   'css/controls.css',
   'css/forms-assets-account.css',
   'css/health-alerts-goals.css',
+  'css/goals.css',
   'css/layout.css',
   'css/menu-dropdowns-assets.css',
   'css/receipt.css',
   'css/sheet.css',
   'css/slider-sidebar.css',
+  'css/welcome.css',
   'css/transactions-header.css',
   'css/transactions.css',
   'index.html',
@@ -40,6 +42,7 @@ const SHELL = [
   'js/core/state.js',
   'js/core/utils.js',
   'js/features/account.js',
+  'js/features/welcome.js',
   'js/features/autohide.js',
   'js/features/budget-alerts.js',
   'js/features/budget-model.js',
@@ -63,6 +66,7 @@ const SHELL = [
   'js/pages/budgets.js',
   'js/pages/data.js',
   'js/pages/goals.js',
+  'js/features/goals-model.js',
   'js/pages/home.js',
   'js/pages/more.js',
   'js/pages/reports.js',
@@ -136,11 +140,11 @@ async function readData() {
   const t = db.transaction(['transactions', 'kv'], 'readonly');
   const kv = t.objectStore('kv');
   const get = (k) => req(kv.get(k));
-  const [items, settings, mbudgets, cats, assets, notified, lang] = await Promise.all([
-    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'),
+  const [items, settings, mbudgets, cats, assets, notified, lang, goals] = await Promise.all([
+    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'), get('goals'),
   ]);
   db.close();
-  return { items: items || [], settings: settings || {}, mbudgets: mbudgets || {}, cats: cats || [], assets: assets || [], notified: notified || {}, lang: lang || 'id' };
+  return { items: items || [], settings: settings || {}, mbudgets: mbudgets || {}, cats: cats || [], assets: assets || [], goals: goals || [], notified: notified || {}, lang: lang || 'id' };
 }
 async function saveNotified(notified) {
   const db = await idb();
@@ -173,7 +177,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data && e.data.text() }; }
   const n = d.data || d.notification || d;
-  e.waitUntil(self.registration.showNotification(n.title || 'Catatan Belanja', {
+  e.waitUntil(self.registration.showNotification(n.title || 'Keuangan Keluarga', {
     body: n.body || '', tag: n.tag || n.key || undefined, data: { url: n.url || '#home' }, icon: ICON, badge: ICON,
   }));
 });

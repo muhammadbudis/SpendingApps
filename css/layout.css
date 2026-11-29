@@ -71,7 +71,7 @@
 
 /* v5.3: comfortable reading width for single-column pages on the web */
 @media (min-width: 900px) {
-  :root:is([data-route="tx"], [data-route="settings"], [data-route="data"], [data-route="categories"], [data-route="goals"], [data-route="more"]) :is(.page, .topbar) { max-width: 860px; }
+  :root:is([data-route="tx"], [data-route="settings"], [data-route="data"], [data-route="categories"], [data-route="more"]) :is(.page, .topbar) { max-width: 860px; }
 }
 .bgrid { display: flex; flex-direction: column; gap: 16px; }
 @media (min-width: 900px) { .bgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; } }
@@ -94,3 +94,12 @@
 .grid-3 .health.compact .health-parts { grid-template-columns: 1fr; gap: 6px; }
 .grid-3 .health.compact .hp { padding: 6px 10px; }
 .grid-3 .health-title h2 { font-size: 16px; }
+
+/* ---------- v6.1: one spacing rhythm on phones ----------
+   Sections are 16px apart everywhere (the page gap); cards that sit inside a column wrapper
+   (Beranda, Laporan) follow the same gap instead of touching. KPI tiles inside a section: 12px. */
+:root { --gap: 16px; --gap-in: 12px; }
+@media (max-width: 899px) {
+  .grid-2, .grid-3, .grid-2 > .col, .grid-3 > .col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+}
+.stats { gap: var(--gap-in); }

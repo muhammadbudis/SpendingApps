@@ -7,24 +7,26 @@ import { $, esc } from '../core/utils.js';
 import { ADJ } from '../pages/assets.js';
 import { ic } from '../ui/icons.js';
 import { toast } from '../ui/shell.js';
+import { bindCloudSetup, cloudSetupExtras } from './welcome.js';
 
 // ---------- account / cloud ----------
 export function accountCard() {
   const st = cloud.getStatus();
   if (!cloud.enabled()) {
-    return `<div class="card account"><span class="mi">${ic('globe')}</span><div class="txt"><b>${tr('Login Google belum disiapkan')}</b>
-      <small>${tr('Data saat ini hanya tersimpan di perangkat ini. Setelah Firebase disiapkan, Anda bisa login dengan Google dan data tersimpan otomatis di cloud.')}</small></div></div>`;
+    return `<div class="card account"><span class="mi">${ic('globe')}</span><div class="txt"><b>${tr('Belum tersambung ke cloud')}</b>
+      <small>${tr('Data saat ini hanya tersimpan di perangkat ini. Sambungkan sekali ke Firebase (gratis), lalu login dengan Google supaya data tersimpan di cloud.')}</small></div>
+      <button class="btn google" id="cs-open">${googleLogo()}${tr('Sambungkan ke Google')}</button></div>`;
   }
   if (!st.user) {
     return `<div class="card account"><span class="mi">${ic('globe')}</span><div class="txt"><b>${tr('Simpan data di akun Google')}</b>
       <small>${tr('Login supaya data tersimpan otomatis di cloud dan sama di HP dan laptop.')}</small></div>
-      <button class="btn google" id="gsign">${googleLogo()}${tr('Masuk dengan Google')}</button>${st.status === 'error' ? `<small class="neg">${esc(st.error)}</small>` : ''}</div>`;
+      <button class="btn google" id="gsign">${googleLogo()}${tr('Masuk dengan Google')}</button>${st.status === 'error' ? `<small class="neg">${esc(st.error)}</small>` : ''}${cloudSetupExtras()}</div>`;
   }
   const label = { syncing: 'Menyinkronkan…', synced: 'Tersinkron', error: 'Gagal sinkron' }[st.status] || '';
   return `<div class="card account">${st.user.photoURL ? `<img class="avatar" src="${esc(st.user.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="mi">${ic('globe')}</span>`}
     <div class="txt"><b>${esc(st.user.displayName || st.user.email)}</b><small>${esc(st.user.email || '')}</small>
     <small class="${st.status === 'error' ? 'neg' : 'pos'}">● ${tr(label)}${st.status === 'error' ? ': ' + esc(st.error) : ''}</small></div>
-    <button class="btn ghost" id="gout">${tr('Keluar')}</button></div>`;
+    <button class="btn ghost" id="gout">${tr('Keluar')}</button>${cloudSetupExtras()}</div>`;
 }
 export function accountChip() {
   const st = cloud.getStatus();
@@ -33,6 +35,7 @@ export function accountChip() {
   return `<a href="#settings" class="acct-chip">${st.user.photoURL ? `<img src="${esc(st.user.photoURL)}" alt="" referrerpolicy="no-referrer">` : ic('globe')}<span>${esc(st.user.displayName || st.user.email)}<small class="${st.status === 'error' ? 'neg' : ''}">${tr(st.status === 'synced' ? 'Tersinkron' : st.status === 'error' ? 'Gagal sinkron' : 'Menyinkronkan…')}</small></span></a>`;
 }
 export function bindAccount(root) {
+  bindCloudSetup(root);
   $('#gsign', root)?.addEventListener('click', async () => {
     try { await cloud.signIn(); toast(tr('Berhasil masuk')); } catch (e) { toast(tr('Gagal masuk: ') + (e.message || e)); }
   });

@@ -15,7 +15,7 @@ export function txRow(t) {
     : [t.subcategory || t.category, t.wallet, ...(t.tags || []).map((g) => '#' + g)].filter(Boolean).join(' · ');
   const amt = t.type === 'expense' ? money(-t.amount) : t.type === 'income' ? money(t.amount, { sign: true }) : money(t.amount);
   const cls = t.type === 'expense' ? 'neg' : t.type === 'income' ? 'pos' : 'transfer';
-  return `<button class="tx" data-id="${t.id}">${avatar(t)}
+  return `<button class="tx" data-id="${esc(t.id)}">${avatar(t)}
     <span class="main"><span class="t1">${esc(title)}</span><span class="t2">${esc(meta)}</span></span>
     <span class="amt ${cls}">${amt}</span></button>`;
 }

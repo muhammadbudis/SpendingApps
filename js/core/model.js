@@ -8,6 +8,8 @@
 //   { id, date: 'YYYY-MM-DD', type: 'expense'|'income'|'transfer', amount: number,
 //     category, subcategory, wallet, toWallet, note, createdAt }
 
+import { csvSafe } from './sanitize.js';
+
 export const TYPES = {
   expense: 'Pengeluaran',
   income: 'Pemasukan',
@@ -127,7 +129,7 @@ export function newOnly(existing, incoming) {
 
 export function toCsv(items) {
   const esc = (v) => {
-    const s = v == null ? '' : String(v);
+    const s = typeof v === 'number' ? String(v) : csvSafe(v);
     return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   const lines = [COLUMNS.join(',')];

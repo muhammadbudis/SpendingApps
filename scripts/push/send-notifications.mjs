@@ -1,4 +1,4 @@
-// Push server for Catatan Belanja, run every hour by GitHub Actions.
+// Push server for Keuangan Keluarga, run every hour by GitHub Actions.
 // For every user who turned on push in the app (pushUsers/{uid}), it loads this month's
 // transactions and budgets from Firestore, runs the same rules as the app (js/shared/notify-rules.js)
 // and sends anything new through Firebase Cloud Messaging.
@@ -40,7 +40,7 @@ async function main() {
     ]);
     const st = stateSnap.data() || {};
     const data = {
-      items: txSnap.docs.map((d) => d.data()), settings: prefs, mbudgets: st.mbudgets || {}, cats: st.cats || [], assets: st.assets || [],
+      items: txSnap.docs.map((d) => d.data()), settings: prefs, mbudgets: st.mbudgets || {}, cats: st.cats || [], assets: st.assets || [], goals: st.goals || [],
       lang: prefs.lang, offsetMin,
     };
     const fresh = pickNew(data, push.sent || {}, now);

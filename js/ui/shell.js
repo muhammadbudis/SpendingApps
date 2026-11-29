@@ -2,7 +2,7 @@
 import { t as tr, locale } from '../core/i18n.js';
 import { isHidden, toggleHidden } from '../core/format.js';
 import { state } from '../core/state.js';
-import { $, $$, esc } from '../core/utils.js';
+import { $, $$, esc, APP_NAME } from '../core/utils.js';
 import { accountChip } from '../features/account.js';
 import { greetingLine, greetingTitle } from '../features/greeting.js';
 import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
@@ -47,7 +47,7 @@ export function renderNav() {
   const item = (r, icon, label, cls = '') =>
     `<a href="#${r}" class="${cls}" ${ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
   $('#nav').innerHTML = `
-    <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${tr('Catatan Belanja')}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
+    <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
     ${item('home', 'home', 'Beranda')}
     ${item('tx', 'list', 'Transaksi')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
@@ -82,17 +82,19 @@ export function renderTop(extra = '') {
   // Transaksi: scan + add live in the page header (web shows both with labels, phone shows the camera; + stays in the bottom bar)
   if (route === 'tx') extra = `<button class="tb-btn tb-scan" id="tb-scan" aria-label="${tr('Scan struk')}" title="${tr('Scan struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>
     <button class="tb-btn tb-add" id="tb-add" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span>${tr('Tambah transaksi')}</span></button>` + extra;
+  if (route === 'goals') extra = `<button class="tb-btn tb-scan" id="tb-goal" aria-label="${tr('Buat target')}" title="${tr('Buat target')}">${ic('plus')}<span>${tr('Buat target')}</span></button>` + extra;
   $('#topbar').innerHTML = `${back}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
   $('#hide-btn').onclick = toggleHidden;
   $('#menu-btn').onclick = openDrawer;
   $('#export-btn')?.addEventListener('click', exportPeriod);
   $('#tb-add')?.addEventListener('click', () => openTxSheet());
+  $('#tb-goal')?.addEventListener('click', () => import('../pages/goals.js').then((m) => m.openGoalSheet()));
   $('#tb-scan')?.addEventListener('click', () => import('../features/receipt/scan.js').then((m) => m.openScanSheet()));
 }
 
 export function render() {
   const r = ROUTES[route];
-  document.title = `${titleCase(tr(r.title))} · ${tr('Catatan Belanja')}`;
+  document.title = `${titleCase(tr(r.title))} · ${APP_NAME}`;
   renderNav();
   renderTop();
   const pg = $('#page');

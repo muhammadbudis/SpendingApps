@@ -27,6 +27,10 @@
       zakatB: 'Penghasilan bulan ini {i} sudah mencapai nisab. Zakat 2,5%: {a}.',
       sedekahT: 'Sisihkan sedekah bulan ini',
       sedekahB: 'Pemasukan sudah masuk. Target sedekah {p}%: {a}.',
+      goalT: 'Waktunya setor ke {g}',
+      goalB: 'Rencana bulan ini {p}, baru masuk {d}. Kurang {a}.',
+      payT: 'Gajian masuk, sisihkan tabungan dulu',
+      payB: 'Sisihkan {p}% = {a} ke target tabungan sebelum terpakai.',
       today: 'hari ini', tomorrow: 'besok', inDays: '{n} hari lagi',
       months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
       locale: 'id-ID',
@@ -50,6 +54,10 @@
       zakatB: 'This month’s income {i} has reached the nisab. Zakat at 2.5%: {a}.',
       sedekahT: 'Set aside sadaqah this month',
       sedekahB: 'Your income is in. Sadaqah goal {p}%: {a}.',
+      goalT: 'Time to save for {g}',
+      goalB: 'This month’s plan {p}, saved so far {d}. {a} to go.',
+      payT: 'Payday: pay yourself first',
+      payB: 'Move {p}% = {a} into your savings goals before it gets spent.',
       today: 'today', tomorrow: 'tomorrow', inDays: 'in {n} days',
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       locale: 'en-GB',
@@ -93,7 +101,7 @@
   }
 
   /**
-   * data: { items, settings, mbudgets, cats, assets, lang, offsetMin }
+   * data: { items, settings, mbudgets, cats, assets, goals, lang, offsetMin }
    *   items: transactions (at least this month), settings: app settings object
    * returns [{ key, title, body, url, kind }] — key is stable, use it to avoid repeats and as notification tag
    */
@@ -179,6 +187,34 @@
         out.push({ key: `zakat|${ym}`, kind: 'zakat', url: '#home', title: L.zakatT, body: fill(L.zakatB, { i: fmt.format(z.income), a: fmt.format(z.due - z.paid) }) });
       } else if (!z.wajib && z.sedTarget > 0 && z.sedPaid < z.sedTarget) {
         out.push({ key: `sedekah|${ym}`, kind: 'zakat', url: '#home', title: L.sedekahT, body: fill(L.sedekahB, { p: String(z.pct).replace('.', L.locale === 'id-ID' ? ',' : '.'), a: fmt.format(z.sedTarget - z.sedPaid) }) });
+      }
+    }
+
+    // 6. savings goals: the monthly deposit reminder on each goal's day, and "pay yourself first" on payday
+    if (s.notifyGoals !== false) {
+      const goals = (data.goals || []).filter((g) => g && g.target > 0 && (g.saved || 0) < g.target);
+      const got = (g) => (g.history || []).filter((h) => h.d && h.d.startsWith(ym)).reduce((a, h) => a + (Number(h.a) || 0), 0);
+      const day = Number(today.slice(8, 10));
+      for (const g of goals) {
+        if (!(g.day > 0) || day < g.day) continue;
+        let plan = Number(g.plan) || 0;
+        if (!plan && g.deadline) {
+          const left = (Number(g.deadline.slice(0, 4)) - Number(ym.slice(0, 4))) * 12 + Number(g.deadline.slice(5, 7)) - Number(ym.slice(5, 7)) + 1;
+          if (left >= 1) plan = Math.ceil((g.target - (g.saved - got(g))) / left / 1000) * 1000;
+        }
+        const d = got(g);
+        if (plan > 0 && d < plan) {
+          out.push({ key: `goal|${g.id}|${ym}`, kind: 'goal', url: '#goals', title: fill(L.goalT, { g: g.name }), body: fill(L.goalB, { p: fmt.format(plan), d: fmt.format(Math.max(0, d)), a: fmt.format(plan - d) }) });
+        }
+      }
+      const pct = s.savePct == null ? 10 : Number(s.savePct) || 0;
+      if (goals.length && pct > 0) {
+        const income = zakatStatus(items, s, ym).income;
+        const want = Math.round((income * pct) / 100 / 1000) * 1000;
+        const saved = (data.goals || []).reduce((a, g) => a + Math.max(0, got(g)), 0);
+        if (want > 0 && saved < want) {
+          out.push({ key: `save|${ym}`, kind: 'goal', url: '#goals', title: L.payT, body: fill(L.payB, { p: String(pct), a: fmt.format(want - saved) }) });
+        }
       }
     }
     return out;

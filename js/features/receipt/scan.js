@@ -12,6 +12,7 @@ import { toast } from '../../ui/shell.js';
 import { guessCategory, guessWallet } from './classify.js';
 import { prepareImage } from './image.js';
 import { parseReceipt } from './parse.js';
+import { checkFile } from '../../core/sanitize.js';
 
 const useAI = () => !!state.settings.receiptAI;
 
@@ -90,6 +91,8 @@ export function openScanSheet() {
       if (st) st.textContent = tr(STEP[step] || STEP.read) + (step === 'read' ? ` ${Math.round(((p - 0.3) / 0.7) * 100)}%` : '');
     };
     try {
+      if (!/^image\//.test(file.type || 'image/')) throw new Error('NOT_IMAGE');
+      checkFile(file, 'image');
       image = await prepareImage(file);
       $('#rs-thumb', sheet).innerHTML = `<img src="${image.jpeg}" alt="">`;
       const r = await read(image, progress);
@@ -101,7 +104,7 @@ export function openScanSheet() {
     } catch (e) {
       console.warn('receipt scan', e);
       if (!sheet.open) return;
-      body.innerHTML = `<div class="rs-run"><p class="error">${esc(tr(e.message === 'NOT_RECEIPT' ? 'Foto ini sepertinya bukan struk.' : navigator.onLine ? 'Struk gagal dibaca. Coba foto ulang yang lebih terang.' : 'Butuh internet untuk memuat pembaca struk pertama kali.'))}</p>
+      body.innerHTML = `<div class="rs-run"><p class="error">${esc(tr(e.message === 'NOT_RECEIPT' || e.message === 'NOT_IMAGE' ? 'Foto ini sepertinya bukan struk.' : /terlalu besar/.test(e.message) ? e.message : navigator.onLine ? 'Struk gagal dibaca. Coba foto ulang yang lebih terang.' : 'Butuh internet untuk memuat pembaca struk pertama kali.'))}</p>
         <button type="button" class="btn primary block" id="rs-again">${ic('camera')}${tr('Coba lagi')}</button></div>`;
       $('#rs-again', sheet).onclick = openScanSheet;
     }

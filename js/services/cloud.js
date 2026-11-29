@@ -1,9 +1,51 @@
 // Optional cloud sync with Google sign-in (Firebase Auth + Cloud Firestore).
-// Enabled only when firebase-config.js contains a config. Data layout:
+// Enabled when there is a Firebase web config: either in js/config/firebase-config.js (all devices),
+// or pasted in the app (stored on this device; a "link sambungan" carries it to other devices). Data layout:
 //   users/{uid}/transactions/{id}   one document per transaction
 //   users/{uid}/meta/state          budgets, wallets, goals, assets
 // The browser keeps its own IndexedDB copy, so the app still works offline.
-import { firebaseConfig, vapidKey } from '../config/firebase-config.js';
+import { firebaseConfig as fileConfig, vapidKey } from '../config/firebase-config.js';
+
+// ----- config: file first, else the one pasted in the app -----
+const LS_KEY = 'firebaseConfig';
+const FIELDS = { apiKey: /^AIza[\w-]{30,45}$/, authDomain: /^[a-z0-9-]+\.firebaseapp\.com$/, projectId: /^[a-z0-9-]{4,40}$/, appId: /^1:\d{5,20}:web:[a-f0-9]{6,40}$/, storageBucket: /^[a-z0-9.-]{4,80}$/, messagingSenderId: /^\d{5,20}$/, measurementId: /^G-[A-Z0-9]{4,15}$/ };
+// accept the snippet as Firebase shows it ("const firebaseConfig = { apiKey: "...", ... };"), JSON, or a plain object;
+// keep only known fields with the expected shape, so nothing else can ride along
+export function parseConfig(input) {
+  let obj = input;
+  if (typeof input === 'string') {
+    obj = {};
+    for (const k of Object.keys(FIELDS)) {
+      const m = input.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
+      if (m) obj[k] = m[1].trim();
+    }
+  }
+  if (!obj || typeof obj !== 'object') return null;
+  const out = {};
+  for (const [k, rx] of Object.entries(FIELDS)) if (typeof obj[k] === 'string' && rx.test(obj[k])) out[k] = obj[k];
+  return out.apiKey && out.authDomain && out.projectId && out.appId ? out : null;
+}
+function storedConfig() {
+  try { return parseConfig(JSON.parse(localStorage.getItem(LS_KEY) || 'null')); } catch { return null; }
+}
+const firebaseConfig = parseConfig(fileConfig || {}) || storedConfig();
+export const configSource = () => (parseConfig(fileConfig || {}) ? 'file' : storedConfig() ? 'device' : '');
+export function saveConfig(cfg) { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }
+export function forgetConfig() { localStorage.removeItem(LS_KEY); }
+export const projectId = () => firebaseConfig?.projectId || '';
+// a link that sets up another device: the config travels in the #hash, which is never sent to a server
+export const setupLink = () => (firebaseConfig ? `${location.origin}${location.pathname}#fb=${btoa(JSON.stringify(firebaseConfig)).replace(/=+$/, '')}` : '');
+// called once at start: take a config from "#fb=..." if present; returns true when the page should reload
+export function takeConfigFromLink() {
+  const m = location.hash.match(/^#fb=([A-Za-z0-9+/_-]+)/);
+  if (!m) return false;
+  let cfg = null;
+  try { cfg = parseConfig(JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch {}
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!cfg || configSource() === 'file') return false;
+  saveConfig(cfg);
+  return true;
+}
 
 const V = '10.12.2';
 const CDN = `https://www.gstatic.com/firebasejs/${V}`;
@@ -12,7 +54,7 @@ let fb = null; // loaded SDK pieces
 let user = null;
 let unsub = [];
 const listeners = new Set();
-let status = 'off'; // off | signed-out | syncing | synced | error
+let status = 'off'; // off | loading | signed-out | syncing | synced | error
 let lastError = '';
 let hooks = null; // provided by the app: { getItems, setItems, getMeta, setMeta }
 
@@ -44,7 +86,7 @@ async function load() {
 export async function init(appHooks) {
   hooks = appHooks;
   if (!enabled()) { setStatus('off'); return; }
-  setStatus('signed-out');
+  setStatus('loading'); // until Firebase says whether someone is signed in
   try {
     const { auth, authMod } = await load();
     authMod.getRedirectResult(auth).catch(() => {});
@@ -52,7 +94,7 @@ export async function init(appHooks) {
       user = u;
       unsub.forEach((f) => f());
       unsub = [];
-      if (u) startSync(); else setStatus('signed-out');
+      if (u) startSync(); else setStatus(status === 'error' ? 'error' : 'signed-out', lastError);
     });
   } catch (e) {
     setStatus('error', e.message || String(e));

@@ -1,6 +1,6 @@
 # Notifikasi push (HP & web)
 
-Catatan Belanja memberi tahu soal:
+Keuangan Keluarga memberi tahu soal:
 
 - **Belum ada transaksi hari ini**, sesudah jam pengingat (default 20:00, bisa diubah di Pengaturan).
 - **Anggaran bulan ini belum dibuat**, mulai tanggal 1.

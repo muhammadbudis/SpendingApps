@@ -1,7 +1,7 @@
 {
-  "name": "Catatan Belanja",
-  "short_name": "Belanja",
-  "description": "Catat pengeluaran, pemasukan, anggaran, dan saldo dompet. Bisa dipakai offline.",
+  "name": "Keuangan Keluarga",
+  "short_name": "Keuangan",
+  "description": "Catat keuangan keluarga: pengeluaran, pemasukan, anggaran, tabungan, dan aset. Bisa dipakai offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
