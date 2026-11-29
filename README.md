@@ -1,4 +1,4 @@
-# Keuangan Keluarga (PWA) v6.4
+# Keuangan Keluarga (PWA) v6.4.2
 
 Aplikasi pencatat keuangan dari export Excel Budggt. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
@@ -53,6 +53,7 @@ js/
     i18n.js              Terjemahan Indonesia → Inggris
     utils.js             $, $$, esc, VERSION
     sanitize.js          Pembersih data dari luar (backup, sinkronisasi, impor, AI): tipe, panjang, batas angka
+    dedupe.js            Membersihkan transaksi dobel di cloud (salinan impor yang terunggah dua kali)
   services/
     cloud.js             Sinkronisasi Firebase (login Google, Firestore)
     gold.js              Harga emas: Antam dari data/gold.json, cadangan harga dunia dari currency-api

@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v34';
+const CACHE = 'catatan-belanja-v35';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -34,6 +34,7 @@ const SHELL = [
   'js/boot.js',
   'js/config/firebase-config.js',
   'js/core/db.js',
+  'js/core/dedupe.js',
   'js/core/format.js',
   'js/core/i18n.js',
   'js/core/model.js',
