@@ -41,6 +41,12 @@ export function newId() {
   return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
+async function importedId(key, occurrence) {
+  const input = new TextEncoder().encode(JSON.stringify([key, occurrence]));
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', input));
+  return 'i' + [...digest.slice(0, 31)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 function excelSerialToISO(n) {
   const ms = Math.round((n - 25569) * 86400000);
   return new Date(ms).toISOString().slice(0, 10);
@@ -66,7 +72,7 @@ function parseAmount(v) {
 }
 
 /** Convert sheet rows (first row = header) into transactions. */
-export function rowsToTransactions(rows) {
+export async function rowsToTransactions(rows) {
   const headerIdx = rows.findIndex((r) => r.some((c) => HEADER_ALIASES.date.includes(clean(c).toLowerCase())));
   if (headerIdx < 0) throw new Error('Kolom "Tanggal" tidak ditemukan. Pastikan ini file export Budggt.');
   const header = rows[headerIdx].map((c) => clean(c).toLowerCase());
@@ -90,7 +96,7 @@ export function rowsToTransactions(rows) {
       return;
     }
     items.push({
-      id: newId(),
+      id: '',
       date,
       type,
       amount,
@@ -102,12 +108,24 @@ export function rowsToTransactions(rows) {
       createdAt: now + i,
     });
   });
+  const occurrences = new Map();
+  const identities = items.map((item) => {
+    const key = contentKey(item);
+    const occurrence = occurrences.get(key) || 0;
+    occurrences.set(key, occurrence + 1);
+    return { item, key, occurrence };
+  });
+  for (let i = 0; i < identities.length; i += 100) {
+    await Promise.all(identities.slice(i, i + 100).map(async ({ item, key, occurrence }) => {
+      item.id = await importedId(key, occurrence);
+    }));
+  }
   return { items, skipped };
 }
 
 /** Content key used to skip rows that are already stored when merging an import. */
 export function contentKey(t) {
-  return [t.date, t.type, t.amount, t.category, t.subcategory, t.wallet, t.toWallet, t.note].join('␟');
+  return JSON.stringify([t.date, t.type, t.amount, t.category, t.subcategory, t.wallet, t.toWallet, t.note]);
 }
 
 /**

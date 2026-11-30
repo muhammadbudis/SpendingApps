@@ -128,6 +128,7 @@ export async function signOut() {
 
 const txCol = () => fb.fs.collection(fb.db, 'users', user.uid, 'transactions');
 const metaDoc = () => fb.fs.doc(fb.db, 'users', user.uid, 'meta', 'state');
+const syncDoc = () => fb.fs.doc(fb.db, 'users', user.uid, 'meta', 'sync');
 
 async function writeBatched(ops) {
   const { fs, db } = fb;
@@ -160,12 +161,16 @@ async function startSync() {
   try {
     // First contact: merge both sides. Remote wins on conflicts. A local-only item is uploaded only when it is
     // really new: not deleted elsewhere (see knownIds) and not the same transaction under another id.
-    const [snap, metaSnap] = await Promise.all([fs.getDocs(txCol()), fs.getDoc(metaDoc())]);
+    const [snap, metaSnap, syncSnap] = await Promise.all([fs.getDocs(txCol()), fs.getDoc(metaDoc()), fs.getDoc(syncDoc())]);
     if (!alive()) return;
     const remote = snap.docs.map((d) => d.data());
     const remoteIds = new Set(snap.docs.map((d) => d.id));
     const known = knownIds(uid);
-    const localOnly = uniqueById(hooks.getItems()).filter((t) => !remoteIds.has(t.id) && !(known && known.has(t.id)));
+    const resetAt = syncSnap.exists() && Number.isFinite(syncSnap.data().resetAt) ? syncSnap.data().resetAt : 0;
+    const localOnly = uniqueById(hooks.getItems()).filter((t) =>
+      !remoteIds.has(t.id) &&
+      !(known && known.has(t.id)) &&
+      (!resetAt || (Number.isFinite(t.createdAt) && t.createdAt > resetAt)));
     const upload = newOnly(remote, localOnly);
     // writes go into Firestore's offline queue at once; don't wait for the server here, or a slow / blocked
     // connection keeps the app on "Menyinkronkan…" with no live updates
@@ -222,7 +227,11 @@ addEventListener('online', () => { if (status === 'offline') setStatus('syncing'
 // ----- writes from the app (no-ops when signed out) -----
 const live = () => !!(user && fb);
 export async function put(item) { if (live()) await fb.fs.setDoc(fb.fs.doc(txCol(), item.id), item).catch((e) => setStatus('error', e.message)); }
-export async function putMany(items) { if (live() && items.length) await writeBatched(items.map((t) => ['set', t.id, t])).catch((e) => setStatus('error', e.message)); }
+export async function putMany(items) {
+  if (!live() || !items.length) return true;
+  try { await writeBatched(items.map((t) => ['set', t.id, t])); return true; }
+  catch (e) { setStatus('error', e.message); return false; }
+}
 export async function remove(id) { if (live()) await fb.fs.deleteDoc(fb.fs.doc(txCol(), id)).catch((e) => setStatus('error', e.message)); }
 export async function replaceAll(items) {
   if (!live()) return false;
@@ -234,6 +243,18 @@ export async function replaceAll(items) {
       ...items.map((t) => ['set', t.id, t]),
     ]);
     if (!items.length) saveKnownIds(user.uid, []);
+    return true;
+  } catch (e) { setStatus('error', e.message); return false; }
+}
+export async function resetAll() {
+  if (!live()) return false;
+  const emptyMeta = { budgets: {}, mbudgets: {}, budgetSubs: {}, cats: [], wallets: [], goals: [], assets: [], updatedAt: Date.now() };
+  try {
+    clearTimeout(metaTimer);
+    await fb.fs.setDoc(syncDoc(), { resetAt: Date.now() }, { merge: true });
+    if (!(await replaceAll([]))) return false;
+    await fb.fs.setDoc(metaDoc(), emptyMeta);
+    await hooks.setMeta(emptyMeta, true);
     return true;
   } catch (e) { setStatus('error', e.message); return false; }
 }

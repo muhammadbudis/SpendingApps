@@ -51,7 +51,7 @@ export async function main() {
       if (raw.budgets) state.budgets = m.budgets;
       if (raw.mbudgets) state.mbudgets = m.mbudgets;
       if (raw.budgetSubs) state.budgetSubs = m.budgetSubs;
-      if (m.cats.length) state.cats = m.cats;
+      if (Array.isArray(raw.cats)) state.cats = m.cats;
       ensureCats();
       if (Array.isArray(raw.wallets)) state.extraWallets = m.wallets;
       if (Array.isArray(raw.goals)) state.goals = m.goals;

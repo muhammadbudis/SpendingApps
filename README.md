@@ -1,4 +1,4 @@
-# Keuangan Keluarga (PWA) v6.4.3
+# Keuangan Keluarga (PWA) v6.4.4
 
 Aplikasi pencatat keuangan dari export Excel Budggt. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
@@ -103,6 +103,11 @@ js/
     settings.js          Pengaturan
     more.js              Menu "Lainnya" (HP)
 ```
+
+Impor Excel memakai ID transaksi stabil berdasarkan isi baris dan urutannya, sehingga file yang sama
+tidak membuat transaksi baru saat diimpor dari perangkat lain. Reset pada akun Firebase menghapus
+transaksi dan metadata keuangan, lalu menyimpan penanda agar aplikasi versi baru tidak mengunggah
+kembali transaksi lokal yang lebih lama.
 
 ## Mau ubah sesuatu? Buka file ini
 

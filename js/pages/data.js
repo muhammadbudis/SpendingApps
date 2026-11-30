@@ -41,14 +41,15 @@ export function renderData(page) {
     try {
       checkFile(file, 'xlsx');
       const { rows, sheetName } = await readXlsx(await file.arrayBuffer());
-      const parsed = rowsToTransactions(rows);
+      const parsed = await rowsToTransactions(rows);
       const items = cleanItems(parsed.items), skipped = parsed.skipped;
       if (!items.length) throw new Error('Tidak ada transaksi yang terbaca dari file ini.');
       let added = items;
       if (mode === 'replace') await db.clear(); else added = newOnly(state.items, items);
       await db.putMany(added);
       await load();
-      if (mode === 'replace') cloud.replaceAll(state.items); else cloud.putMany(added);
+      const cloudSaved = !cloud.currentUser() || (mode === 'replace' ? await cloud.replaceAll(state.items) : await cloud.putMany(added));
+      if (!cloudSaved) throw new Error(tr('Gagal menyimpan transaksi ke cloud.'));
       db.persist();
       const dup = items.length - added.length;
       status.innerHTML = `<span class="pos">✓</span> ` + esc(
@@ -99,17 +100,19 @@ export function renderData(page) {
   };
   $('#wipe').onclick = async () => {
     const online = !!cloud.currentUser();
-    if (!state.items.length && !online) return;
     const msg = online
-      ? tr('Hapus SEMUA transaksi di perangkat ini DAN di cloud (akun {e})? Transaksi juga hilang dari HP/laptop lain yang login dengan akun ini. Tindakan ini tidak bisa dibatalkan. Anggaran, dompet, target, dan aset tidak ikut dihapus.', { e: cloud.currentUser().email || '' })
-      : tr('Hapus semua transaksi dari perangkat ini? Tindakan ini tidak bisa dibatalkan.');
+      ? tr('Reset SEMUA data keuangan di perangkat ini DAN di cloud (akun {e})? Transaksi, anggaran, dompet, kategori kustom, target, dan aset akan dihapus dari akun ini serta perangkat lain yang tersinkron. Tindakan ini tidak bisa dibatalkan. Pastikan perangkat lain memuat versi terbaru dan online agar salinan lama tidak kembali.', { e: cloud.currentUser().email || '' })
+      : tr('Hapus semua data keuangan dari perangkat ini? Tindakan ini tidak bisa dibatalkan.');
     if (!confirm(msg)) return;
     toast(tr('Menghapus…'));
-    // cloud first: if that fails, the local copy stays so nothing is half-deleted
-    if (online && !(await cloud.replaceAll([]))) return void toast(tr('Gagal menghapus data di cloud. Cek internet lalu coba lagi.'));
+    if (online && !(await cloud.resetAll())) return void toast(tr('Gagal menghapus data di cloud. Cek internet lalu coba lagi.'));
     await db.clear();
-    state.items = [];
-    toast(tr(online ? 'Semua transaksi dihapus dari perangkat ini dan cloud' : 'Semua data dihapus'));
+    await Promise.all([
+      db.setKV('budgets', {}), db.setKV('mbudgets', {}), db.setKV('budgetSubs', {}),
+      db.setKV('cats', []), db.setKV('wallets', []), db.setKV('goals', []), db.setKV('assets', []),
+    ]);
+    await load();
+    toast(tr(online ? 'Semua data keuangan dihapus dari perangkat ini dan cloud' : 'Semua data keuangan dihapus dari perangkat ini'));
     render();
   };
 }
