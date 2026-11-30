@@ -28,3 +28,6 @@
   .home-module { font-size: 12px; }
   .home-module-icon { width: 64px; height: 64px; border-radius: 20px; }
 }
+@media (min-width: 900px) {
+  .home-modules-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

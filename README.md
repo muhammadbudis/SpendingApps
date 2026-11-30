@@ -1,7 +1,9 @@
-# Ragad Apps (PWA) v6.4.11
+# Ragad Apps (PWA) v6.4.12
 
 Ragad Apps adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
+
+v6.4.12 merapikan grid akses cepat di web agar sembilan fitur tersusun seimbang dalam tiga kolom.
 
 v6.4.11 merapikan tampilan Zakat di ponsel: teks dipersingkat, nilai dipisahkan dari label, serta jarak dan keterbacaan form diperbaiki.
 
