@@ -1,0 +1,35 @@
+# Updates data/gold.json with today's Antam gold price (sell and buyback per gram) and the world price.
+# The app reads that file; without this job it falls back to the world price only. No secrets needed.
+name: Gold price
+
+on:
+  schedule:
+    - cron: '17 0-14 * * *'   # every hour 07:17-21:17 WIB (Antam changes its price in the morning)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gold-price
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch prices
+        run: node scripts/gold/fetch-gold.mjs
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data/gold.json && ! git ls-files --others --exclude-standard data | grep -q .; then echo "no change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/gold.json
+          git commit -m "Harga emas $(TZ=Asia/Jakarta date +'%Y-%m-%d %H:%M') WIB"
+          git push

@@ -5,6 +5,8 @@
 //   users/{uid}/meta/state          budgets, wallets, goals, assets
 // The browser keeps its own IndexedDB copy, so the app still works offline.
 import { firebaseConfig as fileConfig, vapidKey } from '../config/firebase-config.js';
+import { duplicateIds, uniqueById } from '../core/dedupe.js';
+import { newOnly } from '../core/model.js';
 
 // ----- config: file first, else the one pasted in the app -----
 const LS_KEY = 'firebaseConfig';
@@ -54,7 +56,7 @@ let fb = null; // loaded SDK pieces
 let user = null;
 let unsub = [];
 const listeners = new Set();
-let status = 'off'; // off | loading | signed-out | syncing | synced | error
+let status = 'off'; // off | loading | signed-out | syncing | synced | offline | error
 let lastError = '';
 let hooks = null; // provided by the app: { getItems, setItems, getMeta, setMeta }
 
@@ -75,7 +77,9 @@ async function load() {
   const a = app.initializeApp(firebaseConfig);
   let db;
   try {
-    db = fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+    // auto long polling: some mobile networks / proxies break Firestore's streaming connection, which also
+    // shows up as "Menyinkronkan…" forever
+    db = fs.initializeFirestore(a, { experimentalAutoDetectLongPolling: true, localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
   } catch {
     db = fs.getFirestore(a);
   }
@@ -92,6 +96,7 @@ export async function init(appHooks) {
     authMod.getRedirectResult(auth).catch(() => {});
     authMod.onAuthStateChanged(auth, (u) => {
       user = u;
+      gen++;
       unsub.forEach((f) => f());
       unsub = [];
       if (u) startSync(); else setStatus(status === 'error' ? 'error' : 'signed-out', lastError);
@@ -136,34 +141,83 @@ async function writeBatched(ops) {
   }
 }
 
+// ids that were in the cloud the last time this device was fully in sync (per account). A local item that is
+// missing from the cloud but listed here was deleted on another device, so it must not be uploaded again.
+const idsKey = (uid) => `cloudIds:${uid}`;
+function knownIds(uid) {
+  try { const a = JSON.parse(localStorage.getItem(idsKey(uid)) || 'null'); return Array.isArray(a) ? new Set(a) : null; } catch { return null; }
+}
+function saveKnownIds(uid, ids) { try { localStorage.setItem(idsKey(uid), JSON.stringify(ids)); } catch {} }
+
+let gen = 0; // bumps on every sign-in / sign-out, so callbacks of an old session do nothing
+
 async function startSync() {
+  const my = ++gen;
+  const uid = user.uid;
+  const alive = () => my === gen && user?.uid === uid;
   setStatus('syncing');
   const { fs } = fb;
   try {
-    // First sync: merge both sides by id. Remote wins on conflicts; local-only items are uploaded.
+    // First contact: merge both sides. Remote wins on conflicts. A local-only item is uploaded only when it is
+    // really new: not deleted elsewhere (see knownIds) and not the same transaction under another id.
     const [snap, metaSnap] = await Promise.all([fs.getDocs(txCol()), fs.getDoc(metaDoc())]);
-    const remote = new Map(snap.docs.map((d) => [d.id, d.data()]));
-    const local = hooks.getItems();
-    const upload = local.filter((t) => !remote.has(t.id)).map((t) => ['set', t.id, t]);
-    if (upload.length) await writeBatched(upload);
+    if (!alive()) return;
+    const remote = snap.docs.map((d) => d.data());
+    const remoteIds = new Set(snap.docs.map((d) => d.id));
+    const known = knownIds(uid);
+    const localOnly = uniqueById(hooks.getItems()).filter((t) => !remoteIds.has(t.id) && !(known && known.has(t.id)));
+    const upload = newOnly(remote, localOnly);
+    // writes go into Firestore's offline queue at once; don't wait for the server here, or a slow / blocked
+    // connection keeps the app on "Menyinkronkan…" with no live updates
+    if (upload.length) writeBatched(upload.map((t) => ['set', t.id, t])).catch((e) => alive() && setStatus('error', e.message));
     if (metaSnap.exists()) await hooks.setMeta(metaSnap.data(), true);
-    else await fs.setDoc(metaDoc(), hooks.getMeta());
-    // Live updates from other devices.
-    unsub.push(fs.onSnapshot(txCol(), async (s) => {
-      if (s.metadata.hasPendingWrites && s.docChanges().every((c) => c.doc.metadata.hasPendingWrites)) return;
-      const items = s.docs.map((d) => d.data());
-      await hooks.setItems(items);
-      setStatus(s.metadata.fromCache ? 'syncing' : 'synced');
-    }, (e) => setStatus('error', e.message)));
+    else fs.setDoc(metaDoc(), hooks.getMeta()).catch((e) => alive() && setStatus('error', e.message));
+    if (!alive()) return;
+
+    // Apply snapshots one at a time, always the newest; status comes from the newest snapshot right away.
+    // (v6.4.1 awaited the slow local save before setting the status, so an older "from cache" snapshot could
+    // finish last and leave the status on "Menyinkronkan…" for good.)
+    let next = null, busy = false, cleaned = false;
+    const apply = async () => {
+      if (busy) return;
+      busy = true;
+      while (next && alive()) {
+        const items = next; next = null;
+        try { await hooks.setItems(items); } catch (e) { console.warn('sync apply', e); }
+      }
+      busy = false;
+    };
+    unsub.push(fs.onSnapshot(txCol(), { includeMetadataChanges: true }, (s) => {
+      if (!alive()) return;
+      const pending = s.metadata.hasPendingWrites;
+      const changes = s.docChanges();
+      const ownWritesOnly = pending && changes.every((c) => c.doc.metadata.hasPendingWrites);
+      if (changes.length && !ownWritesOnly) { next = s.docs.map((d) => d.data()); apply(); }
+      const inSync = !s.metadata.fromCache && !pending;
+      setStatus(inSync ? 'synced' : s.metadata.fromCache && !navigator.onLine ? 'offline' : 'syncing');
+      if (!inSync) return;
+      saveKnownIds(uid, s.docs.map((d) => d.id));
+      // once per session: remove copies that earlier versions uploaded twice
+      if (!cleaned) {
+        cleaned = true;
+        const extra = duplicateIds(s.docs.map((d) => d.data()));
+        if (extra.length) {
+          console.info(`sync: removing ${extra.length} duplicate transactions`);
+          writeBatched(extra.map((id) => ['del', id])).catch((e) => alive() && setStatus('error', e.message));
+        }
+      }
+    }, (e) => alive() && setStatus('error', e.message)));
     unsub.push(fs.onSnapshot(metaDoc(), async (d) => {
-      if (d.metadata.hasPendingWrites || !d.exists()) return;
+      if (!alive() || d.metadata.hasPendingWrites || !d.exists()) return;
       await hooks.setMeta(d.data(), false);
-    }, (e) => setStatus('error', e.message)));
-    setStatus('synced');
+    }, (e) => alive() && setStatus('error', e.message)));
   } catch (e) {
-    setStatus('error', e.message || String(e));
+    if (alive()) setStatus('error', e.message || String(e));
   }
 }
+// the offline label changes back when the connection returns (Firestore then sends a fresh snapshot)
+addEventListener('offline', () => { if (status === 'syncing' || status === 'synced') setStatus('offline'); });
+addEventListener('online', () => { if (status === 'offline') setStatus('syncing'); });
 
 // ----- writes from the app (no-ops when signed out) -----
 const live = () => !!(user && fb);
@@ -171,7 +225,7 @@ export async function put(item) { if (live()) await fb.fs.setDoc(fb.fs.doc(txCol
 export async function putMany(items) { if (live() && items.length) await writeBatched(items.map((t) => ['set', t.id, t])).catch((e) => setStatus('error', e.message)); }
 export async function remove(id) { if (live()) await fb.fs.deleteDoc(fb.fs.doc(txCol(), id)).catch((e) => setStatus('error', e.message)); }
 export async function replaceAll(items) {
-  if (!live()) return;
+  if (!live()) return false;
   try {
     const snap = await fb.fs.getDocs(txCol());
     const keep = new Set(items.map((t) => t.id));
@@ -179,7 +233,9 @@ export async function replaceAll(items) {
       ...snap.docs.filter((d) => !keep.has(d.id)).map((d) => ['del', d.id]),
       ...items.map((t) => ['set', t.id, t]),
     ]);
-  } catch (e) { setStatus('error', e.message); }
+    if (!items.length) saveKnownIds(user.uid, []);
+    return true;
+  } catch (e) { setStatus('error', e.message); return false; }
 }
 let metaTimer;
 export function saveMeta() {

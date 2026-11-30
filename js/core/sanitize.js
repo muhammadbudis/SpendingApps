@@ -38,7 +38,9 @@ export function cleanTx(t) {
     createdAt: Number.isFinite(t.createdAt) ? t.createdAt : 0,
   };
 }
-export const cleanItems = (arr) => (Array.isArray(arr) ? arr.slice(0, LIMITS.items).map(cleanTx).filter(Boolean) : []);
+// one record per id: the last copy wins (it is the newest when lists are merged)
+const lastById = (arr) => [...new Map(arr.map((x) => [x.id, x])).values()];
+export const cleanItems = (arr) => (Array.isArray(arr) ? lastById(arr.slice(0, LIMITS.items).map(cleanTx).filter(Boolean)) : []);
 
 // { 'Cat::Sub': number } (one month) and { 'YYYY-MM': {...} } (all months)
 export function cleanBudget(obj) {
@@ -64,11 +66,11 @@ export function cleanCats(arr) {
 export const cleanStrings = (arr, max = 500) => (Array.isArray(arr) ? [...new Set(arr.map((x) => str(x)).filter(Boolean))].slice(0, max) : []);
 export function cleanGoals(arr) {
   if (!Array.isArray(arr)) return [];
-  return arr.filter((g) => g && g.id && g.name).slice(0, 200).map((g) => ({ ...plain(g), id: str(g.id, 64), name: str(g.name), target: amount(g.target), saved: amount(g.saved || 0) }));
+  return lastById(arr.filter((g) => g && g.id && g.name).slice(0, 200).map((g) => ({ ...plain(g), id: str(g.id, 64), name: str(g.name), target: amount(g.target), saved: amount(g.saved || 0) })));
 }
 export function cleanAssets(arr) {
   if (!Array.isArray(arr)) return [];
-  return arr.filter((a) => a && a.id && a.name).slice(0, 1000).map((a) => ({ ...plain(a), id: str(a.id, 64), name: str(a.name), value: amount(a.value) }));
+  return lastById(arr.filter((a) => a && a.id && a.name).slice(0, 1000).map((a) => ({ ...plain(a), id: str(a.id, 64), name: str(a.name), value: amount(a.value) })));
 }
 // copy of a record keeping only strings / numbers / booleans and small nested lists (e.g. loan history), cleaned
 function plain(o, depth = 0) {

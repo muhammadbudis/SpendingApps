@@ -1,0 +1,26 @@
+# Sends Keuangan Keluarga push notifications (daily reminder, budget alerts, debt due dates).
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT, see SETUP-PUSH.md. Without it the job does nothing.
+name: Push notifications
+
+on:
+  schedule:
+    - cron: '7 * * * *'   # every hour (GitHub may start it a few minutes late)
+  workflow_dispatch:       # "Run workflow" button for testing
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        working-directory: scripts/push
+        run: npm install --no-audit --no-fund
+      - name: Send notifications
+        working-directory: scripts/push
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node send-notifications.mjs

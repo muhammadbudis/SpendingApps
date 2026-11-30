@@ -2,6 +2,7 @@
 import { t as tr, lang, setLang } from '../core/i18n.js';
 import { allWallets, saveSettings, state } from '../core/state.js';
 import { $, $$, esc, VERSION, APP_NAME } from '../core/utils.js';
+import { hardReload, serverVersion } from '../services/update.js';
 import { accountCard, bindAccount } from '../features/account.js';
 import { armAutoHide, delayLabel, hideDelay } from '../features/autohide.js';
 import { enableNotifications, notify, notifyOn, notifyStatus, pushModeText, syncNotifySetup } from '../features/notifications.js';
@@ -70,9 +71,15 @@ export function renderSettings(page) {
     <div class="menu">
       ${standalone ? `<div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Aplikasi sudah terpasang')}</span></div>`
         : `<button id="install"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Pasang di perangkat')}<small>${tr(state.deferredInstall ? 'Tambahkan ke layar utama' : 'Di Chrome: menu ⋮ → Install app / Add to Home screen')}</small></span><span class="chev">${ic('right')}</span></button>`}
-      <div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('info')}</span><span class="txt">${APP_NAME} v${VERSION}<small>${tr('Semua data disimpan di perangkat ini dan bisa dipakai offline.')}</small></span></div>
+      <button id="supdate"><span class="mi">${ic('info')}</span><span class="txt">${APP_NAME} v${VERSION}<small>${tr('Ketuk untuk cek versi terbaru dan muat ulang')}</small></span><span class="chev">${ic('refresh')}</span></button>
     </div>`;
   bindAccount(page);
+  $('#supdate', page).onclick = async () => {
+    const v = await serverVersion();
+    if (v && v === VERSION) return void toast(tr('Sudah versi terbaru (v{v})', { v }));
+    toast(tr('Memuat versi terbaru…'));
+    hardReload();
+  };
   bindReceiptSettings(page);
   const changed = async () => { await saveSettings(); await syncNotifySetup(); render(); };
   $$('#slang button', page).forEach((b) => b.onclick = () => { setLang(b.dataset.v); render(); });

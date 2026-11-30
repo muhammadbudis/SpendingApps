@@ -1,4 +1,4 @@
-# Keuangan Keluarga (PWA) v6.4.2
+# Keuangan Keluarga (PWA) v6.4.3
 
 Aplikasi pencatat keuangan dari export Excel Budggt. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
@@ -9,6 +9,7 @@ Live: https://muhammadbudis.github.io/SpendingApps/
 index.html               Halaman utama. Memuat semua file css/ lalu js/app.js
 manifest.webmanifest     Data aplikasi untuk instalasi (nama, ikon, warna)
 sw.js                    Service worker: cache untuk offline. Harus tetap di root.
+version.json             Versi di server. Aplikasi membandingkannya dengan VERSION dan memuat ulang sendiri kalau beda.
 SETUP-GOOGLE.md          Cara mengaktifkan login Google (Firebase)
 SETUP-PUSH.md            Cara mengaktifkan notifikasi push (HP & web)
 .github/workflows/       push-notifications.yml: server push tiap jam (GitHub Actions)
@@ -204,7 +205,7 @@ lalu buka http://localhost:8080
    - `app.state.notified`: notifikasi yang sudah pernah tampil. `app.state.notified = {}` lalu buka ulang halaman untuk memunculkan lagi.
 3. Saat mengubah kode, buka tab **Application → Service Workers** dan centang **Update on reload**, supaya file terbaru selalu dimuat.
 4. Reset data: **Application → Storage → Clear site data**.
-5. Setiap rilis, naikkan `CACHE` di `sw.js` dan `VERSION` di `js/core/utils.js`. Kalau menambah file baru, tambahkan juga ke daftar `SHELL` di `sw.js` supaya tetap jalan offline.
+5. Setiap rilis, naikkan `CACHE` di `sw.js`, `VERSION` di `js/core/utils.js`, dan `version` di `version.json` (harus sama dengan VERSION). Kalau menambah file baru, tambahkan juga ke daftar `SHELL` di `sw.js` supaya tetap jalan offline.
 
 ## Upload ke GitHub (tanpa git)
 

@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v35';
+const CACHE = 'catatan-belanja-v36';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -75,6 +75,7 @@ const SHELL = [
   'js/pages/transaction-form.js',
   'js/pages/transactions.js',
   'js/services/cloud.js',
+  'js/services/update.js',
   'js/services/gold.js',
   'js/shared/notify-rules.js',
   'js/ui/icons.js',
@@ -106,6 +107,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // the update check must always ask the server
+  if (new URL(req.url).pathname.endsWith('/version.json')) return;
   // network first (so new versions show up right away), cache when offline or slow
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {

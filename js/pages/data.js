@@ -98,11 +98,18 @@ export function renderData(page) {
     }
   };
   $('#wipe').onclick = async () => {
-    if (!state.items.length || !confirm(tr('Hapus semua transaksi dari perangkat ini? Tindakan ini tidak bisa dibatalkan.'))) return;
+    const online = !!cloud.currentUser();
+    if (!state.items.length && !online) return;
+    const msg = online
+      ? tr('Hapus SEMUA transaksi di perangkat ini DAN di cloud (akun {e})? Transaksi juga hilang dari HP/laptop lain yang login dengan akun ini. Tindakan ini tidak bisa dibatalkan. Anggaran, dompet, target, dan aset tidak ikut dihapus.', { e: cloud.currentUser().email || '' })
+      : tr('Hapus semua transaksi dari perangkat ini? Tindakan ini tidak bisa dibatalkan.');
+    if (!confirm(msg)) return;
+    toast(tr('Menghapus…'));
+    // cloud first: if that fails, the local copy stays so nothing is half-deleted
+    if (online && !(await cloud.replaceAll([]))) return void toast(tr('Gagal menghapus data di cloud. Cek internet lalu coba lagi.'));
     await db.clear();
     state.items = [];
-    cloud.replaceAll([]);
-    toast(tr('Semua data dihapus'));
+    toast(tr(online ? 'Semua transaksi dihapus dari perangkat ini dan cloud' : 'Semua data dihapus'));
     render();
   };
 }

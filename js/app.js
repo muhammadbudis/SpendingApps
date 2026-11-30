@@ -2,6 +2,7 @@
 import { cleanItems, cleanMeta } from './core/sanitize.js';
 import * as db from './core/db.js';
 import * as cloud from './services/cloud.js';
+import { checkUpdate } from './services/update.js';
 import { initWelcome } from './features/welcome.js';
 import { today } from './core/format.js';
 import { load, sortItems, state } from './core/state.js';
@@ -65,7 +66,12 @@ export async function main() {
   syncGold().then((c) => c && render());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCopyBudget().then((c) => c && render()); syncGold().then((c) => c && render()); });
   go();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW', err));
+  if ('serviceWorker' in navigator) {
+    // updateViaCache 'none': the browser never uses its HTTP cache when it looks for a new sw.js
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch((err) => console.warn('SW', err));
+  }
+  checkUpdate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   initNotifications();
 }
 
