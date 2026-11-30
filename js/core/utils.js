@@ -1,6 +1,6 @@
 // Small DOM and string helpers shared everywhere.
 
-export const VERSION = '6.4.5';
+export const VERSION = '6.4.6';
 export const APP_NAME = 'Keuangan Keluarga';
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));

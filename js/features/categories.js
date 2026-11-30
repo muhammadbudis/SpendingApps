@@ -7,6 +7,7 @@ import { colorOf, initials, money, avText } from '../core/format.js';
 import { TYPES } from '../core/model.js';
 import { isAdjustment, saveSettings, sortItems, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
+import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
 import { groupSummary, monthBudget, statusClass } from './budget-model.js';
 import { saveBudgets } from '../pages/budgets.js';
 import { ic } from '../ui/icons.js';
@@ -144,7 +145,18 @@ export async function afterCatChange(msg) {
 export function renderCategories(page) {
   state.catTab ||= 'expense';
   const tab = state.catTab;
-  const groups = catGroups(tab, true);
+  const sortOptions = [['default', 'Bawaan'], ['name-asc', 'Nama A–Z'], ['tx-desc', 'Paling banyak transaksi']];
+  const sort = currentSortOrder('categories', sortOptions, 'default');
+  const compare = (a, b) => sort === 'name-asc'
+    ? a.name.localeCompare(b.name, 'id')
+    : sort === 'tx-desc'
+      ? txCount(b.name) - txCount(a.name) || a.name.localeCompare(b.name, 'id')
+      : 0;
+  const sortList = (items, comparator = compare) => sort === 'default' ? items : [...items].sort(comparator);
+  const groups = sortList(catGroups(tab, true));
+  const subsOf = (g) => sortList(g.subs, (a, b) => sort === 'name-asc'
+    ? a.name.localeCompare(b.name, 'id')
+    : txCount(g.name, b.name) - txCount(g.name, a.name) || a.name.localeCompare(b.name, 'id'));
   const subRow = (g, s) => {
     const n = txCount(g.name, s.name);
     const dup = state.cats.filter((o) => o !== g && o.type === g.type && o.subs.some((x) => x.name === s.name)).map((o) => tr(o.name));
@@ -156,14 +168,16 @@ export function renderCategories(page) {
   page.innerHTML = `
     <div class="seg type" id="ctab">${['expense', 'transfer', 'income'].map((x) => `<button type="button" data-v="${x}" aria-pressed="${tab === x}">${tr(x === 'transfer' ? 'Tabungan' : TYPES[x])}</button>`).join('')}</div>
     <p class="muted small">${tr('Kategori di sini dipakai di Tambah transaksi, Transaksi, dan Anggaran. Yang disembunyikan tidak muncul di pilihan, tapi transaksi lamanya tetap ada.')}</p>
+    ${sortSelectMarkup('category-sort', 'categories', sortOptions, 'default')}
     ${tab === 'expense' ? suggestCard() : ''}
     ${groups.map((g) => `<section class="card cgroup ${g.hidden ? 'is-hidden' : ''}">
       <div class="cg-head"><div class="gt"><h2>${esc(tr(g.name))}${g.hidden ? ` <span class="tag small">${tr('Disembunyikan')}</span>` : ''}</h2><small>${tr('{n} sub kategori · {t} transaksi', { n: g.subs.length, t: txCount(g.name) })}</small></div>
         <button class="icon-btn flat" data-group="${esc(g.name)}" aria-label="${tr('Ubah kategori')}">${ic('settings')}</button></div>
-      <div class="sub-list">${g.subs.map((s) => subRow(g, s)).join('') || `<p class="muted small">${tr('Belum ada sub kategori.')}</p>`}</div>
+      <div class="sub-list">${subsOf(g).map((s) => subRow(g, s)).join('') || `<p class="muted small">${tr('Belum ada sub kategori.')}</p>`}</div>
       <button class="btn ghost block" data-addsubc="${esc(g.name)}">${ic('plus')}${tr('Tambah sub kategori')}</button></section>`).join('') || `<p class="muted small">${tr('Belum ada kategori.')}</p>`}
     <button class="btn primary block" id="addgroup">${ic('plus')}${tr('Tambah kategori')}</button>`;
   $$('#ctab button', page).forEach((b) => b.onclick = () => { state.catTab = b.dataset.v; render(); });
+  bindSortSelect(page, 'category-sort', 'categories', () => render());
   $$('[data-hidesub]', page).forEach((b) => b.onclick = async () => {
     const s = catOf(b.dataset.g).subs.find((x) => x.name === b.dataset.hidesub);
     s.hidden = !s.hidden; await saveCats(); render();

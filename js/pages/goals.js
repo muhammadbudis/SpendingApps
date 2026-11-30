@@ -11,9 +11,11 @@ import { $, $$, esc } from '../core/utils.js';
 import { ring } from '../features/health.js';
 import { addToGoal, boosts, boostSettings, depositedIn, goalStatus, isDone, monthDeposits, monthsLeft, planOf, remaining, streak, suggestGoal, ym } from '../features/goals-model.js';
 import { ic } from '../ui/icons.js';
+import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
 import { render, toast } from '../ui/shell.js';
 
 const pctOf = (g) => Math.round(clamp01(g.saved / Math.max(1, g.target)) * 100);
+const GOAL_SORTS = [['default', 'Bawaan'], ['name-asc', 'Nama A–Z'], ['progress-desc', 'Progres tertinggi'], ['progress-asc', 'Progres terendah'], ['deadline-asc', 'Tenggat terdekat']];
 
 function boostRow(b) {
   let title, desc;
@@ -55,8 +57,15 @@ function goalCard(g) {
 
 export function renderGoals(page) {
   const goals = state.goals;
-  const open = goals.filter((g) => !isDone(g));
-  const done = goals.filter(isDone);
+  const sort = currentSortOrder('goals', GOAL_SORTS, 'default');
+  const sortGoals = (list) => sort === 'default' ? list : [...list].sort((a, b) => {
+    if (sort === 'name-asc') return a.name.localeCompare(b.name, 'id');
+    if (sort === 'progress-desc') return pctOf(b) - pctOf(a) || a.name.localeCompare(b.name, 'id');
+    if (sort === 'progress-asc') return pctOf(a) - pctOf(b) || a.name.localeCompare(b.name, 'id');
+    return (a.deadline || '9999-99').localeCompare(b.deadline || '9999-99') || a.name.localeCompare(b.name, 'id');
+  });
+  const open = sortGoals(goals.filter((g) => !isDone(g)));
+  const done = sortGoals(goals.filter(isDone));
   const totalT = goals.reduce((a, g) => a + g.target, 0);
   const totalS = goals.reduce((a, g) => a + Math.min(g.saved, g.target), 0);
   const m = ym();
@@ -77,11 +86,13 @@ export function renderGoals(page) {
         <button class="btn ghost sm" id="boost-set">${ic('settings')}${tr('Atur')}</button></div>
       ${bs.length ? `<div class="boost-list">${bs.map(boostRow).join('')}</div>` : `<p class="small muted">${tr('Belum ada saran bulan ini. Saran muncul setelah gajian dicatat, atau aktifkan pembulatan dan tantangan 52 minggu di Atur.')}</p>`}
     </section>` : ''}
+    ${sortSelectMarkup('goal-sort', 'goals', GOAL_SORTS, 'default')}
     ${open.length ? `<div class="section-title">${tr('Sedang berjalan')}</div><div class="goal-grid">${open.map(goalCard).join('')}</div>` : ''}
     ${done.length ? `<details class="card goals-done" ${open.length ? '' : 'open'}><summary><span>${ic('check')}${tr('Sudah tercapai ({n})', { n: done.length })}</span>${ic('chev')}</summary>
       <div class="gdone-list">${done.map((g) => `<button class="gdone" data-edit="${g.id}"><span class="dot" style="background:${colorOf(g.name)}"></span><span class="nm">${esc(g.name)}</span><b>${money(g.target)}</b></button>`).join('')}</div></details>` : ''}
   ` : `<div class="card empty"><div class="art">${ic('flag')}</div><h3>${tr('Belum ada target')}</h3><p class="small">${tr('Buat target tabungan, misalnya dana darurat, kurban, atau sekolah anak, lalu pantau progresnya.')}</p>
       <button class="btn primary" id="add-goal" style="margin-top:12px">${ic('plus')}${tr('Buat target')}</button></div>`;
+  if (goals.length) bindSortSelect(page, 'goal-sort', 'goals', () => render());
   $('#add-goal', page)?.addEventListener('click', () => openGoalSheet());
   $('#boost-set', page)?.addEventListener('click', openBoostSettings);
   $$('[data-edit]', page).forEach((b) => b.onclick = () => openGoalSheet(state.goals.find((g) => g.id === b.dataset.edit)));

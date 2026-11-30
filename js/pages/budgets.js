@@ -11,6 +11,7 @@ import { budgetRowHtml, budgetRows, groupItems, groupSummary, groupType, hasBudg
 import { downloadBudgetTemplate, pickBudgetFile } from '../features/budget-import.js';
 import { catOf, catSubs, GROUP_DESC, needsSuggestions, saveCats, TYPE_LABEL } from '../features/categories.js';
 import { ic } from '../ui/icons.js';
+import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
 import { monthOptions, periodBar } from '../ui/period-bar.js';
 import { enableNotifications } from '../features/notifications.js';
 import { render, toast } from '../ui/shell.js';
@@ -100,10 +101,12 @@ function setupCard(ym) {
     ${autoSwitch()}</div>`;
 }
 
-function groupCard(ym, g) {
+function groupCard(ym, g, sort) {
   const s = groupSummary(ym, g);
+  const detailRows = sortBudgetItems(s.list, sort);
+  const unbudgeted = sortBudgetItems(s.unbudgeted, sort === 'default' ? 'spending-desc' : sort);
   const desc = GROUP_DESC[g] || tr(TYPE_LABEL[groupType(g)]);
-  const unb = s.unbudgeted.map((u) => {
+  const unb = unbudgeted.map((u) => {
     const name = u.sub || tr('Tanpa sub kategori');
     const c = colorOf(name);
     return `<button class="cat-row unb" data-addbud="${esc(g)}" data-sub="${esc(u.sub)}"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>
@@ -126,12 +129,22 @@ function groupCard(ym, g) {
     ${s.amount ? `<span class="progress ${s.cls}" style="display:block"><i style="width:${Math.min(100, s.pct * 100)}%"></i></span>
     <div class="meta small"><span>${tr(s.saving ? 'Terkumpul {a} dari {b}' : 'Terpakai {a} dari {b}', { a: money(s.spent), b: money(s.amount) })}</span></div>` : ''}
     <div class="bg-chips small">${chips}</div></summary>
-    <div class="bg-body"><div class="bg-rows">${rowsHtml(s.list, g)}${unb ? (s.list.length ? `<details class="unb-box" ${state.bUnbOpen?.[g] ? 'open' : ''} data-unb="${esc(g)}"><summary><span>${tr('{n} sub kategori belum dianggarkan', { n: s.unbudgeted.length })}</span><b>${money(s.unbudgeted.reduce((a, u) => a + u.spent, 0))}</b></summary>${unb}</details>` : unb) : ''}${!s.list.length && !unb ? `<p class="muted small">${tr('Belum ada pos anggaran di grup ini.')}</p>` : ''}</div>
+    <div class="bg-body"><div class="bg-rows">${rowsHtml(detailRows, g)}${unb ? (detailRows.length ? `<details class="unb-box" ${state.bUnbOpen?.[g] ? 'open' : ''} data-unb="${esc(g)}"><summary><span>${tr('{n} sub kategori belum dianggarkan', { n: unbudgeted.length })}</span><b>${money(unbudgeted.reduce((a, u) => a + u.spent, 0))}</b></summary>${unb}</details>` : unb) : ''}${!detailRows.length && !unb ? `<p class="muted small">${tr('Belum ada pos anggaran di grup ini.')}</p>` : ''}</div>
     <button class="link small addsub" data-addsub="${esc(g)}">${ic('plus')}${tr('Tambah pos anggaran')}</button></div>
   </details>`;
 }
 // the 5 rows that need attention first (list is sorted fullest first), the rest behind "Tampilkan n lainnya"
 const SHOW = 5;
+const BUDGET_SORTS = [['default', 'Bawaan'], ['name-asc', 'Nama A–Z'], ['usage-desc', 'Persentase terpakai tertinggi'], ['budget-desc', 'Anggaran terbesar'], ['spending-desc', 'Pengeluaran terbesar']];
+const budgetItemName = (item) => item.sub || item.cat || '';
+const sortBudgetItems = (items, order) => order === 'default' ? items : [...items].sort((a, b) => {
+  const byName = () => budgetItemName(a).localeCompare(budgetItemName(b), 'id');
+  if (order === 'name-asc') return byName();
+  if (order === 'usage-desc') return (b.pct || 0) - (a.pct || 0) || byName();
+  if (order === 'budget-desc') return (b.amount || 0) - (a.amount || 0) || byName();
+  if (order === 'spending-desc') return (b.spent || 0) - (a.spent || 0) || byName();
+  return 0;
+});
 function rowsHtml(list, g) {
   if (list.length <= SHOW + 1) return list.map(budgetRowHtml).join('');
   return list.slice(0, SHOW).map(budgetRowHtml).join('') + `<details class="more-rows" data-more="${esc(g)}" ${state.bMoreOpen?.[g] ? 'open' : ''}>
@@ -148,11 +161,12 @@ export function renderBudgets(page) {
   state.bmonth ||= today().slice(0, 7);
   const ym = state.bmonth;
   const rows = budgetRows(ym);
+  const budgetSort = currentSortOrder('budgets', BUDGET_SORTS, 'default');
   const notifOff = state.settings.budgetAlerts && !(state.settings.notify && notifyPermission() === 'granted') && notifyPermission() !== 'unsupported';
   let body;
   if (!rows.length) body = setupCard(ym);
   else {
-    const groups = budgetGroups(ym).map((g) => groupSummary(ym, g));
+    const groups = sortBudgetItems(budgetGroups(ym).map((g) => groupSummary(ym, g)), budgetSort);
     const exp = groups.filter((g) => !g.saving && g.amount), sav = groups.filter((g) => g.saving && g.amount);
     const tb = exp.reduce((a, g) => a + g.amount, 0), ts = exp.reduce((a, g) => a + g.spent, 0);
     const sb = sav.reduce((a, g) => a + g.amount, 0), ss = sav.reduce((a, g) => a + g.spent, 0);
@@ -164,10 +178,11 @@ export function renderBudgets(page) {
       <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div></section>
       ${r.length ? `<div class="bsum">${o ? `<span class="neg">● ${tr('{n} lewat batas', { n: o })}</span>` : ''}${r.length - o ? `<span class="warnc">● ${tr('{n} hampir habis', { n: r.length - o })}</span>` : ''}</div>` : ''}
       ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
-      <div class="bgrid">${budgetGroups(ym).map((g) => groupCard(ym, g)).join('')}</div>`;
+      <div class="bgrid">${groups.map((g) => groupCard(ym, g.cat, budgetSort)).join('')}</div>`;
   }
   const nav = budgetMonthNav();
   page.innerHTML = `${nav.html}
+    ${rows.length ? sortSelectMarkup('budget-sort', 'budgets', BUDGET_SORTS, 'default') : ''}
     ${notifOff ? `<button class="alert warn" id="bnotif"><span class="mi">${ic('bell')}</span><span class="txt"><b>${tr('Aktifkan notifikasi anggaran')}</b><small>${tr('Dapat pemberitahuan di HP saat sub kategori hampir habis atau lewat batas, dan saat bulan baru dimulai.')}</small></span><span class="chev">${ic('right')}</span></button>` : ''}
     ${body}
     <div class="bimport-row"><button type="button" class="btn ghost" id="bimport">${ic('upload')}${tr('Impor anggaran')}</button><button type="button" class="btn ghost" id="btpl">${ic('download')}${tr('Unduh template')}</button></div>
@@ -178,6 +193,7 @@ export function renderBudgets(page) {
     onNext: () => { state.bmonth = shiftMonth(state.bmonth, 1); render(); },
     onSelect: (v) => { state.bmonth = v; render(); },
   });
+  if (rows.length) bindSortSelect(page, 'budget-sort', 'budgets', () => render());
   $('#bnotif', page)?.addEventListener('click', async () => { await enableNotifications(); render(); });
   $('#bedit', page)?.addEventListener('click', () => openBudgetEditor(ym));
   $('#bimport', page).onclick = () => pickBudgetFile(ym);

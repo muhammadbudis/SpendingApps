@@ -9,10 +9,16 @@ import { allWallets, isExpense, isIncome, months, state, sum, uniq } from '../co
 import { $, $$, esc } from '../core/utils.js';
 import { txGroupView } from '../features/categories.js';
 import { ic } from '../ui/icons.js';
+import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
 import { emptyState, importBtn, render, route } from '../ui/shell.js';
 import { bindTxRows, groupedList } from '../ui/widgets.js';
 
 // ---------- transactions ----------
+const TX_SORTS = [['date-desc', 'Tanggal terbaru'], ['date-asc', 'Tanggal terlama']];
+const sortTransactions = (list, order) => [...list].sort((a, b) => {
+  const dateOrder = a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || (a.createdAt || 0) - (b.createdAt || 0);
+  return order === 'date-asc' ? dateOrder : -dateOrder;
+});
 export function resetFilter() {
   Object.assign(state.filter, { month: '', type: '', cat: '', sub: '', wallet: '', tagGroup: '', from: '', to: '', q: '' });
   state.shown = 120;
@@ -64,6 +70,7 @@ export function renderTx(page) {
   const searching = state.txSearch || f.q;
   const grp = state.txView === 'group';
   page.innerHTML = `
+    ${sortSelectMarkup('tx-sort', 'transactions', TX_SORTS, 'date-desc')}
     <div class="txbar">
       ${bar.html}
       <button class="icon-btn ${searching ? 'on' : ''}" id="search-btn" aria-label="${tr('Cari')}">${ic('search')}</button>
@@ -75,7 +82,7 @@ export function renderTx(page) {
     <div id="tx-body"></div>`;
   const body = $('#tx-body');
   const draw = () => {
-    const list = filtered();
+    const list = sortTransactions(filtered(), currentSortOrder('transactions', TX_SORTS, 'date-desc'));
     const inc = sum(list.filter(isIncome)), exp = sum(list.filter(isExpense));
     body.innerHTML = list.length
       ? `<div class="sumline"><div><span>${tr('Pengeluaran')}</span><b class="neg">${money(exp)}</b></div><div><span>${tr('Pemasukan')}</span><b class="pos">${money(inc)}</b></div><div><span>${tr('Transaksi')}</span><b>${num(list.length)}</b></div></div>
@@ -105,6 +112,7 @@ export function renderTx(page) {
     render();
   }));
   $('#filter-btn').onclick = openFilterSheet;
+  bindSortSelect(page, 'tx-sort', 'transactions', () => { state.shown = 120; render(); });
 }
 
 export function openFilterSheet() {

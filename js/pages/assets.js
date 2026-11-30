@@ -12,6 +12,7 @@ import { render, toast } from '../ui/shell.js';
 import { openAdjustAll, openAssetSheet, openLoanSheet, openWalletActions, openWalletSheet } from './assets-sheets.js';
 import { saveTx } from './transaction-form.js';
 import { ic } from '../ui/icons.js';
+import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
 import { antamPrice, applyGold, DINAR_GRAMS, goldChange, goldPrice, goldValue, hasGoldAssets, refreshGold } from '../services/gold.js';
 
 // ---------- assets (liquid, fixed, debts & receivables) ----------
@@ -25,6 +26,7 @@ export const isLoan = (x) => x.kind === 'utang' || x.kind === 'piutang';
 export const groupOf = (x) => x.group || ASSET_KINDS.find(([k]) => k === x.kind)?.[2] || 'tetap';
 export const kindLabel = (k) => tr(ASSET_KINDS.find(([x]) => x === k)?.[1] || 'Lainnya');
 export const assetIcon = { deposito: 'lock', investasi: 'chart', emas: 'spark', kripto: 'spark', likuid: 'drop', properti: 'home', kendaraan: 'swap', elektronik: 'phone', lainnya: 'box', piutang: 'file', utang: 'alert' };
+const ASSET_SORTS = [['default', 'Bawaan'], ['value-desc', 'Nilai terbesar'], ['value-asc', 'Nilai terkecil'], ['name-asc', 'Nama A–Z'], ['name-desc', 'Nama Z–A']];
 export function netWorth() {
   const cash = allWallets().reduce((a, [, v]) => a + v, 0);
   const own = state.assets.filter((x) => !isLoan(x));
@@ -70,14 +72,23 @@ export async function adjustWallet(wallet, actual, date = today()) {
 
 export const grpOpen = { likuid: true, tetap: true, loan: true };
 export function renderAssets(page) {
-  const w = allWallets();
+  const sort = currentSortOrder('assets', ASSET_SORTS, 'default');
+  const sortDetails = (items) => {
+    if (sort === 'default') return items;
+    const name = (x) => Array.isArray(x) ? x[0] : x.name;
+    const value = (x) => Array.isArray(x) ? x[1] : x.value;
+    return [...items].sort((a, b) => sort === 'name-asc' ? name(a).localeCompare(name(b), locale()) :
+      sort === 'name-desc' ? name(b).localeCompare(name(a), locale()) :
+        sort === 'value-asc' ? value(a) - value(b) : value(b) - value(a));
+  };
+  const w = sortDetails(allWallets());
   const nw = netWorth();
   const own = state.assets.filter((x) => !isLoan(x));
-  const liquid = own.filter((x) => groupOf(x) === 'likuid').sort((a, b) => b.value - a.value);
-  const fixed = own.filter((x) => groupOf(x) === 'tetap').sort((a, b) => b.value - a.value);
+  const liquid = sortDetails(own.filter((x) => groupOf(x) === 'likuid').sort((a, b) => b.value - a.value));
+  const fixed = sortDetails(own.filter((x) => groupOf(x) === 'tetap').sort((a, b) => b.value - a.value));
   const loans = state.assets.filter(isLoan);
-  const open = loans.filter((x) => x.value > 0).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
-  const paid = loans.filter((x) => x.value <= 0);
+  const open = sortDetails(loans.filter((x) => x.value > 0).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')));
+  const paid = sortDetails(loans.filter((x) => x.value <= 0));
   const gross = Math.max(0, nw.liquid) + nw.fixed + nw.receivable;
   const pct = (x) => (gross > 0 ? Math.max(0, x) / gross * 100 : 0);
   const row = (x) => {
@@ -111,6 +122,7 @@ export function renderAssets(page) {
     <summary><span class="gi">${ic(icon)}</span><span class="gt"><b>${tr(title)}</b><small>${sub}</small></span><span class="gv">${total}</span><span class="chev">${ic('right')}</span></summary>
     <div class="grp-body">${body}</div></details>`;
   page.innerHTML = `
+    ${sortSelectMarkup('asset-sort', 'assets', ASSET_SORTS, 'default')}
     <section class="hero"><div class="lbl">${tr('Kekayaan bersih')}</div><div class="big">${money(nw.total)}</div>
       <div class="mix" aria-hidden="true"><i class="l" style="width:${pct(nw.liquid)}%"></i><i class="f" style="width:${pct(nw.fixed)}%"></i><i class="r" style="width:${pct(nw.receivable)}%"></i></div>
       <div class="split four">
@@ -143,6 +155,7 @@ export function renderAssets(page) {
   $$('[data-newloan]', page).forEach((b) => b.onclick = () => openLoanSheet(null));
   $$('[data-asset]', page).forEach((b) => b.onclick = () => openAssetSheet(state.assets.find((x) => x.id === b.dataset.asset)));
   $$('[data-loan]', page).forEach((b) => b.onclick = () => openLoanSheet(state.assets.find((x) => x.id === b.dataset.loan)));
+  bindSortSelect(page, 'asset-sort', 'assets', () => render());
   $('#gold-refresh', page)?.addEventListener('click', async (e) => {
     e.currentTarget.classList.add('spin');
     const before = goldPrice()?.fetchedAt;

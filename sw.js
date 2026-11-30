@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v38';
+const CACHE = 'catatan-belanja-v39';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -82,6 +82,7 @@ const SHELL = [
   'js/ui/navigation.js',
   'js/ui/period-bar.js',
   'js/ui/shell.js',
+  'js/ui/sort-menu.js',
   'js/ui/titlecase.js',
   'js/ui/widgets.js',
   'manifest.webmanifest',
