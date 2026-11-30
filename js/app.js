@@ -44,19 +44,20 @@ export async function main() {
       ensureCats();
       render();
     },
-    getMeta: () => ({ budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, updatedAt: Date.now() }),
+    getMeta: () => ({ budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, updatedAt: Date.now() }),
     async setMeta(raw, initial) {
       if (!raw || typeof raw !== 'object') return;
       const m = cleanMeta(raw);
       if (raw.budgets) state.budgets = m.budgets;
       if (raw.mbudgets) state.mbudgets = m.mbudgets;
       if (raw.budgetSubs) state.budgetSubs = m.budgetSubs;
+      if (Array.isArray(raw.tagGroups)) state.tagGroups = m.tagGroups;
       if (Array.isArray(raw.cats)) state.cats = m.cats;
       ensureCats();
       if (Array.isArray(raw.wallets)) state.extraWallets = m.wallets;
       if (Array.isArray(raw.goals)) state.goals = m.goals;
       if (Array.isArray(raw.assets)) state.assets = m.assets;
-      await Promise.all([db.setKV('budgets', state.budgets), db.setKV('mbudgets', state.mbudgets), db.setKV('budgetSubs', state.budgetSubs), db.setKV('cats', state.cats), db.setKV('wallets', state.extraWallets), db.setKV('goals', state.goals), db.setKV('assets', state.assets)]);
+      await Promise.all([db.setKV('budgets', state.budgets), db.setKV('mbudgets', state.mbudgets), db.setKV('budgetSubs', state.budgetSubs), db.setKV('tagGroups', state.tagGroups), db.setKV('cats', state.cats), db.setKV('wallets', state.extraWallets), db.setKV('goals', state.goals), db.setKV('assets', state.assets)]);
       render();
     },
   });

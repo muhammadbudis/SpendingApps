@@ -1,7 +1,9 @@
-# Keuangan Keluarga (PWA) v6.4.4
+# Keuangan Keluarga (PWA) v6.4.5
 
 Aplikasi pencatat keuangan dari export Excel Budggt. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
+
+v6.4.5 menambahkan saran Note dari catatan yang paling sering dipakai, grup tag yang bisa dipakai untuk memfilter transaksi, dan memperjelas petunjuk pindah/gabung subkategori agar hanya mencakup kategori dengan jenis transaksi yang sama.
 
 ## Struktur folder
 

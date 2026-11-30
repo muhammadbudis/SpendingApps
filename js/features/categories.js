@@ -147,7 +147,10 @@ export function renderCategories(page) {
   const groups = catGroups(tab, true);
   const subRow = (g, s) => {
     const n = txCount(g.name, s.name);
-    return `<div class="sub-row ${s.hidden ? 'is-hidden' : ''}"><button class="sr-main" data-sub="${esc(s.name)}" data-g="${esc(g.name)}"><span class="av" style="background:${colorOf(s.name)}22;color:${colorOf(s.name)}">${avText(s.name)}</span><span class="sr-txt"><span class="nm">${esc(s.name)}</span><small>${tr('{n} transaksi', { n })}${(() => { const dup = state.cats.filter((o) => o !== g && o.subs.some((x) => x.name === s.name)).map((o) => tr(o.name)); return dup.length ? ` · <span class="warnc">${tr('juga ada di {x}, ketuk untuk pindah/gabung', { x: dup.join(', ') })}</span>` : ''; })()}</small></span></button>
+    const dup = state.cats.filter((o) => o !== g && o.type === g.type && o.subs.some((x) => x.name === s.name)).map((o) => tr(o.name));
+    const hint = dup.length ? ` · <span class="warnc">${tr('juga ada di {x}, ketuk untuk pindah/gabung', { x: dup.join(', ') })}</span>` : '';
+    return `<div class="sub-row ${s.hidden ? 'is-hidden' : ''}">
+      <button class="sr-main" data-sub="${esc(s.name)}" data-g="${esc(g.name)}"><span class="av" style="background:${colorOf(s.name)}22;color:${colorOf(s.name)}">${avText(s.name)}</span><span class="sr-txt"><span class="nm">${esc(s.name)}</span><small>${tr('{n} transaksi', { n })}${hint}</small></span></button>
       <button class="icon-btn flat sm" data-hidesub="${esc(s.name)}" data-g="${esc(g.name)}" aria-label="${tr(s.hidden ? 'Tampilkan' : 'Sembunyikan')}">${ic(s.hidden ? 'eyeoff' : 'eye')}</button></div>`;
   };
   page.innerHTML = `

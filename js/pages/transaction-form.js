@@ -59,6 +59,15 @@ export function openTxSheet(existing, preset = {}) {
     : { mode: 'expense', date: today(), time: nowTime(), wallet: last?.wallet || '', category: '', subcategory: '', toWallet: '', note: '', amount: 0, tags: [], ...preset };
   if (!v.mode) v.mode = modeOf({ type: v.type || 'expense', category: v.category });
   let amountText = v.amount ? num(v.amount) : '';
+  const noteCounts = new Map();
+  for (const t of state.items) {
+    const note = String(t.note || '').trim();
+    if (note) noteCounts.set(note, (noteCounts.get(note) || 0) + 1);
+  }
+  const noteSuggestions = [...noteCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 30)
+    .map(([note]) => note);
   const ui = { calc: false, all: false, more: { wallet: false, toWallet: false }, newWallet: '', newSub: '', newCat: false, tagIn: false, fee: '', next: false };
 
   const walletList = (field) => {
@@ -185,7 +194,8 @@ export function openTxSheet(existing, preset = {}) {
       ${v.mode === 'income' ? walletChips('wallet', 'Ke dompet') + `<label class="tnext"><input type="checkbox" id="tnext" ${ui.next ? 'checked' : ''}><span><b>${tr('Terapkan ke periode berikutnya')}</b><small>${tr('Ini akan terhitung di {m}', { m: monthName(nextYm) })}</small></span></label>` + categoryBlock() : ''}
       ${v.mode === 'saving' || v.mode === 'transfer' ? walletChips('wallet', 'Dari dompet') + `<div class="tarrow">${ic('down')}</div>` + walletChips('toWallet', 'Ke dompet') : ''}
       ${v.mode === 'saving' ? savingBlock() : ''}
-      <div class="tsec"><span class="flabel">${tr('Catatan')}</span><input class="input" id="tnote" value="${esc(v.note)}" autocomplete="off" placeholder="${tr('cth. nasi goreng')}"></div>
+      <div class="tsec"><span class="flabel">${tr('Catatan')}</span><input class="input" id="tnote" list="tnote-list" value="${esc(v.note)}" autocomplete="off" placeholder="${tr('cth. nasi goreng')}">
+        <datalist id="tnote-list">${noteSuggestions.map((note) => `<option value="${esc(note)}">`).join('')}</datalist></div>
       ${v.mode === 'transfer' && !existing ? `<div class="tsec"><span class="flabel">${tr('Biaya')} <small>${tr('(opsional)')}</small></span><label class="amt-box small"><span>Rp</span><input id="tfee" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(ui.fee)}" aria-label="${tr('Biaya')}"></label></div>` : ''}
       <div class="tsec"><span class="flabel">${tr('Tag')}</span><div class="tchips" id="ttags">
         ${v.tags.map((g) => `<span class="tchip tag on">#${esc(g)}<button type="button" data-untag="${esc(g)}" aria-label="${tr('Hapus')}">${ic('close')}</button></span>`).join('')}

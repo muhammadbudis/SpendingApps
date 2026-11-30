@@ -194,7 +194,7 @@ export function renderBudgets(page) {
 
 // open the transactions list filtered on one budget row
 export function showTx(ym, cat, sub) {
-  Object.assign(state.filter, { month: ym, type: '', cat, sub: sub || '', wallet: '', from: '', to: '', q: '' });
+  Object.assign(state.filter, { month: ym, type: '', cat, sub: sub || '', wallet: '', tagGroup: '', from: '', to: '', q: '' });
   state.txView = 'list';
   $('#sheet').open && $('#sheet').close();
   location.hash = 'tx';

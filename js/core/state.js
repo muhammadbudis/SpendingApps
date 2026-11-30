@@ -7,6 +7,8 @@ import { notify } from '../features/budget-alerts.js';
 import { ensureCats } from '../features/categories.js';
 import { emergencyWallets } from '../features/health.js';
 
+export const DEFAULT_TAG_GROUP = 'Detail Harian Lupa Di Catat';
+
 // ---------- state ----------
 export const state = {
   items: [],
@@ -19,6 +21,7 @@ export const state = {
   budgets: {}, // legacy (v4.2 and older): same budget every month
   mbudgets: {}, // 'YYYY-MM' -> { 'Kebutuhan::Listrik': amount }
   budgetSubs: {}, // custom sub categories per group
+  tagGroups: [],
   bmonth: '',
   cats: [], // category catalog
   catTab: '',
@@ -26,7 +29,7 @@ export const state = {
   txSearch: false,
   txOpen: {},
   extraWallets: [], // wallets created without transactions
-  filter: { month: '', type: '', cat: '', sub: '', wallet: '', from: '', to: '', q: '' },
+  filter: { month: '', type: '', cat: '', sub: '', wallet: '', tagGroup: '', from: '', to: '', q: '' },
   shown: 120,
   month: '', // month for reports / budgets
 };
@@ -35,8 +38,9 @@ export function sortItems() {
   state.items.sort((a, b) => (a.date === b.date ? (b.time || '').localeCompare(a.time || '') || (b.createdAt || 0) - (a.createdAt || 0) : a.date < b.date ? 1 : -1));
 }
 export async function load() {
-  const [items, settings, budgets, wallets, goals, notified] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified')]);
-  const meta = cleanMeta({ budgets, mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets') });
+  const [items, settings, budgets, wallets, goals, notified, storedTagGroups] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified'), db.getKV('tagGroups')]);
+  const meta = cleanMeta({ budgets, mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), tagGroups: storedTagGroups, cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets') });
+  state.tagGroups = Array.isArray(storedTagGroups) ? meta.tagGroups : [{ name: DEFAULT_TAG_GROUP, tags: [] }];
   state.goals = meta.goals;
   state.assets = meta.assets;
   state.notified = notified && typeof notified === 'object' ? notified : {};

@@ -248,7 +248,7 @@ export async function replaceAll(items) {
 }
 export async function resetAll() {
   if (!live()) return false;
-  const emptyMeta = { budgets: {}, mbudgets: {}, budgetSubs: {}, cats: [], wallets: [], goals: [], assets: [], updatedAt: Date.now() };
+  const emptyMeta = { budgets: {}, mbudgets: {}, budgetSubs: {}, tagGroups: [], cats: [], wallets: [], goals: [], assets: [], updatedAt: Date.now() };
   try {
     clearTimeout(metaTimer);
     await fb.fs.setDoc(syncDoc(), { resetAt: Date.now() }, { merge: true });

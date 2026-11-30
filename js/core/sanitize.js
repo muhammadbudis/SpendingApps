@@ -64,6 +64,18 @@ export function cleanCats(arr) {
   })).filter((g) => g.name);
 }
 export const cleanStrings = (arr, max = 500) => (Array.isArray(arr) ? [...new Set(arr.map((x) => str(x)).filter(Boolean))].slice(0, max) : []);
+export function cleanTagGroups(arr) {
+  if (!Array.isArray(arr)) return [];
+  const names = new Set();
+  const out = [];
+  for (const g of arr.slice(0, 100)) {
+    const name = str(g?.name, 80);
+    if (!name || names.has(name)) continue;
+    names.add(name);
+    out.push({ name, tags: cleanStrings(g.tags, 200).map((tag) => str(tag, 40)).filter(Boolean) });
+  }
+  return out;
+}
 export function cleanGoals(arr) {
   if (!Array.isArray(arr)) return [];
   return lastById(arr.filter((g) => g && g.id && g.name).slice(0, 200).map((g) => ({ ...plain(g), id: str(g.id, 64), name: str(g.name), target: amount(g.target), saved: amount(g.saved || 0) })));
@@ -98,6 +110,7 @@ export function cleanMeta(m = {}) {
     mbudgets: cleanMonthBudgets(m.mbudgets),
     budgetSubs: m.budgetSubs && typeof m.budgetSubs === 'object' && !Array.isArray(m.budgetSubs)
       ? Object.fromEntries(Object.entries(m.budgetSubs).filter(([k]) => safeKey(k)).map(([k, v]) => [str(k), cleanStrings(v)])) : {},
+    tagGroups: cleanTagGroups(m.tagGroups),
     cats: cleanCats(m.cats),
     wallets: cleanStrings(m.wallets),
     goals: cleanGoals(m.goals),

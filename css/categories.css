@@ -3,7 +3,7 @@
 .view-bar .seg { flex: 1; max-width: 300px; }
 #catchips, #subchips { flex-wrap: nowrap; }
 #catchips .chip, #subchips .chip { flex: none; }
-.cgroup { display: flex; flex-direction: column; gap: 10px; }
+.cgroup { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .cgroup.is-hidden { opacity: 0.6; }
 .cg-head { display: flex; align-items: center; gap: 10px; }
 .cg-head .gt { flex: 1; min-width: 0; }
@@ -32,6 +32,7 @@ details.danger-zone > * + * { margin-top: 10px; }
 .sub-row .sr-main { flex-direction: row; align-items: center; gap: 12px; }
 .sub-row .sr-main .av { width: 36px; height: 36px; border-radius: 12px; font-size: 12.5px; flex: none; }
 .sub-row .sr-txt { display: flex; flex-direction: column; min-width: 0; }
+.sub-row .nm { overflow-wrap: anywhere; }
 .sub-row.is-hidden .av { opacity: 0.45; }
 
 /* ---------- needs vs wants suggestion (v5.8.1) ---------- */
