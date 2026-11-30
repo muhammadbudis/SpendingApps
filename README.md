@@ -1,11 +1,19 @@
-# Keuangan Keluarga (PWA) v6.4.6
+# Ragad Apps (PWA) v6.4.10
 
-Aplikasi pencatat keuangan dari export Excel Budggt. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
+Ragad Apps adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
 
 v6.4.5 menambahkan saran Note dari catatan yang paling sering dipakai, grup tag yang bisa dipakai untuk memfilter transaksi, dan memperjelas petunjuk pindah/gabung subkategori agar hanya mencakup kategori dengan jenis transaksi yang sama.
 
 v6.4.6 memperbaiki input jumlah Dinar agar menerima pecahan seperti 1/2 dan 1/4, selain format desimal, serta menambahkan pilihan urutan pada daftar transaksi, aset, anggaran, kategori, target, dan menu Lainnya.
+
+v6.4.7 menambahkan akses cepat berbentuk grid di Beranda untuk membuka fitur keuangan yang sudah tersedia.
+
+v6.4.8 menambahkan halaman Zakat & Kebaikan untuk perkiraan zakat mal dan fitrah, pengaturan nilai lokal yang dapat diedit, serta pencatatan infaq dan sedekah sebagai transaksi biasa. Pengaturan ikut tersinkron ke Firebase dan tercakup dalam backup/reset. Beranda juga menyediakan akses cepat ke fitur utama.
+
+v6.4.9 menambahkan Family Hub dengan kalender/agenda, jadwal perawatan rumah berulang, momen, jurnal, dan tautan penting. Data keluarga ikut tersinkron ke Firebase dan tercakup dalam backup/reset. Pengingat zakat fitrah H-7, H-1, dan 2 jam sebelum salat Id hanya aktif jika tanggal Hari Raya dan waktu salat sudah diisi.
+
+v6.4.10 mengganti nama aplikasi menjadi Ragad Apps pada tampilan, metadata PWA, dan notifikasi. Nama database dan penyimpanan lama tetap dipertahankan agar data pengguna tidak berubah.
 
 ## Struktur folder
 
@@ -35,6 +43,7 @@ css/                     Urutan file penting, mengikuti <link> di index.html
   charts.css             Donut, bar, grafik harian
   sheet.css              Panel bawah / jendela dialog
   health-alerts-goals.css  Skor kesehatan, peringatan, target tabungan
+  home-hub.css           Grid akses cepat Beranda
   goals.css              Halaman Target Tabungan v6.3 (dorong tabungan, kartu target, 2 kolom di web)
   forms-assets-account.css Form tambah, akun Google
   menu-dropdowns-assets.css Menu geser, dropdown, grup aset
@@ -43,6 +52,8 @@ css/                     Urutan file penting, mengikuti <link> di index.html
   receipt.css            Scan struk: tombol kamera, panel scan, info anggaran & saldo di form
   transactions-header.css  Header halaman Transaksi
   slider-sidebar.css     Slider dompet, sidebar yang bisa diciutkan
+  zakat-page.css         Halaman Zakat & Kebaikan
+  family.css             Family Hub, kalender, agenda, perawatan, dan jurnal
 
 js/
   boot.js                Tema & lebar sidebar sebelum halaman tampil (pengganti script inline)
@@ -75,6 +86,7 @@ js/
     account.js           Kartu akun Google
     habit.js             Kartu "rajin mencatat" (streak + Catat Cepat) di Beranda
     zakat.js             Pengingat zakat & sedekah setelah gajian
+    family-data.js       Penyimpanan data keluarga dan jadwal perawatan berulang
     budget-import.js     Impor anggaran dari Excel / CSV / JSON + template
     goals-model.js       Target tabungan: rencana per bulan, riwayat setoran, beruntun, saran dorong tabungan
     receipt/             Scan struk (lihat js/features/receipt/README.md)
@@ -96,6 +108,11 @@ js/
     notify-rules.js      Aturan notifikasi, dipakai app, sw.js, dan server push
   pages/                 Satu file per halaman
     home.js              Beranda
+    zakat.js             Kalkulator zakat dan riwayat pemberian sosial
+    family.js            Ringkasan Family Hub
+    calendar.js          Kalender dan agenda keluarga
+    maintenance.js       Jadwal perawatan rumah
+    couple.js            Momen, jurnal keluarga, dan tautan penting
     transactions.js      Transaksi (daftar, per kategori, filter)
     transaction-form.js  Tambah / ubah transaksi
     reports.js           Laporan
@@ -110,8 +127,8 @@ js/
 
 Impor Excel memakai ID transaksi stabil berdasarkan isi baris dan urutannya, sehingga file yang sama
 tidak membuat transaksi baru saat diimpor dari perangkat lain. Reset pada akun Firebase menghapus
-transaksi dan metadata keuangan, lalu menyimpan penanda agar aplikasi versi baru tidak mengunggah
-kembali transaksi lokal yang lebih lama.
+transaksi dan metadata (termasuk data Family Hub), lalu menyimpan penanda agar aplikasi versi baru tidak
+mengunggah kembali transaksi lokal yang lebih lama.
 
 ## Mau ubah sesuatu? Buka file ini
 
@@ -136,8 +153,8 @@ kembali transaksi lokal yang lebih lama.
 
 ## Nama & login (v6.4)
 
-- Nama aplikasi **Keuangan Keluarga** ada di satu tempat: `APP_NAME` di `js/core/utils.js` (plus `index.html` dan
-  `manifest.webmanifest`). Nama database (`catatan-belanja`) sengaja tidak diganti supaya data lama tetap terbaca.
+- Nama tampilan aplikasi **Ragad Apps** disetel di `APP_NAME` pada `js/core/utils.js`, `index.html`, dan
+  `manifest.webmanifest`. Nama database (`catatan-belanja`) sengaja tidak diganti supaya data lama tetap terbaca.
 - **Layar awal** (`js/features/welcome.js`, `css/welcome.css`): muncul saat belum login. Pilihan: Masuk dengan Google,
   atau Lanjut tanpa login (diingat di perangkat itu; login tetap bisa dari Pengaturan).
 - **Sambung Firebase tanpa edit file**: tombol Sambungkan ke Google → 4 langkah → tempel kode `firebaseConfig`.

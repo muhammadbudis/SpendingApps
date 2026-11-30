@@ -18,6 +18,8 @@ export function renderMore(page) {
     ['budgets', 'target', 'Anggaran', overBudgetCount() ? `<span class="neg">${tr('{n} anggaran lewat batas', { n: overBudgetCount() })}</span>` : (hasBudget(alertMonth()) ? tr('{n} pos anggaran bulan ini', { n: Object.keys(monthBudget(alertMonth())).length }) : `<span class="neg">${tr('Anggaran bulan ini belum dibuat')}</span>`)],
     ['goals', 'flag', 'Target Tabungan', tr('{n} target', { n: state.goals.length })],
     ['categories', 'grid', 'Kelola kategori', tr('Tambah, ubah, sembunyikan, hapus')],
+    ['zakat', 'gift', 'Zakat & Kebaikan', tr('Hitung zakat maal dan fitrah, lalu catat infaq atau sedekah melalui transaksi biasa.')],
+    ['family', 'home', 'Family Hub', tr('Kalender, agenda, perawatan rumah, jurnal, dan tautan penting.')],
     ['data', 'data', 'Impor & Ekspor', tr('Excel, CSV, backup')],
     ['settings', 'settings', 'Pengaturan', tr('Bahasa, tema, privasi')],
   ];

@@ -84,6 +84,76 @@ export function cleanAssets(arr) {
   if (!Array.isArray(arr)) return [];
   return lastById(arr.filter((a) => a && a.id && a.name).slice(0, 1000).map((a) => ({ ...plain(a), id: str(a.id, 64), name: str(a.name), value: amount(a.value) })));
 }
+
+export function cleanZakatConfig(value) {
+  const v = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const rice = Number(v.fitrahRiceKg);
+  const haul = new Date(`${v.haulStart || ''}T00:00:00Z`);
+  const haulStart = isDate(v.haulStart) && !Number.isNaN(haul.getTime()) && haul.toISOString().slice(0, 10) === v.haulStart ? v.haulStart : '';
+  const eid = new Date(`${v.fitrahEidDate || ''}T00:00:00Z`);
+  const fitrahEidDate = isDate(v.fitrahEidDate) && !Number.isNaN(eid.getTime()) && eid.toISOString().slice(0, 10) === v.fitrahEidDate ? v.fitrahEidDate : '';
+  const prayer = typeof v.fitrahPrayerTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.fitrahPrayerTime) ? v.fitrahPrayerTime : '';
+  return {
+    goldPricePerGram: Math.max(0, amount(v.goldPricePerGram)),
+    deductibleDebt: Math.max(0, amount(v.deductibleDebt)),
+    otherZakatableAssets: Math.max(0, amount(v.otherZakatableAssets)),
+    haulStart,
+    fitrahPeople: Math.max(1, Math.min(100, amount(v.fitrahPeople) || 1)),
+    fitrahRiceKg: Number.isFinite(rice) && rice > 0 ? Math.round(Math.max(0.1, Math.min(10, rice)) * 100) / 100 : 2.5,
+    fitrahRate: Math.max(0, amount(v.fitrahRate)),
+    fitrahEidDate,
+    fitrahPrayerTime: prayer,
+    fitrahReminderEnabled: v.fitrahReminderEnabled !== false,
+  };
+}
+
+export function cleanFamilyData(value) {
+  const v = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const records = (arr, limit, clean) => lastById((Array.isArray(arr) ? arr : []).slice(0, limit).map(clean).filter(Boolean));
+  const validId = (id) => typeof id === 'string' && ID.test(id) ? id : '';
+  const validDate = (date) => {
+    if (!isDate(date)) return '';
+    const parsed = new Date(`${date}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : '';
+  };
+  const validTime = (time) => typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '';
+  const safeUrl = (raw) => {
+    try {
+      const url = new URL(String(raw || ''));
+      return ['http:', 'https:'].includes(url.protocol) ? url.href.slice(0, 500) : '';
+    } catch { return ''; }
+  };
+  return {
+    events: records(v.events, 50, (x) => {
+      const id = validId(x?.id), title = str(x?.title, 120), date = validDate(x?.date);
+      if (!id || !title || !date) return null;
+      return { id, title, date, time: validTime(x.time), kind: ['family', 'appointment', 'school', 'other'].includes(x.kind) ? x.kind : 'family', note: str(x.note, 500) };
+    }),
+    maintenance: records(v.maintenance, 50, (x) => {
+      const id = validId(x?.id), title = str(x?.title, 120), dueDate = validDate(x?.dueDate);
+      if (!id || !title || !dueDate) return null;
+      return {
+        id, title, dueDate, repeat: ['none', 'monthly', 'yearly'].includes(x.repeat) ? x.repeat : 'none',
+        assignee: str(x.assignee, 80), cost: Math.max(0, amount(x.cost)), note: str(x.note, 500),
+        completed: !!x.completed, completedAt: validDate(x.completedAt), lastCompleted: validDate(x.lastCompleted),
+      };
+    }),
+    moments: records(v.moments, 50, (x) => {
+      const id = validId(x?.id), title = str(x?.title, 120), date = validDate(x?.date);
+      return id && title && date ? { id, title, date, note: str(x.note, 700) } : null;
+    }),
+    journal: records(v.journal, 50, (x) => {
+      const id = validId(x?.id), date = validDate(x?.date), note = str(x?.note, 1000);
+      if (!id || !date || !note) return null;
+      return { id, date, mood: ['syukur', 'bahagia', 'tenang', 'lelah', 'sedih'].includes(x.mood) ? x.mood : 'tenang', note };
+    }),
+    links: records(v.links, 50, (x) => {
+      const id = validId(x?.id), title = str(x?.title, 120), url = safeUrl(x?.url);
+      return id && title && url ? { id, title, url, note: str(x.note, 300) } : null;
+    }),
+  };
+}
+
 // copy of a record keeping only strings / numbers / booleans and small nested lists (e.g. loan history), cleaned
 function plain(o, depth = 0) {
   const out = {};
@@ -115,6 +185,8 @@ export function cleanMeta(m = {}) {
     wallets: cleanStrings(m.wallets),
     goals: cleanGoals(m.goals),
     assets: cleanAssets(m.assets),
+    zakatConfig: cleanZakatConfig(m.zakatConfig),
+    familyData: cleanFamilyData(m.familyData),
   };
 }
 

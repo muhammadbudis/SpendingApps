@@ -90,7 +90,7 @@ export function openCloudSetup() {
     <div class="sheet-head"><h2>${tr('Sambungkan ke Google')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <p class="muted small">${tr('Cukup sekali. Setelah tersambung, semua anggota keluarga cukup login dengan Google, atau buka link sambungan di HP lain.')}</p>
     <ol class="cs-steps">
-      <li><b>${tr('Buat project Firebase')}</b><span>${tr('Klik Create project, beri nama misalnya keuangan-keluarga. Google Analytics boleh dimatikan.')}</span>
+      <li><b>${tr('Buat project Firebase')}</b><span>${tr('Klik Create project, beri nama misalnya ragad-apps. Google Analytics boleh dimatikan.')}</span>
         <a class="btn ghost sm" href="${C}/" target="_blank" rel="noopener">${tr('Buka Firebase')}${ic('arrowur')}</a></li>
       <li><b>${tr('Nyalakan login Google')}</b><span>${tr('Authentication → Get started → Google → Enable → Save. Lalu Settings → Authorized domains → Add domain, isi:')}</span>
         <div class="cs-copy"><code>${esc(host)}</code><button type="button" class="btn ghost sm" data-copy="host">${ic('copy')}${tr('Salin')}</button></div>

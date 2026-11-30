@@ -1,0 +1,30 @@
+.zakat-intro { display: flex; align-items: center; gap: 14px; }
+.zakat-intro h2 { font-size: 19px; margin-bottom: 3px; }
+.zakat-intro-icon { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 17px; background: var(--income-soft); color: var(--income); }
+.zakat-intro-icon svg.i { width: 26px; height: 26px; }
+.zakat-calc, .zakat-settings, .zakat-giving, .zakat-history { display: flex; flex-direction: column; gap: 12px; }
+.zakat-calc .card-head, .zakat-settings .card-head, .zakat-giving .card-head, .zakat-history .card-head { margin: 0; }
+.zakat-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.zakat-kpis > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 11px 10px; border-radius: 14px; background: var(--surface-2); }
+.zakat-kpis small { color: var(--muted); font-size: 11px; line-height: 1.3; }
+.zakat-kpis b { font-size: 13px; overflow-wrap: anywhere; }
+.zakat-status { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-radius: 13px; color: var(--muted); background: var(--surface-2); font-size: 13px; }
+.zakat-status.is-due { color: var(--income); background: var(--income-soft); }
+.zakat-status svg.i { width: 18px; height: 18px; flex: none; }
+.zakat-due { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.zakat-due b { font-size: 20px; }
+.zakat-form { display: flex; flex-direction: column; gap: 12px; }
+.zakat-form .field { margin: 0; }
+.zakat-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.zakat-actions .btn { justify-content: center; }
+.zakat-record { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.zakat-record > span { min-width: 0; display: flex; flex-direction: column; }
+.zakat-record b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.zakat-record small { color: var(--muted); font-size: 12px; }
+.zakat-record strong { flex: none; font-size: 14px; }
+.zakat-disclaimer { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.45; padding: 0 4px; }
+.zakat-disclaimer svg.i { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+@media (max-width: 360px) {
+  .zakat-kpis { grid-template-columns: 1fr; }
+  .zakat-actions { grid-template-columns: 1fr; }
+}

@@ -14,11 +14,12 @@ export function zakatNow(ym = today().slice(0, 7)) {
 }
 const pctTxt = (p) => String(p).replace('.', lang === 'en' ? '.' : ',');
 
-// wealth for zakat maal: positive wallet balances + gold and other liquid assets
+// wealth for zakat maal: positive wallet balances and eligible assets, less configured deductions
 export function wealth() {
   const wallets = allWallets().reduce((a, [, v]) => a + Math.max(0, v), 0);
-  const assets = (state.assets || []).filter((x) => x.kind === 'emas' || x.kind === 'likuid').reduce((a, x) => a + (x.value || 0), 0);
-  return wallets + assets;
+  const assets = (state.assets || []).filter((x) => ['emas', 'likuid', 'deposito', 'investasi'].includes(x.kind)).reduce((a, x) => a + Math.max(0, x.value || 0), 0);
+  const config = state.zakat || {};
+  return Math.max(0, wallets + assets + Math.max(0, config.otherZakatableAssets || 0) - Math.max(0, config.deductibleDebt || 0));
 }
 
 // where a zakat / sadaqah payment is recorded: the user's own habit first
@@ -67,10 +68,11 @@ export function zakatCard() {
   const maal = w >= z.nisabYear
     ? `<p class="zk-maal">${ic('info')}<span>${tr('Harta Anda {w} juga sudah melewati nisab zakat maal ({n}). Bila sudah tersimpan 1 tahun (haul), zakatnya 2,5% ≈ {a}.', { w: money(w), n: money(z.nisabYear), a: money(Math.round(w * 0.025)) })}</span></p>` : '';
   return `<section class="card zakat">
-    <div class="card-head"><h2><span class="hi">${ic('gift')}</span>${tr('Zakat & sedekah')}</h2><span class="tag">${esc(monthName(z.ym))}</span></div>
+    <div class="card-head"><h2><span class="hi">${ic('gift')}</span>${tr('Zakat & sedekah')}</h2><a class="link" href="#zakat">${tr('Lihat detail')}</a></div>
+    <span class="tag">${esc(monthName(z.ym))}</span>
     ${body}${maal}
     <details class="explain"><summary>${ic('info')}${tr('Cara menghitung')}</summary>
-      <p>${tr('Nisab zakat penghasilan setara 85 gram emas per tahun, atau {n} per bulan dengan harga emas hari ini{e}. Bila pemasukan sebulan mencapai nisab, zakatnya 2,5% dari pemasukan. Transaksi dengan kata zakat dihitung sebagai zakat; sedekah, infak, donasi, wakaf, dan dana sosial dihitung sebagai sedekah.', { n: money(z.nisab, { force: true }), e: z.estimated ? ' ' + tr('(perkiraan, harga emas belum terambil)') : '' })}</p>
+      <p>${tr('Nisab zakat penghasilan setara 85 gram emas per tahun, atau {n} per bulan dengan harga emas hari ini{e}. Bila pemasukan sebulan mencapai nisab, zakatnya 2,5% dari pemasukan. Transaksi zakat yang bukan Zakat Mal atau Zakat Fitrah dihitung sebagai pembayaran zakat penghasilan; sedekah, infak, donasi, wakaf, dan dana sosial dihitung sebagai sedekah.', { n: money(z.nisab, { force: true }), e: z.estimated ? ' ' + tr('(perkiraan, harga emas belum terambil)') : '' })}</p>
     </details>
   </section>`;
 }

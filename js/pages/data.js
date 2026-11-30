@@ -25,7 +25,7 @@ export function renderData(page) {
     </div>
     <div class="menu">
       <button id="csv"><span class="mi">${ic('file')}</span><span class="txt">${tr('Ekspor CSV')}<small>${tr('Kolom sama dengan export Excel')}</small></span><span class="chev">${ic('download')}</span></button>
-      <button id="backup"><span class="mi">${ic('shield')}</span><span class="txt">${tr('Backup lengkap')}<small>${tr('Transaksi, anggaran, dompet, kategori, dan grup tag (.json)')}</small></span><span class="chev">${ic('download')}</span></button>
+      <button id="backup"><span class="mi">${ic('shield')}</span><span class="txt">${tr('Backup lengkap')}<small>${tr('Transaksi, anggaran, aset, target, dompet, kategori, grup tag, acuan zakat, dan data Family Hub (.json)')}</small></span><span class="chev">${ic('download')}</span></button>
       <label class="item"><span class="mi">${ic('upload')}</span><span class="txt">${tr('Pulihkan dari backup')}<small>${tr('Mengganti semua data dengan isi file backup')}</small></span><span class="chev">${ic('right')}</span><input type="file" id="restore" accept=".json,application/json" hidden></label>
     </div>
     <div class="card"><div class="card-head"><h2>${tr('Penyimpanan')}</h2></div>
@@ -74,7 +74,7 @@ export function renderData(page) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   };
   $('#csv').onclick = () => download(toCsv(state.items), `catatan-belanja-${today()}.csv`, 'text/csv;charset=utf-8');
-  $('#backup').onclick = () => download(JSON.stringify({ app: 'catatan-belanja', version: 2, exportedAt: new Date().toISOString(), transactions: state.items, budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets }, null, 1), `catatan-belanja-backup-${today()}.json`, 'application/json');
+  $('#backup').onclick = () => download(JSON.stringify({ app: 'catatan-belanja', version: 2, exportedAt: new Date().toISOString(), transactions: state.items, budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData }, null, 1), `catatan-belanja-backup-${today()}.json`, 'application/json');
   $('#restore').onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -88,7 +88,7 @@ export function renderData(page) {
       const meta = cleanMeta(data);
       await db.clear();
       await db.putMany(clean);
-      const metaKeys = ['budgets', 'mbudgets', 'budgetSubs', 'cats', 'wallets', 'assets', 'goals'];
+      const metaKeys = ['budgets', 'mbudgets', 'budgetSubs', 'cats', 'wallets', 'assets', 'goals', 'zakatConfig', 'familyData'];
       if (Array.isArray(data.tagGroups)) metaKeys.push('tagGroups');
       await Promise.all(metaKeys.map((k) => db.setKV(k, meta[k])));
       await load();
@@ -103,8 +103,8 @@ export function renderData(page) {
   $('#wipe').onclick = async () => {
     const online = !!cloud.currentUser();
     const msg = online
-      ? tr('Reset SEMUA data keuangan di perangkat ini DAN di cloud (akun {e})? Transaksi, anggaran, dompet, kategori kustom, grup tag, target, dan aset akan dihapus dari akun ini serta perangkat lain yang tersinkron. Tindakan ini tidak bisa dibatalkan. Pastikan perangkat lain memuat versi terbaru dan online agar salinan lama tidak kembali.', { e: cloud.currentUser().email || '' })
-      : tr('Hapus semua data keuangan dari perangkat ini? Tindakan ini tidak bisa dibatalkan.');
+      ? tr('Reset SEMUA data di perangkat ini DAN di cloud (akun {e})? Data keuangan, acuan zakat, agenda, perawatan rumah, jurnal, dan tautan Family Hub akan dihapus dari akun ini serta perangkat lain yang tersinkron. Tindakan ini tidak bisa dibatalkan. Pastikan perangkat lain memuat versi terbaru dan online agar salinan lama tidak kembali.', { e: cloud.currentUser().email || '' })
+      : tr('Hapus semua data keuangan, zakat, dan Family Hub dari perangkat ini? Tindakan ini tidak bisa dibatalkan.');
     if (!confirm(msg)) return;
     toast(tr('Menghapus…'));
     if (online && !(await cloud.resetAll())) return void toast(tr('Gagal menghapus data di cloud. Cek internet lalu coba lagi.'));
@@ -112,10 +112,11 @@ export function renderData(page) {
     await Promise.all([
       db.setKV('budgets', {}), db.setKV('mbudgets', {}), db.setKV('budgetSubs', {}),
       db.setKV('cats', []), db.setKV('wallets', []), db.setKV('goals', []), db.setKV('assets', []),
+      db.setKV('zakatConfig', cleanMeta({}).zakatConfig), db.setKV('familyData', cleanMeta({}).familyData),
       db.setKV('tagGroups', []),
     ]);
     await load();
-    toast(tr(online ? 'Semua data keuangan dihapus dari perangkat ini dan cloud' : 'Semua data keuangan dihapus dari perangkat ini'));
+    toast(tr(online ? 'Semua data dihapus dari perangkat ini dan cloud' : 'Semua data dihapus dari perangkat ini'));
     render();
   };
 }

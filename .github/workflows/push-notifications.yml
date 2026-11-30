@@ -1,4 +1,4 @@
-# Sends Keuangan Keluarga push notifications (daily reminder, budget alerts, debt due dates).
+# Sends Ragad Apps push notifications (daily reminder, budget alerts, debt due dates).
 # Needs the repository secret FIREBASE_SERVICE_ACCOUNT, see SETUP-PUSH.md. Without it the job does nothing.
 name: Push notifications
 

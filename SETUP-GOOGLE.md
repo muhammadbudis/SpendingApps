@@ -13,7 +13,7 @@ dan data tersimpan otomatis di cloud, sama di HP dan laptop. Kira-kira 10 menit.
 
 ## 1. Buat project Firebase
 1. Buka https://console.firebase.google.com dan login dengan akun Google Anda.
-2. Klik **Create a project** (Buat project). Beri nama, misalnya `keuangan-keluarga`. Google Analytics boleh dimatikan.
+2. Klik **Create a project** (Buat project). Beri nama, misalnya `ragad-apps`. Google Analytics boleh dimatikan.
 
 ## 2. Aktifkan login Google
 1. Di menu kiri: **Build → Authentication → Get started**.

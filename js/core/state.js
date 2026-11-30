@@ -29,6 +29,8 @@ export const state = {
   txSearch: false,
   txOpen: {},
   extraWallets: [], // wallets created without transactions
+  zakat: { goldPricePerGram: 0, deductibleDebt: 0, otherZakatableAssets: 0, haulStart: '', fitrahPeople: 1, fitrahRiceKg: 2.5, fitrahRate: 0, fitrahEidDate: '', fitrahPrayerTime: '', fitrahReminderEnabled: true },
+  familyData: { events: [], maintenance: [], moments: [], journal: [], links: [] },
   filter: { month: '', type: '', cat: '', sub: '', wallet: '', tagGroup: '', from: '', to: '', q: '' },
   shown: 120,
   month: '', // month for reports / budgets
@@ -38,11 +40,13 @@ export function sortItems() {
   state.items.sort((a, b) => (a.date === b.date ? (b.time || '').localeCompare(a.time || '') || (b.createdAt || 0) - (a.createdAt || 0) : a.date < b.date ? 1 : -1));
 }
 export async function load() {
-  const [items, settings, budgets, wallets, goals, notified, storedTagGroups] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified'), db.getKV('tagGroups')]);
-  const meta = cleanMeta({ budgets, mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), tagGroups: storedTagGroups, cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets') });
+  const [items, settings, budgets, wallets, goals, notified, storedTagGroups, zakatConfig, familyData] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified'), db.getKV('tagGroups'), db.getKV('zakatConfig'), db.getKV('familyData')]);
+  const meta = cleanMeta({ budgets, mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), tagGroups: storedTagGroups, cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets'), zakatConfig, familyData });
   state.tagGroups = Array.isArray(storedTagGroups) ? meta.tagGroups : [{ name: DEFAULT_TAG_GROUP, tags: [] }];
   state.goals = meta.goals;
   state.assets = meta.assets;
+  state.zakat = meta.zakatConfig;
+  state.familyData = meta.familyData;
   state.notified = notified && typeof notified === 'object' ? notified : {};
   state.items = cleanItems(items);
   Object.assign(state.settings, settings || {});

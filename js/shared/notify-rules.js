@@ -27,6 +27,10 @@
       zakatB: 'Penghasilan bulan ini {i} sudah mencapai nisab. Zakat 2,5%: {a}.',
       sedekahT: 'Sisihkan sedekah bulan ini',
       sedekahB: 'Pemasukan sudah masuk. Target sedekah {p}%: {a}.',
+      fitrahT: 'Jangan lupa zakat fitrah',
+      fitrahWeekB: 'Hari Raya tinggal 7 hari. Siapkan zakat fitrah keluarga sebelum salat Id.',
+      fitrahEveB: 'Besok salat Id. Tunaikan zakat fitrah sebelum salat.',
+      fitrahSoonB: 'Salat Id sekitar 2 jam lagi. Tunaikan zakat fitrah sebelum salat.',
       goalT: 'Waktunya setor ke {g}',
       goalB: 'Rencana bulan ini {p}, baru masuk {d}. Kurang {a}.',
       payT: 'Gajian masuk, sisihkan tabungan dulu',
@@ -54,6 +58,10 @@
       zakatB: 'This month’s income {i} has reached the nisab. Zakat at 2.5%: {a}.',
       sedekahT: 'Set aside sadaqah this month',
       sedekahB: 'Your income is in. Sadaqah goal {p}%: {a}.',
+      fitrahT: 'Remember zakat fitrah',
+      fitrahWeekB: 'Eid is 7 days away. Prepare your family’s zakat fitrah before the Eid prayer.',
+      fitrahEveB: 'Eid prayer is tomorrow. Pay zakat fitrah before the prayer.',
+      fitrahSoonB: 'Eid prayer is in about 2 hours. Pay zakat fitrah before the prayer.',
       goalT: 'Time to save for {g}',
       goalB: 'This month’s plan {p}, saved so far {d}. {a} to go.',
       payT: 'Payday: pay yourself first',
@@ -80,6 +88,7 @@
   const FALLBACK_GOLD = 2200000; // rough rupiah per gram, only until the first price is fetched
   const NOT_INCOME = /pengembalian|refund|kembali|reimburse/i;
   const ZAKAT_RX = /zakat/i;
+  const OTHER_ZAKAT_RX = /zakat\s*(?:mal|maal|fitrah)|fitrah/i;
   const SEDEKAH_RX = /sedekah|sedeqah|shodaqoh|infa[qk]|donasi|sosial|wakaf|santunan/i;
   const text = (t) => `${t.category || ''} ${t.subcategory || ''} ${t.note || ''}`;
   function zakatStatus(items, s, ym) {
@@ -92,7 +101,7 @@
     const wajib = income > 0 && income >= nisab;
     const due = wajib ? Math.round(income * 0.025) : 0;
     const exp = month.filter(isExpense);
-    const paid = exp.filter((t) => ZAKAT_RX.test(text(t))).reduce((a, t) => a + t.amount, 0);
+    const paid = exp.filter((t) => ZAKAT_RX.test(text(t)) && !OTHER_ZAKAT_RX.test(text(t))).reduce((a, t) => a + t.amount, 0);
     const pct = s.sedekahPct == null ? 2.5 : Number(s.sedekahPct) || 0;
     const sedTarget = !wajib && income > 0 ? Math.round((income * pct) / 100) : 0;
     const sedPaid = exp.filter((t) => !ZAKAT_RX.test(text(t)) && SEDEKAH_RX.test(text(t))).reduce((a, t) => a + t.amount, 0);
@@ -190,7 +199,29 @@
       }
     }
 
-    // 6. savings goals: the monthly deposit reminder on each goal's day, and "pay yourself first" on payday
+    // 6. zakat fitrah reminders, scheduled from the user's local Eid date and prayer time
+    const fitrah = data.zakatConfig || {};
+    if (fitrah.fitrahReminderEnabled !== false
+      && /^\d{4}-\d{2}-\d{2}$/.test(fitrah.fitrahEidDate || '')
+      && /^([01]\d|2[0-3]):[0-5]\d$/.test(fitrah.fitrahPrayerTime || '')) {
+      const daysUntil = dayDiff(today, fitrah.fitrahEidDate);
+      const remind = (when, body) => out.push({
+        key: `fitrah|${fitrah.fitrahEidDate}|${when}`, kind: 'zakat', url: '#zakat', title: L.fitrahT, body,
+      });
+      if (daysUntil === 7) remind('week', L.fitrahWeekB);
+      if (daysUntil === 1) remind('eve', L.fitrahEveB);
+      const [hour, minute] = fitrah.fitrahPrayerTime.split(':').map(Number);
+      const prayerMinutes = hour * 60 + minute;
+      const twoHoursBefore = prayerMinutes - 120;
+      const reminderDay = twoHoursBefore < 0 ? 1 : 0;
+      const reminderTime = `${String(Math.floor(((twoHoursBefore + 1440) % 1440) / 60)).padStart(2, '0')}:${String((twoHoursBefore + 1440) % 60).padStart(2, '0')}`;
+      const withinTwoHourWindow = reminderDay === 1
+        ? hhmm >= reminderTime
+        : hhmm >= reminderTime && hhmm < fitrah.fitrahPrayerTime;
+      if (daysUntil === reminderDay && withinTwoHourWindow) remind('two-hours', L.fitrahSoonB);
+    }
+
+    // 7. savings goals: the monthly deposit reminder on each goal's day, and "pay yourself first" on payday
     if (s.notifyGoals !== false) {
       const goals = (data.goals || []).filter((g) => g && g.target > 0 && (g.saved || 0) < g.target);
       const got = (g) => (g.history || []).filter((h) => h.d && h.d.startsWith(ym)).reduce((a, h) => a + (Number(h.a) || 0), 0);

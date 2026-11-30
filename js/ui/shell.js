@@ -11,11 +11,16 @@ import { renderCategories } from '../features/categories.js';
 import { renderAssets } from '../pages/assets.js';
 import { renderBudgets } from '../pages/budgets.js';
 import { renderData } from '../pages/data.js';
+import { renderCalendar } from '../pages/calendar.js';
+import { renderCouple } from '../pages/couple.js';
+import { renderFamily } from '../pages/family.js';
 import { renderGoals } from '../pages/goals.js';
 import { renderHome } from '../pages/home.js';
+import { renderMaintenance } from '../pages/maintenance.js';
 import { renderMore } from '../pages/more.js';
 import { exportPeriod, renderReports } from '../pages/reports.js';
 import { renderSettings } from '../pages/settings.js';
+import { renderZakat } from '../pages/zakat.js';
 import { openTxSheet } from '../pages/transaction-form.js';
 import { renderTx } from '../pages/transactions.js';
 import { ic } from './icons.js';
@@ -35,6 +40,11 @@ export const ROUTES = {
   categories: { title: 'Kelola kategori', render: renderCategories, nav: 'categories' },
   data: { title: 'Impor & Ekspor', render: renderData, nav: 'data' },
   settings: { title: 'Pengaturan', render: renderSettings, nav: 'settings' },
+  zakat: { title: 'Zakat & Kebaikan', render: renderZakat, nav: 'zakat', back: 'more' },
+  family: { title: 'Family Hub', render: renderFamily, nav: 'more', back: 'more' },
+  calendar: { title: 'Kalender & Agenda', render: renderCalendar, nav: 'more', back: 'more' },
+  maintenance: { title: 'Perawatan Rumah', render: renderMaintenance, nav: 'more', back: 'more' },
+  couple: { title: 'Berdua & Jurnal', render: renderCouple, nav: 'more', back: 'more' },
 };
 export let route = 'home';
 
@@ -45,7 +55,7 @@ export function setSideMini(on) {
 }
 export function renderNav() {
   const item = (r, icon, label, cls = '') =>
-    `<a href="#${r}" class="${cls}" ${ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
+    `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
   $('#nav').innerHTML = `
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
     ${item('home', 'home', 'Beranda')}
@@ -57,6 +67,8 @@ export function renderNav() {
     ${item('goals', 'flag', 'Target Tabungan', 'side-only')}
     <div class="side-bottom side-only"><div class="side-label">${tr('Lainnya')}</div>
       ${item('categories', 'grid', 'Kelola kategori')}
+      ${item('zakat', 'gift', 'Zakat & Kebaikan')}
+      ${item('family', 'home', 'Family Hub')}
       ${item('data', 'data', 'Impor & Ekspor')}
       ${item('settings', 'settings', 'Pengaturan')}
       ${accountChip()}</div>

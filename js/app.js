@@ -44,7 +44,7 @@ export async function main() {
       ensureCats();
       render();
     },
-    getMeta: () => ({ budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, updatedAt: Date.now() }),
+    getMeta: () => ({ budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData, updatedAt: Date.now() }),
     async setMeta(raw, initial) {
       if (!raw || typeof raw !== 'object') return;
       const m = cleanMeta(raw);
@@ -57,7 +57,10 @@ export async function main() {
       if (Array.isArray(raw.wallets)) state.extraWallets = m.wallets;
       if (Array.isArray(raw.goals)) state.goals = m.goals;
       if (Array.isArray(raw.assets)) state.assets = m.assets;
-      await Promise.all([db.setKV('budgets', state.budgets), db.setKV('mbudgets', state.mbudgets), db.setKV('budgetSubs', state.budgetSubs), db.setKV('tagGroups', state.tagGroups), db.setKV('cats', state.cats), db.setKV('wallets', state.extraWallets), db.setKV('goals', state.goals), db.setKV('assets', state.assets)]);
+      if (Object.prototype.hasOwnProperty.call(raw, 'zakatConfig')) state.zakat = m.zakatConfig;
+      if (Object.prototype.hasOwnProperty.call(raw, 'familyData')) state.familyData = m.familyData;
+      await Promise.all([db.setKV('budgets', state.budgets), db.setKV('mbudgets', state.mbudgets), db.setKV('budgetSubs', state.budgetSubs), db.setKV('tagGroups', state.tagGroups), db.setKV('cats', state.cats), db.setKV('wallets', state.extraWallets), db.setKV('goals', state.goals), db.setKV('assets', state.assets), ...(Object.prototype.hasOwnProperty.call(raw, 'zakatConfig') ? [db.setKV('zakatConfig', state.zakat)] : []), ...(Object.prototype.hasOwnProperty.call(raw, 'familyData') ? [db.setKV('familyData', state.familyData)] : [])]);
+      if (initial && (!Object.prototype.hasOwnProperty.call(raw, 'zakatConfig') || !Object.prototype.hasOwnProperty.call(raw, 'familyData'))) cloud.saveMeta();
       render();
     },
   });

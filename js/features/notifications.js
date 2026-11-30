@@ -41,7 +41,7 @@ export async function runChecks() {
   if (!rules || running) return;
   running = true;
   try {
-    const list = rules.compute({ items: state.items, settings: state.settings, mbudgets: state.mbudgets, cats: state.cats, assets: state.assets, goals: state.goals, lang });
+    const list = rules.compute({ items: state.items, settings: state.settings, mbudgets: state.mbudgets, cats: state.cats, assets: state.assets, goals: state.goals, zakatConfig: state.zakat, lang });
     const fresh = list.filter((n) => !state.notified[n.key]);
     if (!fresh.length) return;
     for (const n of fresh) state.notified[n.key] = Date.now();

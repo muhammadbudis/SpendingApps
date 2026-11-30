@@ -1,7 +1,7 @@
 {
-  "name": "Keuangan Keluarga",
-  "short_name": "Keuangan",
-  "description": "Catat keuangan keluarga: pengeluaran, pemasukan, anggaran, tabungan, dan aset. Bisa dipakai offline.",
+  "name": "Ragad Apps",
+  "short_name": "Ragad Apps",
+  "description": "Ragad Apps untuk mencatat keuangan keluarga: pengeluaran, pemasukan, anggaran, tabungan, dan aset. Bisa dipakai offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

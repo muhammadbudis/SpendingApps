@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v39';
+const CACHE = 'catatan-belanja-v43';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -19,7 +19,9 @@ const SHELL = [
   'css/charts.css',
   'css/controls.css',
   'css/forms-assets-account.css',
+  'css/family.css',
   'css/health-alerts-goals.css',
+  'css/home-hub.css',
   'css/goals.css',
   'css/layout.css',
   'css/menu-dropdowns-assets.css',
@@ -27,6 +29,7 @@ const SHELL = [
   'css/sheet.css',
   'css/slider-sidebar.css',
   'css/welcome.css',
+  'css/zakat-page.css',
   'css/transactions-header.css',
   'css/transactions.css',
   'index.html',
@@ -59,6 +62,7 @@ const SHELL = [
   'js/features/receipt/scan.js',
   'js/features/receipt/settings.js',
   'js/features/zakat.js',
+  'js/features/family-data.js',
   'js/features/budget-import.js',
   'js/features/notifications.js',
   'js/lib/xlsx-reader.js',
@@ -67,6 +71,10 @@ const SHELL = [
   'js/pages/budgets.js',
   'js/pages/data.js',
   'js/pages/goals.js',
+  'js/pages/calendar.js',
+  'js/pages/couple.js',
+  'js/pages/family.js',
+  'js/pages/maintenance.js',
   'js/features/goals-model.js',
   'js/pages/home.js',
   'js/pages/more.js',
@@ -74,6 +82,7 @@ const SHELL = [
   'js/pages/settings.js',
   'js/pages/transaction-form.js',
   'js/pages/transactions.js',
+  'js/pages/zakat.js',
   'js/services/cloud.js',
   'js/services/update.js',
   'js/services/gold.js',
@@ -145,11 +154,11 @@ async function readData() {
   const t = db.transaction(['transactions', 'kv'], 'readonly');
   const kv = t.objectStore('kv');
   const get = (k) => req(kv.get(k));
-  const [items, settings, mbudgets, cats, assets, notified, lang, goals] = await Promise.all([
-    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'), get('goals'),
+  const [items, settings, mbudgets, cats, assets, notified, lang, goals, zakatConfig] = await Promise.all([
+    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'), get('goals'), get('zakatConfig'),
   ]);
   db.close();
-  return { items: items || [], settings: settings || {}, mbudgets: mbudgets || {}, cats: cats || [], assets: assets || [], goals: goals || [], notified: notified || {}, lang: lang || 'id' };
+  return { items: items || [], settings: settings || {}, mbudgets: mbudgets || {}, cats: cats || [], assets: assets || [], goals: goals || [], zakatConfig: zakatConfig || {}, notified: notified || {}, lang: lang || 'id' };
 }
 async function saveNotified(notified) {
   const db = await idb();
@@ -182,7 +191,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data && e.data.text() }; }
   const n = d.data || d.notification || d;
-  e.waitUntil(self.registration.showNotification(n.title || 'Keuangan Keluarga', {
+  e.waitUntil(self.registration.showNotification(n.title || 'Ragad Apps', {
     body: n.body || '', tag: n.tag || n.key || undefined, data: { url: n.url || '#home' }, icon: ICON, badge: ICON,
   }));
 });

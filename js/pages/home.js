@@ -17,11 +17,32 @@ import { emptyState, importBtn } from '../ui/shell.js';
 import { bindTxRows, donutCard, txRow } from '../ui/widgets.js';
 
 // ---------- home ----------
+const HOME_MODULES = [
+  ['tx', 'wallet', 'Keuangan', 'gold'],
+  ['assets', 'lock', 'Aset', 'teal'],
+  ['budgets', 'target', 'Anggaran', 'orange'],
+  ['reports', 'chart', 'Laporan', 'blue'],
+  ['goals', 'flag', 'Target Tabungan', 'rose'],
+  ['categories', 'grid', 'Kelola kategori', 'teal'],
+  ['zakat', 'gift', 'Zakat & Kebaikan', 'green'],
+  ['family', 'home', 'Family Hub', 'purple'],
+  ['more', 'spark', 'Lainnya', 'purple'],
+];
+
+function moduleLauncher() {
+  return `<section class="home-modules card">
+    <div class="card-head"><div><h2>${tr('Akses cepat')}</h2><p class="muted small">${tr('Buka fitur utama aplikasi.')}</p></div></div>
+    <div class="home-modules-grid">${HOME_MODULES.map(([route, icon, label, tone]) => `<a class="home-module tone-${tone}" href="#${route}">
+      <span class="home-module-icon">${ic(icon)}</span><span>${tr(label)}</span>
+    </a>`).join('')}</div>
+  </section>`;
+}
+
 const WIDE = matchMedia('(min-width: 1200px)');
 WIDE.addEventListener('change', () => { if (location.hash.slice(1) === 'home' || !location.hash) import('../ui/shell.js').then((m) => m.render()); });
 export function renderHome(page) {
   if (!state.items.length) {
-    page.innerHTML = heroHtml() + emptyState('Belum ada transaksi', 'Impor file export Excel dari Budggt, atau tekan + untuk mencatat transaksi pertama.', importBtn());
+    page.innerHTML = heroHtml() + moduleLauncher() + emptyState('Belum ada transaksi', 'Impor file export Excel dari Budggt, atau tekan + untuk mencatat transaksi pertama.', importBtn());
     return;
   }
   const ym = latestMonth();
@@ -36,6 +57,7 @@ export function renderHome(page) {
 
   page.innerHTML = `
     ${heroHtml(ym, s)}
+    ${moduleLauncher()}
     <div class="slider"><button class="sl-btn prev" data-sl="-1" aria-label="${tr('Sebelumnya')}">${ic('left')}</button>
       <div class="wallets-scroll" id="wscroll">${wallets.map(([w, v]) => `<a class="wchip" href="#tx" data-wallet="${esc(w)}"><span><i class="wemo">${walletIcon(w)}</i>${esc(w)}</span><b class="${v < 0 ? 'neg' : ''}">${money(v)}</b></a>`).join('')}</div>
       <button class="sl-btn next" data-sl="1" aria-label="${tr('Berikutnya')}">${ic('right')}</button></div>
