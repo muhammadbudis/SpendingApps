@@ -54,15 +54,15 @@ export function renderZakat(page) {
   const reminderStatus = !config.fitrahReminderEnabled
     ? tr('Pengingat sedang dimatikan.')
     : !config.fitrahEidDate || !PRAYER_TIME_RX.test(config.fitrahPrayerTime)
-      ? tr('Lengkapi tanggal Hari Raya dan waktu salat untuk mengaktifkan pengingat.')
+      ? tr('Isi tanggal dan waktu salat Id agar pengingat aktif.')
       : config.fitrahEidDate < today()
-        ? tr('Tanggal Hari Raya sudah lewat. Perbarui tanggal untuk pengingat berikutnya.')
+        ? tr('Tanggal Hari Raya lewat. Isi tanggal berikutnya.')
         : tr('Pengingat aktif untuk {date}, salat Id pukul {time}.', { date: dayLabel(config.fitrahEidDate), time: config.fitrahPrayerTime });
   const reachedNisab = calc.zakatable >= calc.nisab;
   const malStatus = !reachedNisab
     ? tr('Harta bersih belum mencapai nisab.')
     : !config.haulStart
-      ? tr('Nisab tercapai. Isi tanggal awal haul untuk memperkirakan jatuh tempo.')
+      ? tr('Nisab tercapai. Isi tanggal mulai haul.')
       : !calc.haulReached
         ? tr('Nisab tercapai. Perkiraan haul selesai {date}.', { date: dayLabel(calc.haulDue) })
         : tr('Nisab dan haul tercapai. Perkiraan zakat maal 2,5%.');
@@ -73,11 +73,11 @@ export function renderZakat(page) {
   page.innerHTML = `
     <section class="card zakat-intro">
       <div class="zakat-intro-icon">${ic('gift')}</div>
-      <div><h2>${tr('Zakat & Kebaikan')}</h2><p class="muted small">${tr('Hitung zakat maal dan fitrah, lalu catat infaq atau sedekah melalui transaksi biasa.')}</p></div>
+      <div><h2>${tr('Zakat & Kebaikan')}</h2><p class="muted small">${tr('Hitung zakat maal dan fitrah. Catat infaq atau sedekah sebagai transaksi.')}</p></div>
     </section>
     <section class="card zakat-calc">
       <div class="card-head"><h2>${tr('Zakat Mal')}</h2><span class="tag">${tr('Nisab 85 g')}</span></div>
-      <p class="muted small">${tr('Dasar awal: nisab 85 gram emas dan kadar 2,5%. Harta yang dipakai adalah saldo dompet positif, emas, dan aset likuid yang tercatat.')}</p>
+      <p class="muted small">${tr('Nisab 85 g emas; kadar 2,5%. Hitungannya memakai saldo positif dan aset tercatat.')}</p>
       <div class="zakat-kpis">
         <div><small>${tr('Harta tercatat')}</small><b>${money(calc.wealthTotal)}</b></div>
         <div><small>${tr('Nisab saat ini')}</small><b>${money(calc.nisab)}</b></div>
@@ -87,7 +87,7 @@ export function renderZakat(page) {
         <div><span>${tr('Saldo dompet positif')}</span><b>${money(calc.cash)}</b></div>
         <div><span>${tr('Emas, likuid, deposito')}</span><b>${money(calc.goldAndLiquid)}</b></div>
         <div><span>${tr('Investasi tercatat')}</span><b>${money(calc.investments)}</b></div>
-        <div><span>${tr('Harta lain yang Anda masukkan')}</span><b>${money(config.otherZakatableAssets)}</b></div>
+        <div><span>${tr('Harta tambahan')}</span><b>${money(config.otherZakatableAssets)}</b></div>
         <div><span>${tr('Pengurang utang')}</span><b>−${money(config.deductibleDebt)}</b></div>
       </div>
       <div class="zakat-status ${calc.malDue ? 'is-due' : ''}">${ic(calc.malDue ? 'check' : 'info')}<span>${malStatus}</span></div>
@@ -98,42 +98,42 @@ export function renderZakat(page) {
       <div class="card-head"><h2>${tr('Zakat Fitrah')}</h2></div>
       <div class="zakat-kpis">
         <div><small>${tr('Anggota keluarga')}</small><b>${config.fitrahPeople}</b></div>
-        <div><small>${tr('Beras (perkiraan total)')}</small><b>${calc.fitrahRice.toLocaleString(locale())} kg</b></div>
-        <div><small>${tr('Nilai lokal (perkiraan)')}</small><b>${config.fitrahRate ? money(calc.fitrahAmount) : tr('Belum diatur')}</b></div>
+        <div><small>${tr('Total beras')}</small><b>${calc.fitrahRice.toLocaleString(locale())} kg</b></div>
+        <div><small>${tr('Nilai fitrah')}</small><b>${config.fitrahRate ? money(calc.fitrahAmount) : tr('Belum diatur')}</b></div>
       </div>
-      <p class="muted small">${tr('Masukkan nilai per orang yang ditetapkan lembaga zakat setempat untuk tahun dan daerah Anda; nilai ini tidak diisi otomatis.')}</p>
+      <p class="muted small">${tr('Isi nilai fitrah per orang sesuai ketetapan daerah. Nilai tidak diisi otomatis.')}</p>
       ${config.fitrahRate ? `<button class="btn primary block" type="button" data-charity="fitrah" data-amount="${calc.fitrahAmount}">${ic('plus')}${tr('Catat pembayaran zakat fitrah')}</button>` : ''}
-      <div class="zakat-reminder-note">${ic('bell')}<span><b>${reminderStatus}</b><small>${tr('Zakat fitrah sebaiknya ditunaikan sebelum salat Id. Pengingat H-7, H-1, dan 2 jam sebelum waktu salat yang dipilih.')}</small></span></div>
+      <div class="zakat-reminder-note">${ic('bell')}<span><b>${reminderStatus}</b><small>${tr('Bayar sebelum salat Id. Pengingat: H-7, H-1, dan 2 jam sebelumnya.')}</small></span></div>
     </section>
     <section class="card zakat-settings">
-      <div class="card-head"><h2>${tr('Pengaturan yang mudah')}</h2></div>
-      <p class="muted small">${tr('Isi bagian yang diperlukan saja. Nilai lokal mengikuti ketetapan lembaga zakat di daerah Anda.')}</p>
+      <div class="card-head"><h2>${tr('Pengaturan')}</h2></div>
+      <p class="muted small">${tr('Atur seperlunya sesuai ketetapan zakat di daerah Anda.')}</p>
       <form id="zakat-settings" class="zakat-form">
         <div class="zakat-settings-group">
-          <h3>${tr('Untuk perkiraan Zakat Mal')}</h3>
-          <p class="muted small">${tr('Kalau hanya ingin mencatat Zakat Fitrah, bagian ini boleh dilewati.')}</p>
+          <h3>${tr('Zakat Mal')}</h3>
+          <p class="muted small">${tr('Hanya mencatat zakat fitrah? Bagian ini boleh dilewati.')}</p>
           <label class="field"><span>${tr('Harga emas per gram (opsional, Rp)')}</span><input id="zk-gold" type="number" min="0" step="1000" value="${config.goldPricePerGram || ''}" placeholder="${Math.round(calc.automaticPrice || DEFAULT_GOLD_PRICE)}">
-            <small class="muted">${tr('Biarkan kosong agar aplikasi memakai harga emas yang tersedia.')}</small></label>
-          <label class="field"><span>${tr('Utang jangka pendek yang ingin dikurangkan (Rp)')}</span><input id="zk-debt" type="number" min="0" step="1000" value="${config.deductibleDebt}"></label>
-          <label class="field"><span>${tr('Harta usaha lain yang memenuhi syarat (Rp)')}</span><input id="zk-other" type="number" min="0" step="1000" value="${config.otherZakatableAssets}">
-            <small class="muted">${tr('Contoh: stok dagangan atau piutang yang memenuhi ketentuan. Rumah tinggal dan barang pribadi sehari-hari tidak perlu dimasukkan.')}</small></label>
-          <label class="field"><span>${tr('Tanggal mulai menyimpan harta (haul)')}</span><input id="zk-haul" type="date" value="${esc(config.haulStart)}">
-            <small class="muted">${tr('Isi saat harta mencapai nisab. Perkiraan satu haul di aplikasi adalah 354 hari.')}</small></label>
+            <small class="muted">${tr('Kosongkan untuk memakai harga emas yang tersedia.')}</small></label>
+          <label class="field"><span>${tr('Utang jangka pendek (Rp)')}</span><input id="zk-debt" type="number" min="0" step="1000" value="${config.deductibleDebt}"></label>
+          <label class="field"><span>${tr('Harta usaha yang memenuhi syarat (Rp)')}</span><input id="zk-other" type="number" min="0" step="1000" value="${config.otherZakatableAssets}">
+            <small class="muted">${tr('Contoh: stok usaha atau piutang yang memenuhi syarat. Rumah dan barang pribadi tak perlu diisi.')}</small></label>
+          <label class="field"><span>${tr('Tanggal mulai haul')}</span><input id="zk-haul" type="date" value="${esc(config.haulStart)}">
+            <small class="muted">${tr('Mulai haul saat harta mencapai nisab. Perkiraan 354 hari.')}</small></label>
         </div>
         <div class="zakat-settings-group">
-          <h3>${tr('Zakat Fitrah untuk keluarga')}</h3>
-          <label class="field"><span>${tr('Jumlah orang yang dibayarkan zakat fitrahnya')}</span><input id="zk-people" type="number" min="1" max="100" step="1" value="${config.fitrahPeople}"></label>
+          <h3>${tr('Zakat Fitrah')}</h3>
+          <label class="field"><span>${tr('Jumlah orang')}</span><input id="zk-people" type="number" min="1" max="100" step="1" value="${config.fitrahPeople}"></label>
           <label class="field"><span>${tr('Beras per orang (kg)')}</span><input id="zk-rice" type="number" min="0.1" max="10" step="0.1" value="${config.fitrahRiceKg}">
-            <small class="muted">${tr('Nilai awal 2,5 kg per orang; sesuaikan dengan ketentuan setempat.')}</small></label>
-          <label class="field"><span>${tr('Nilai uang per orang dari lembaga zakat setempat (Rp)')}</span><input id="zk-fitrah" type="number" min="0" step="1000" value="${config.fitrahRate}">
-            <small class="muted">${tr('Masukkan sendiri nilai tahun ini. Aplikasi tidak menebak tarif resmi.')}</small></label>
+            <small class="muted">${tr('Awal 2,5 kg per orang; sesuaikan ketentuan setempat.')}</small></label>
+          <label class="field"><span>${tr('Nilai fitrah per orang (Rp)')}</span><input id="zk-fitrah" type="number" min="0" step="1000" value="${config.fitrahRate}">
+            <small class="muted">${tr('Isi nilai resmi tahun ini dari lembaga zakat setempat.')}</small></label>
           <div class="zakat-settings-group">
             <h4>${tr('Pengingat sebelum salat Id')}</h4>
-            <p class="muted small">${tr('Pengingat muncul H-7, H-1, dan 2 jam sebelum waktu salat yang Anda masukkan. Pastikan tanggal dan waktu sesuai pengumuman setempat.')}</p>
+            <p class="muted small">${tr('Pengingat H-7, H-1, dan 2 jam sebelum salat Id. Pastikan jadwal sesuai pengumuman setempat.')}</p>
             <label class="field"><span>${tr('Tanggal Hari Raya Idulfitri')}</span><input id="zk-eid-date" type="date" value="${esc(config.fitrahEidDate)}"></label>
             <label class="field"><span>${tr('Waktu salat Id di daerah Anda')}</span><input id="zk-eid-time" type="time" value="${esc(config.fitrahPrayerTime)}"></label>
             <label class="zakat-check"><input id="zk-reminder" type="checkbox" ${config.fitrahReminderEnabled ? 'checked' : ''}><span>${tr('Aktifkan pengingat zakat fitrah')}</span></label>
-            <p class="muted small">${tr('Pengingat memerlukan izin notifikasi. Saat aplikasi tertutup, pengiriman bergantung pada dukungan browser atau pengaturan Firebase Push.')}</p>
+            <p class="muted small">${tr('Perlu izin notifikasi. Pengiriman saat aplikasi tertutup bergantung pada browser atau Firebase Push.')}</p>
           </div>
         </div>
         <p class="error" id="zakat-error" role="alert"></p>
@@ -142,7 +142,7 @@ export function renderZakat(page) {
     </section>
     <section class="card zakat-giving">
       <div class="card-head"><h2>${tr('Infaq & Sedekah')}</h2></div>
-      <p class="muted small">${tr('Pembayaran dicatat sebagai transaksi pengeluaran, sehingga tetap masuk ke laporan dan sinkronisasi keluarga.')}</p>
+      <p class="muted small">${tr('Dicatat sebagai pengeluaran dan ikut tersinkron ke keluarga.')}</p>
       <div class="zakat-actions">
         <button class="btn soft" type="button" data-charity="infaq">${ic('plus')}${tr('Catat Infaq')}</button>
         <button class="btn soft" type="button" data-charity="sedekah">${ic('plus')}${tr('Catat Sedekah')}</button>
@@ -150,9 +150,9 @@ export function renderZakat(page) {
     </section>
     <section class="card zakat-history">
       <div class="card-head"><h2>${tr('Riwayat kebaikan')}</h2><span class="muted small">${tr('Terbaru')}</span></div>
-      ${records.length ? records.map((item) => `<div class="zakat-record"><span><b>${esc(item.note || item.subcategory || item.category)}</b><small>${esc(dayLabel(item.date))}</small></span><strong>${money(item.amount)}</strong></div>`).join('') : `<p class="muted small">${tr('Belum ada pembayaran zakat, infaq, atau sedekah yang tercatat.')}</p>`}
+      ${records.length ? records.map((item) => `<div class="zakat-record"><span><b>${esc(item.note || item.subcategory || item.category)}</b><small>${esc(dayLabel(item.date))}</small></span><strong>${money(item.amount)}</strong></div>`).join('') : `<p class="muted small">${tr('Belum ada catatan zakat, infaq, atau sedekah.')}</p>`}
     </section>
-    <p class="zakat-disclaimer">${ic('info')}<span>${tr('Kalkulator ini hanya perkiraan umum, bukan fatwa. Pastikan jenis harta, haul, nilai lokal, dan penyaluran sesuai arahan lembaga zakat atau pembimbing yang Anda percaya.')}</span></p>`;
+    <p class="zakat-disclaimer">${ic('info')}<span>${tr('Perkiraan umum, bukan fatwa. Pastikan harta, haul, nilai, dan penyaluran sesuai arahan lembaga zakat atau pembimbing tepercaya.')}</span></p>`;
 
   $('#zakat-settings', page).addEventListener('submit', async (event) => {
     event.preventDefault();
