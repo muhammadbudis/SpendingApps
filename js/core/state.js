@@ -29,6 +29,8 @@ export const state = {
   txSearch: false,
   txOpen: {},
   extraWallets: [], // wallets created without transactions
+  privateWallets: [],
+  sharedWorkspace: false,
   zakat: { goldPricePerGram: 0, deductibleDebt: 0, otherZakatableAssets: 0, haulStart: '', fitrahPeople: 1, fitrahRiceKg: 2.5, fitrahRate: 0, fitrahEidDate: '', fitrahPrayerTime: '', fitrahReminderEnabled: true },
   familyData: { events: [], maintenance: [], moments: [], journal: [], links: [] },
   filter: { month: '', type: '', cat: '', sub: '', wallet: '', tagGroup: '', from: '', to: '', q: '' },
@@ -40,7 +42,7 @@ export function sortItems() {
   state.items.sort((a, b) => (a.date === b.date ? (b.time || '').localeCompare(a.time || '') || (b.createdAt || 0) - (a.createdAt || 0) : a.date < b.date ? 1 : -1));
 }
 export async function load() {
-  const [items, settings, budgets, wallets, goals, notified, storedTagGroups, zakatConfig, familyData] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified'), db.getKV('tagGroups'), db.getKV('zakatConfig'), db.getKV('familyData')]);
+  const [items, settings, budgets, wallets, goals, notified, storedTagGroups, zakatConfig, familyData, privateWallets] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified'), db.getKV('tagGroups'), db.getKV('zakatConfig'), db.getKV('familyData'), db.getKV('privateWallets')]);
   const meta = cleanMeta({ budgets, mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), tagGroups: storedTagGroups, cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets'), zakatConfig, familyData });
   state.tagGroups = Array.isArray(storedTagGroups) ? meta.tagGroups : [{ name: DEFAULT_TAG_GROUP, tags: [] }];
   state.goals = meta.goals;
@@ -60,6 +62,7 @@ export async function load() {
     await db.setKV('mbudgets', state.mbudgets);
   }
   state.extraWallets = meta.wallets;
+  state.privateWallets = Array.isArray(privateWallets) ? [...new Set(privateWallets.filter((w) => typeof w === 'string').map((w) => w.trim()).filter(Boolean))] : [];
   sortItems();
   ensureCats();
 }
@@ -76,7 +79,8 @@ export const inMonth = (ym) => state.items.filter((t) => t.date.startsWith(ym));
 export const latestMonth = () => months()[0] || today().slice(0, 7);
 export function allWallets() {
   const bal = new Map(walletBalances(state.items));
-  for (const w of state.extraWallets) if (!bal.has(w)) bal.set(w, 0);
+  const wallets = state.sharedWorkspace ? state.extraWallets : [...state.extraWallets, ...state.privateWallets];
+  for (const w of wallets) if (!bal.has(w)) bal.set(w, 0);
   return [...bal.entries()].sort((a, b) => b[1] - a[1]);
 }
 export function usage(field, filterFn = () => true) {

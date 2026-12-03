@@ -24,16 +24,79 @@ dan data tersimpan otomatis di cloud, sama di HP dan laptop. Kira-kira 10 menit.
 1. Menu kiri: **Build → Firestore Database → Create database**.
 2. Pilih lokasi `asia-southeast2 (Jakarta)`, lalu **Start in production mode** → **Create**.
 3. Buka tab **Rules**, ganti seluruh isinya dengan aturan di bawah, lalu **Publish**.
-   Aturan ini memastikan hanya Anda sendiri yang bisa membaca dan mengubah data Anda.
+   Aturan ini membatasi data pribadi ke pemilik akun. Data workspace keluarga hanya dapat diakses anggota
+   yang tercatat sebagai anggota; undangan dibatasi ke alamat email Google yang dituju.
 
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function familyPath(familyId) {
+      return /databases/$(database)/documents/families/$(familyId);
+    }
+    function familyMember(familyId) {
+      return signedIn() && exists(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid));
+    }
+    function familyOwner(familyId) {
+      return familyMember(familyId) &&
+        get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'owner';
+    }
+    function validInvite(familyId, inviteId) {
+      let invite = get(/databases/$(database)/documents/familyInvites/$(inviteId));
+      return signedIn() && exists(familyPath(familyId)) && invite.exists() &&
+        invite.data.familyId == familyId && invite.data.status == 'pending' &&
+        invite.data.email == request.auth.token.email;
+    }
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
-    // untuk notifikasi push (lihat SETUP-PUSH.md)
+    match /families/{familyId} {
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow read: if familyMember(familyId);
+      allow update, delete: if familyOwner(familyId);
+      match /members/{memberUid} {
+        allow read: if memberUid == request.auth.uid || familyMember(familyId);
+        allow create: if signedIn() && memberUid == request.auth.uid &&
+          request.resource.data.uid == request.auth.uid &&
+          ((request.resource.data.role == 'owner' &&
+            getAfter(familyPath(familyId)).data.ownerUid == request.auth.uid) ||
+           (request.resource.data.role == 'member' && 'inviteId' in request.resource.data &&
+            validInvite(familyId, request.resource.data.inviteId)));
+        allow update: if false;
+        allow delete: if (familyOwner(familyId) &&
+          get(/databases/$(database)/documents/families/$(familyId)).data.ownerUid != memberUid) ||
+          (signedIn() && memberUid == request.auth.uid && resource.data.role == 'member');
+      }
+      match /transactions/{transactionId} {
+        allow read, delete: if familyMember(familyId);
+        allow create, update: if familyMember(familyId) &&
+          (!('privacy' in request.resource.data) || request.resource.data.privacy == 'shared');
+      }
+      match /meta/{documentId} {
+        allow read, write: if familyMember(familyId);
+      }
+    }
+    match /familyInvites/{inviteId} {
+      allow get: if signedIn() &&
+        (request.auth.token.email == resource.data.email || familyOwner(resource.data.familyId));
+      allow list: if signedIn() && familyOwner(resource.data.familyId);
+      allow create: if signedIn() && familyOwner(request.resource.data.familyId) &&
+        request.resource.data.invitedBy == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.email is string &&
+        request.resource.data.familyName is string &&
+        request.resource.data.keys().hasOnly(['familyId', 'familyName', 'email', 'status', 'invitedBy', 'createdAt']);
+      allow update: if signedIn() &&
+        ((familyOwner(resource.data.familyId) && resource.data.status == 'pending' &&
+          request.resource.data.status == 'revoked' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])) ||
+         (request.auth.token.email == resource.data.email && resource.data.status == 'pending' &&
+          request.resource.data.status == 'accepted' &&
+          request.resource.data.acceptedUid == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedUid', 'acceptedAt'])));
+      allow delete: if familyOwner(resource.data.familyId) && resource.data.status == 'pending';
+    }
     match /pushUsers/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
@@ -63,6 +126,11 @@ service cloud.firestore {
 3. Pastikan Google sign-in aktif, domain publik terdaftar, dan Firestore Rules sudah dipublikasikan.
 4. Deploy aplikasi. Setelah itu pengguna cukup menekan **Masuk dengan Google**.
 
-Saat pertama login, semua data yang sudah ada di perangkat diunggah ke akun Anda. Setelah itu,
-setiap perubahan tersimpan otomatis ke cloud dan muncul juga di perangkat lain yang login dengan akun yang sama.
-Aplikasi tetap bisa dipakai offline; perubahan dikirim saat online lagi.
+Data yang sudah ada tetap pribadi di akun Anda. Membuat workspace keluarga memulai ruang data bersama yang kosong;
+data pribadi lama tidak disalin. Data baru di workspace tersebut dibagikan dengan anggota, kecuali transaksi atau
+dompet yang ditandai pribadi. Perubahan pribadi tetap di akun pemilik.
+
+Cache lokal dipisah per akun Google dan per workspace keluarga. Data lokal lama pada perangkat akan diklaim oleh
+akun Google pertama yang login setelah pembaruan ini; akun lain tidak mewarisi cache tersebut.
+Cache workspace keluarga versi lama hanya membawa transaksi dan metadata bersama ke ruang keluarga baru; transaksi
+dan dompet yang ditandai pribadi tidak ikut dipindahkan.

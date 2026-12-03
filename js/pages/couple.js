@@ -1,6 +1,7 @@
 import { t as tr } from '../core/i18n.js';
 import { dayLabel, today } from '../core/format.js';
 import { familyData, familyId, saveFamilyData } from '../features/family-data.js';
+import * as cloud from '../services/cloud.js';
 import { $, $$, esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
 import { render, toast } from '../ui/shell.js';
@@ -28,7 +29,7 @@ export function renderCouple(page) {
       <div><p class="eyebrow">${tr('Berdua')}</p><h2>${tr('Rawat kedekatan lewat momen kecil')}</h2>
         <p class="muted small">${tr('Catat kenangan, refleksi harian, dan simpan tautan yang sering dibutuhkan.')}</p></div>
     </section>
-    <p class="family-privacy-note">${ic('lock')}<span>${tr('Jurnal dan catatan keluarga tersinkron ke perangkat yang login dengan akun Google yang sama. Bagikan akses hanya dengan keluarga yang Anda percaya.')}</span></p>
+    <p class="family-privacy-note">${ic('lock')}<span>${tr(cloud.isFamilyWorkspace() ? 'Data Family Hub ini dibagikan kepada anggota workspace keluarga.' : 'Data Family Hub ini tersimpan di ruang pribadi akun Google Anda.')}</span></p>
     <section class="card family-form-card">
       <div class="card-head"><h2>${tr('Momen berdua')}</h2><span class="muted small">${tr('{n} kenangan', { n: moments.length })}</span></div>
       ${moments.length ? `<div class="family-timeline">${moments.map((x) => `<article class="family-timeline-item">

@@ -36,6 +36,7 @@ export function cleanTx(t) {
     wallet: str(t.wallet), toWallet: str(t.toWallet), note: str(t.note, 500),
     tags: Array.isArray(t.tags) ? [...new Set(t.tags.map((g) => str(g, 40)).filter(Boolean))].slice(0, LIMITS.tags) : [],
     createdAt: Number.isFinite(t.createdAt) ? t.createdAt : 0,
+    ...(t.privacy === 'private' || t.privacy === 'shared' ? { privacy: t.privacy } : {}),
   };
 }
 // one record per id: the last copy wins (it is the newest when lists are merged)

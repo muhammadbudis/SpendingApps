@@ -2,6 +2,7 @@
 // and a template to fill in Excel with every sub category of the month.
 import { t as tr } from '../core/i18n.js';
 import { money, monthName, num } from '../core/format.js';
+import { parseCsvRows } from '../core/csv.js';
 import { state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { amount, checkFile, cleanBudget, csvSafe, safeKey, str } from '../core/sanitize.js';
@@ -26,21 +27,6 @@ export function downloadBudgetTemplate(ym) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   toast(tr('Template anggaran diunduh. Isi kolom Anggaran, lalu impor.'));
-}
-
-function parseCsv(text) {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim() && !/^sep=/i.test(l));
-  const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ';' : ',';
-  return lines.map((l) => {
-    const out = []; let cur = '', inQ = false;
-    for (let i = 0; i < l.length; i++) {
-      const c = l[i];
-      if (inQ) { if (c === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') inQ = false; else cur += c; }
-      else if (c === '"') inQ = true; else if (c === sep) { out.push(cur); cur = ''; } else cur += c;
-    }
-    out.push(cur);
-    return out.map((x) => x.trim());
-  });
 }
 
 // rows (array of arrays) -> [{ cat, sub, amount, month, isNew }]
@@ -86,7 +72,7 @@ async function readFile(file) {
     const obj = cleanBudget(data.mbudgets ? Object.values(data.mbudgets).at(-1) : data);
     return rowsToBudget([['Kategori', 'Sub Kategori', 'Anggaran'], ...Object.entries(obj).map(([k, v]) => { const [c, s] = k.split('::'); return [c, s || '', v]; })]);
   }
-  if (name.endsWith('.csv') || name.endsWith('.txt')) return rowsToBudget(parseCsv(await file.text()));
+  if (name.endsWith('.csv') || name.endsWith('.txt')) return rowsToBudget(parseCsvRows(await file.text()));
   const { rows } = await readXlsx(await file.arrayBuffer(), 'Anggaran');
   return rowsToBudget(rows);
 }

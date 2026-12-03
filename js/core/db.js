@@ -4,23 +4,31 @@ const DB_NAME = 'catatan-belanja';
 const TX = 'transactions';
 const KV = 'kv';
 
-let dbPromise;
-function open() {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 2);
+let activeName = DB_NAME;
+const connections = new Map();
+const namespaceName = (namespace = '') => {
+  const suffix = encodeURIComponent(String(namespace));
+  return suffix ? `${DB_NAME}-${suffix}` : DB_NAME;
+};
+function open(name = activeName) {
+  if (!connections.has(name)) connections.set(name, new Promise((resolve, reject) => {
+    const req = indexedDB.open(name, 2);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(TX)) db.createObjectStore(TX, { keyPath: 'id' }).createIndex('date', 'date');
       if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
-  });
-  return dbPromise;
+  }));
+  return connections.get(name);
 }
 
-async function run(store, mode, fn) {
-  const db = await open();
+async function runIn(name, store, mode, fn) {
+  const db = await open(name);
   return new Promise((resolve, reject) => {
     const t = db.transaction(store, mode);
     const s = t.objectStore(store);
@@ -32,15 +40,45 @@ async function run(store, mode, fn) {
     t.onabort = () => reject(t.error);
   });
 }
+const run = (store, mode, fn) => runIn(activeName, store, mode, fn);
+
+export function useNamespace(namespace = '') {
+  activeName = namespaceName(namespace);
+}
 
 export const getAll = () => run(TX, 'readonly', (s) => s.getAll());
+export const getAllInNamespace = (namespace = '') => runIn(namespaceName(namespace), TX, 'readonly', (s) => s.getAll());
 export const put = (item) => run(TX, 'readwrite', (s) => { s.put(item); });
 export const putMany = (items) => run(TX, 'readwrite', (s) => { for (const i of items) s.put(i); });
+export const putManyInNamespace = (namespace, items) => runIn(namespaceName(namespace), TX, 'readwrite', (s) => { for (const i of items) s.put(i); });
 export const remove = (id) => run(TX, 'readwrite', (s) => { s.delete(id); });
 export const clear = () => run(TX, 'readwrite', (s) => { s.clear(); });
+export const putInNamespace = (namespace, item) => runIn(namespaceName(namespace), TX, 'readwrite', (s) => { s.put(item); });
+export const removeInNamespace = (namespace, id) => runIn(namespaceName(namespace), TX, 'readwrite', (s) => { s.delete(id); });
 
 export const getKV = (key) => run(KV, 'readonly', (s) => s.get(key));
 export const setKV = (key, value) => run(KV, 'readwrite', (s) => { s.put(value, key); });
+export const getKVInNamespace = (namespace, key) => runIn(namespaceName(namespace), KV, 'readonly', (s) => s.get(key));
+export const setKVInNamespace = (namespace, key, value) => runIn(namespaceName(namespace), KV, 'readwrite', (s) => { s.put(value, key); });
+export async function claimKVInNamespace(namespace, key, value) {
+  const db = await open(namespaceName(namespace));
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(KV, 'readwrite');
+    const store = tx.objectStore(KV);
+    let claimed;
+    const request = store.get(key);
+    request.onsuccess = () => {
+      claimed = request.result;
+      if (claimed === undefined) {
+        claimed = value;
+        store.put(value, key);
+      }
+    };
+    tx.oncomplete = () => resolve(claimed);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
 
 /** Ask the browser not to evict our data under storage pressure. */
 export async function persist() {

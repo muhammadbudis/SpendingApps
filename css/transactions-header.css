@@ -2,20 +2,15 @@
 .tx-tools { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .tx-tools .sort-select { flex: 1; justify-content: space-between; min-width: 0; margin: 0; }
 .tx-tools .sort-select select { flex: 1; min-width: 0; width: auto; }
-.tx-bulk-btn { min-height: 42px; padding: 0 12px; flex: none; white-space: nowrap; }
-.tx-bulk-btn svg.i { width: 18px; height: 18px; }
-.tx-tools-empty { justify-content: flex-end; }
 @media (max-width: 899px) {
   .tx-tools { flex-wrap: wrap; }
   .tx-tools .sort-select { flex: 1 1 100%; }
-  .tx-tools .tx-bulk-btn { margin-left: auto; }
 }
 @media (max-width: 420px) {
   .tx-tools { gap: 8px; }
   .tx-tools .sort-select { gap: 6px; }
   .tx-tools .sort-select > span { font-size: 11px; }
   .tx-tools .sort-select select { padding: 8px 26px 8px 8px; font-size: 12.5px; }
-  .tx-bulk-btn { gap: 5px; padding: 0 9px; font-size: 13px; }
 }
 .txbar { display: flex; gap: 8px; align-items: center; }
 .month-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 42px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }

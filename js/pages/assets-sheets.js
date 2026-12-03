@@ -114,9 +114,11 @@ export function openLoanPaySheet(x, full = false) {
 export function openWalletActions(name) {
   const sheet = $('#sheet');
   const bal = allWallets().find(([w]) => w === name)?.[1] || 0;
+  const canMakePrivate = cloud.isFamilyWorkspace() && !state.privateWallets.includes(name);
   sheet.innerHTML = `<form class="sheet-in" id="waf"><div class="grab"></div>
     <div class="sheet-head"><h2>${esc(name)}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <p class="muted small">${tr('Saldo di aplikasi')}: <b style="color:var(--text)">${money(bal, { force: true })}</b></p>
+    ${canMakePrivate ? `<label class="auto-copy"><span class="txt"><b>${tr('Jadikan dompet pribadi')}</b><small>${tr('Transaksi terdahulu di dompet ini juga akan dipindahkan ke ruang pribadi.')}</small></span><span class="switch"><input type="checkbox" id="wprivate"><i></i></span></label>` : ''}
     <label class="field"><span>${tr('Saldo sebenarnya sekarang')}</span><input id="wactual" inputmode="numeric" value="${num(Math.max(0, bal))}"></label>
     <p class="muted small">${tr('Selisihnya dicatat sebagai "Penyesuaian Saldo" dan tidak dihitung sebagai pemasukan atau pengeluaran.')}</p>
     <div class="actions"><button type="button" class="btn ghost" id="wtx">${ic('list')}${tr('Transaksi')}</button><button class="btn primary" type="submit">${tr('Simpan saldo')}</button></div></form>`;
@@ -125,6 +127,27 @@ export function openWalletActions(name) {
   $('#wtx', sheet).onclick = () => { sheet.close(); resetFilter(); state.filter.wallet = name; location.hash = 'tx'; };
   $('#waf', sheet).onsubmit = async (e) => {
     e.preventDefault();
+    if (canMakePrivate && $('#wprivate', sheet).checked) {
+      const affected = state.items.filter((item) => item.wallet === name || item.toWallet === name);
+      if (affected.length && !confirm(tr('Pindahkan {n} transaksi beserta dompet ini ke ruang pribadi? Anggota keluarga tidak akan melihatnya lagi.', { n: affected.length }))) return;
+      if (affected.length && !navigator.onLine) return void toast(tr('Sambungkan internet untuk memindahkan transaksi bersama ke ruang pribadi.'));
+      try {
+        for (const item of affected) await saveTx({ ...item, privacy: 'private' }, item);
+      } catch (err) {
+        toast(tr('Sebagian transaksi belum dapat dipindahkan: ') + (err.message || err));
+        render();
+        return;
+      }
+      state.privateWallets.push(name);
+      state.extraWallets = state.extraWallets.filter((wallet) => wallet !== name);
+      await db.setKV('wallets', state.extraWallets);
+      await cloud.savePrivateWallets(state.privateWallets);
+      cloud.saveMeta();
+      sheet.close();
+      toast(tr('Dompet dipindahkan ke ruang pribadi'));
+      render();
+      return;
+    }
     const changed = await adjustWallet(name, readMoney($('#wactual', sheet)));
     sheet.close();
     toast(tr(changed ? 'Saldo disesuaikan' : 'Saldo sudah sesuai'));
@@ -303,10 +326,12 @@ export function openAssetSheet(x, startGroup = 'likuid') {
 
 export function openWalletSheet() {
   const sheet = $('#sheet');
+  const familyWorkspace = cloud.isFamilyWorkspace();
   sheet.innerHTML = `<form class="sheet-in" id="wf"><div class="grab"></div>
     <div class="sheet-head"><h2>${tr('Tambah dompet')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <label class="field"><span>${tr('Nama dompet')}</span><input id="wname" placeholder="${tr('mis. BRI, GoPay, Tabungan')}" autocomplete="off"></label>
     <label class="field"><span>${tr('Saldo awal (opsional)')}</span><input id="wbal" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+    ${familyWorkspace ? `<label class="auto-copy"><span class="txt"><b>${tr('Dompet pribadi')}</b><small>${tr('Dompet dan transaksi saldonya hanya terlihat oleh Anda.')}</small></span><span class="switch"><input type="checkbox" id="wprivate"><i></i></span></label>` : ''}
     <p class="error" id="werr"></p>
     <button class="btn primary block" type="submit">${tr('Simpan')}</button></form>`;
   $('[data-close]', sheet).onclick = () => sheet.close();
@@ -315,12 +340,18 @@ export function openWalletSheet() {
     e.preventDefault();
     const name = $('#wname', sheet).value.trim();
     if (!name) return void ($('#werr', sheet).textContent = tr('Nama dompet wajib diisi.'));
-    if (allWallets().some(([w]) => w.toLowerCase() === name.toLowerCase())) return void ($('#werr', sheet).textContent = tr('Dompet ini sudah ada.'));
+    if ([...allWallets().map(([w]) => w), ...state.privateWallets].some((w) => w.toLowerCase() === name.toLowerCase())) return void ($('#werr', sheet).textContent = tr('Dompet ini sudah ada.'));
     const bal = Number($('#wbal', sheet).value.replace(/\D/g, '')) || 0;
-    state.extraWallets.push(name);
-    await db.setKV('wallets', state.extraWallets);
-    cloud.saveMeta();
-    if (bal) await saveTx({ id: newId(), createdAt: Date.now(), type: 'income', amount: bal, date: today(), category: 'Saldo Awal', subcategory: 'Saldo Awal', wallet: name, toWallet: '', note: tr('Saldo awal') });
+    const privateWallet = familyWorkspace && $('#wprivate', sheet)?.checked;
+    if (privateWallet) {
+      state.privateWallets.push(name);
+      await cloud.savePrivateWallets(state.privateWallets);
+    } else {
+      state.extraWallets.push(name);
+      await db.setKV('wallets', state.extraWallets);
+      cloud.saveMeta();
+    }
+    if (bal) await saveTx({ id: newId(), createdAt: Date.now(), type: 'income', amount: bal, date: today(), category: 'Saldo Awal', subcategory: 'Saldo Awal', wallet: name, toWallet: '', note: tr('Saldo awal'), ...(privateWallet ? { privacy: 'private' } : {}) });
     sheet.close();
     toast(tr('Dompet ditambahkan'));
     render();

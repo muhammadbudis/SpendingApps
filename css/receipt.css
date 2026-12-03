@@ -4,18 +4,34 @@
 .tscan { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px;
   background: var(--primary-soft); color: var(--primary); font-weight: 600; font-size: 13px; }
 .tscan svg.i { width: 18px; height: 18px; }
-/* Transaksi header: [Scan struk] [+ Tambah transaksi] on the web, a camera icon on the phone */
+/* Transaksi header: more actions plus the primary add action on the web */
 .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; border-radius: 14px; flex: none;
   font-weight: 600; font-size: 14px; white-space: nowrap; transition: transform .15s; }
 .tb-btn:active { transform: scale(0.96); }
 .tb-btn svg.i { width: 20px; height: 20px; }
-.tb-scan { width: 42px; background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
-.tb-scan span, .tb-add { display: none; }
+.tb-add-menu { position: relative; flex: none; }
+.tb-add-menu > summary { list-style: none; padding: 0 13px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); cursor: pointer; }
+.tb-add-menu > summary::-webkit-details-marker { display: none; }
+.tb-add-menu > summary .tb-chevron { width: 16px; height: 16px; color: var(--muted); }
+.tb-add-menu[open] > summary { background: var(--surface-2); }
+.tb-add-menu-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(340px, calc(100vw - 24px));
+  display: flex; flex-direction: column; gap: 3px; padding: 8px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); box-shadow: 0 14px 40px rgb(0 0 0 / .18); }
+.tb-menu-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border-radius: 12px;
+  background: none; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+.tb-menu-item:hover { background: var(--surface-2); }
+.tb-menu-item > svg.i { width: 20px; height: 20px; flex: none; color: var(--primary); }
+.tb-menu-item > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tb-menu-item b { font-size: 14px; font-weight: 600; }
+.tb-menu-item small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.tb-add { display: none; }
 @media (min-width: 900px) {
   .nav .fab-slot { display: none; } /* adding lives on the Transaksi page */
-  .tb-scan { width: auto; padding: 0 16px; background: var(--primary-soft); box-shadow: none; }
-  .tb-scan span { display: inline; }
   .tb-add { display: inline-flex; padding: 0 18px; color: #fff; background: linear-gradient(135deg, var(--hero-1), var(--hero-2)); box-shadow: 0 6px 16px rgb(61 106 94 / 0.28); }
+}
+@media (max-width: 899px) {
+  .tb-add-menu > summary { width: 42px; padding: 0; color: var(--primary); }
+  .tb-add-menu > summary > span, .tb-add-menu > summary .tb-chevron { display: none; }
 }
 
 /* picker sheet */

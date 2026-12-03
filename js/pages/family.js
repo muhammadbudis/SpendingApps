@@ -1,6 +1,7 @@
 import { t as tr } from '../core/i18n.js';
 import { dayLabel, today } from '../core/format.js';
 import { familyData } from '../features/family-data.js';
+import * as cloud from '../services/cloud.js';
 import { $, esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
 
@@ -17,6 +18,7 @@ export function renderFamily(page) {
       <div><p class="eyebrow">${tr('Family Hub')}</p><h2>${tr('Ruang untuk rencana dan cerita keluarga')}</h2>
         <p class="muted small">${tr('Atur agenda, perawatan rumah, momen berdua, jurnal, dan tautan penting dalam satu tempat.')}</p></div>
     </section>
+    <p class="family-privacy-note">${ic('lock')}<span>${tr(cloud.isFamilyWorkspace() ? 'Data Family Hub ini dibagikan kepada anggota workspace keluarga.' : 'Data Family Hub ini tersimpan di ruang pribadi akun Google Anda.')}</span></p>
     <section class="family-quick-grid">
       <a class="family-quick-card" href="#calendar"><span>${ic('calendar')}</span><b>${tr('Kalender & Agenda')}</b><small>${tr('{n} agenda mendatang', { n: events.length })}</small></a>
       <a class="family-quick-card" href="#maintenance"><span>${ic('refresh')}</span><b>${tr('Perawatan Rumah')}</b><small>${tr(overdue ? '{n} tugas terlambat' : '{n} tugas terbuka', { n: overdue || tasks.length })}</small></a>

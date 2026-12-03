@@ -55,8 +55,8 @@ export function openTxSheet(existing, preset = {}) {
   const sheet = $('#sheet');
   const last = state.items.find((t) => !isAdjustment(t));
   const v = existing
-    ? { tags: [], time: '', ...existing, mode: modeOf(existing) }
-    : { mode: 'expense', date: today(), time: nowTime(), wallet: last?.wallet || '', category: '', subcategory: '', toWallet: '', note: '', amount: 0, tags: [], ...preset };
+    ? { tags: [], time: '', ...existing, mode: modeOf(existing), privacy: existing.privacy || 'shared' }
+    : { mode: 'expense', date: today(), time: nowTime(), wallet: last?.wallet || '', category: '', subcategory: '', toWallet: '', note: '', amount: 0, tags: [], ...preset, privacy: 'shared' };
   if (!v.mode) v.mode = modeOf({ type: v.type || 'expense', category: v.category });
   let amountText = v.amount ? num(v.amount) : '';
   const noteCounts = new Map();
@@ -68,10 +68,11 @@ export function openTxSheet(existing, preset = {}) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 30)
     .map(([note]) => note);
-  const ui = { calc: false, all: false, more: { wallet: false, toWallet: false }, newWallet: '', newSub: '', newCat: false, tagIn: false, fee: '', next: false };
+  const ui = { calc: false, all: false, more: { wallet: false, toWallet: false }, newWallet: '', newWalletPrivate: false, newSub: '', newCat: false, tagIn: false, fee: '', next: false };
 
   const walletList = (field) => {
     const names = allWallets().map(([w]) => w);
+    if (cloud.isFamilyWorkspace()) names.push(...state.privateWallets.filter((w) => !names.includes(w)));
     const used = new Map();
     for (const t of state.items) if (!isAdjustment(t) && t[field]) used.set(t[field], (used.get(t[field]) || 0) + 1);
     const list = names.sort((a, b) => (used.get(b) || 0) - (used.get(a) || 0));
@@ -93,7 +94,8 @@ export function openTxSheet(existing, preset = {}) {
       ${shown.map((w) => chip(`data-w="${esc(w)}" data-f="${field}"`, `${mini(w, true)}${esc(w)}`, v[field] === w)).join('')}
       ${rest > 0 ? chip(`data-more="${field}"`, `+${rest}`, false, 'more') : ''}
       ${ui.more[field] || !list.length ? (adding
-        ? `<input class="tinline" id="tnew-${field}" autocomplete="off" placeholder="${tr('Nama dompet')}">`
+        ? `<input class="tinline" id="tnew-${field}" autocomplete="off" placeholder="${tr('Nama dompet')}">
+          ${cloud.isFamilyWorkspace() ? `<label class="tprivate-wallet"><input type="checkbox" id="tnew-wallet-private" ${ui.newWalletPrivate ? 'checked' : ''}><span>${tr('Dompet pribadi')}</span></label>` : ''}`
         : chip(`data-neww="${field}"`, `${ic('plus')}${tr('Dompet baru')}`, false, 'more')) : ''}
     </div></div>`;
   };
@@ -202,6 +204,8 @@ export function openTxSheet(existing, preset = {}) {
         ${ui.tagIn ? `<input class="tinline" id="ttag-in" list="ttag-list" autocomplete="off" placeholder="${tr('Nama tag')}"><datalist id="ttag-list">${[...new Set(state.items.flatMap((t) => t.tags || []))].filter((g) => !v.tags.includes(g)).map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`
           : chip('id="ttag-add"', `${ic('plus')}${tr('Tambah tag')}`, false, 'more')}
       </div></div>
+      ${cloud.isFamilyWorkspace() ? `<label class="auto-copy tx-privacy"><span class="txt"><b>${tr('Simpan transaksi secara pribadi')}</b><small>${tr('Transaksi ini hanya terlihat di ruang pribadi Anda, tidak di workspace keluarga.')}</small></span>
+        <span class="switch"><input type="checkbox" id="tprivate" ${v.privacy === 'private' || state.privateWallets.includes(v.wallet) || state.privateWallets.includes(v.toWallet) ? 'checked' : ''} ${state.privateWallets.includes(v.wallet) || state.privateWallets.includes(v.toWallet) ? 'disabled' : ''}><i></i></span></label>` : ''}
       <div class="tfoot"><p class="error" id="terr" role="alert"></p>
         <div class="actions">
           ${existing ? `<button type="button" class="btn danger icon-only" id="tdel" aria-label="${tr('Hapus')}" title="${tr('Hapus')}">${ic('trash')}</button><button type="button" class="btn ghost icon-only" id="tdup" aria-label="${tr('Duplikat')}" title="${tr('Duplikat')}">${ic('copy')}</button>` : ''}
@@ -220,13 +224,23 @@ export function openTxSheet(existing, preset = {}) {
     v.date = $('#tdate', sheet).value || v.date;
     v.time = $('#ttime', sheet).value || v.time;
     v.note = $('#tnote', sheet).value.trim();
+    if ($('#tprivate', sheet)) v.privacy = $('#tprivate', sheet).checked ? 'private' : 'shared';
     if ($('#tfee', sheet)) ui.fee = $('#tfee', sheet).value;
     if ($('#tnext', sheet)) ui.next = $('#tnext', sheet).checked;
     commitInputs();
   };
   const commitInputs = () => {
     const nw = ui.newWallet && $('#tnew-' + ui.newWallet, sheet)?.value.trim();
-    if (nw) { v[ui.newWallet] = nw; if (ui.newWallet === 'wallet' && v.toWallet === nw) v.toWallet = ''; ui.newWallet = ''; }
+    if (nw) {
+      v[ui.newWallet] = nw;
+      if (ui.newWallet === 'wallet' && v.toWallet === nw) v.toWallet = '';
+      if (cloud.isFamilyWorkspace() && ui.newWalletPrivate) {
+        if (!state.privateWallets.includes(nw)) state.privateWallets.push(nw);
+        v.privacy = 'private';
+      }
+      ui.newWalletPrivate = false;
+      ui.newWallet = '';
+    }
     const ns = $('#tnewsub', sheet);
     if (ns?.value.trim()) { v.category = ns.dataset.g; v.subcategory = ns.value.trim(); ui.newSub = ''; ui.all = false; }
     const nc = $('#tnewcat', sheet)?.value.trim();
@@ -285,10 +299,12 @@ export function openTxSheet(existing, preset = {}) {
       const f = b.dataset.f;
       v[f] = b.dataset.w;
       if (f === 'wallet' && v.toWallet === v.wallet) v.toWallet = '';
+      if (cloud.isFamilyWorkspace() && state.privateWallets.includes(b.dataset.w)) v.privacy = 'private';
       draw();
     });
     on('[data-more]', (b) => { read(); ui.more[b.dataset.more] = true; draw(); });
     on('[data-neww]', (b) => { read(); ui.newWallet = b.dataset.neww; draw(); $('#tnew-' + ui.newWallet, sheet)?.focus(); });
+    $('#tnew-wallet-private', sheet)?.addEventListener('change', (e) => { ui.newWalletPrivate = e.target.checked; });
     on('[data-pair]', (b) => {
       read();
       const [cat, sub] = b.dataset.pair.split(SEP);
@@ -351,8 +367,14 @@ export function openTxSheet(existing, preset = {}) {
       id: existing?.id || newId(), createdAt: existing?.createdAt || Date.now(),
       type, amount: v.amount, date, time: v.time || '', category: v.category, subcategory: v.subcategory,
       wallet: v.wallet, toWallet: type === 'transfer' ? v.toWallet : '', note: v.note, tags: v.tags,
+      ...(cloud.isFamilyWorkspace() ? { privacy: v.privacy } : {}),
     };
-    await saveTx(item, existing);
+    try { await saveTx(item, existing); }
+    catch (saveError) {
+      err.textContent = tr('Gagal menyimpan: {error}', { error: saveError?.message || String(saveError) });
+      err.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     const fee = Number(String(ui.fee).replace(/\D/g, '')) || 0;
     if (v.mode === 'transfer' && fee && !existing) {
       const cat = catGroups('expense').find((g) => g.name === 'Kebutuhan')?.name || catGroups('expense')[0]?.name || 'Kebutuhan';
@@ -360,13 +382,13 @@ export function openTxSheet(existing, preset = {}) {
         wallet: v.wallet, toWallet: '', note: tr('Biaya transfer ke {w}', { w: v.toWallet }), tags: v.tags });
     }
     // a saving into a target also fills that target
-    const goal = v.mode === 'saving' && !existing && (state.goals || []).find((g) => g.name === v.subcategory);
+    const goal = v.mode === 'saving' && v.privacy !== 'private' && !state.privateWallets.includes(v.wallet) && !state.privateWallets.includes(v.toWallet) && !existing && (state.goals || []).find((g) => g.name === v.subcategory);
     if (goal) { addToGoal(goal, v.amount, 'tx'); await db.setKV('goals', state.goals); cloud.saveMeta(); }
     sheet.close();
     toast(goal ? tr('Ditambahkan ke target {g}', { g: goal.name }) : tr(existing ? 'Transaksi diperbarui' : 'Transaksi disimpan'));
     render();
-    if (item.type === 'expense') checkBudgets(item.date.slice(0, 7), item);
-    if (item.type === 'income') import('../features/notifications.js').then((m) => m.runChecks()); // payday: zakat / sadaqah reminder
+    if (item.privacy !== 'private' && item.type === 'expense') checkBudgets(item.date.slice(0, 7), item);
+    if (item.privacy !== 'private' && item.type === 'income') import('../features/notifications.js').then((m) => m.runChecks()); // payday: zakat / sadaqah reminder
   }
 
   draw();
@@ -376,76 +398,90 @@ export function openTxSheet(existing, preset = {}) {
 
 export function openBulkTxSheet() {
   const sheet = $('#sheet');
+  ensureCats();
   const last = state.items.find((t) => !isAdjustment(t));
   const walletNames = allWallets().map(([name]) => name);
-  let type = 'expense';
-  let nextRowId = 2;
-  const categoryOptions = (selected = '') => {
+  const defaultWallet = last?.wallet || '';
+  const defaultDate = today();
+  let nextRowId = 3;
+  const categoryOptions = (mode) => {
+    const type = mode === 'saving' ? 'transfer' : mode;
     const groups = catGroups(type).filter((g) => !SYSTEM_CATS.has(g.name));
-    return `<option value="">${tr('— Pilih kategori —')}</option>${groups.map((g) =>
-      `<option value="${esc(g.name)}" ${g.name === selected ? 'selected' : ''}>${esc(tr(g.name))}</option>`).join('')}`;
+    const pairs = groups.flatMap((group) => {
+      const subs = catSubs(group.name);
+      if (mode === 'saving') return subs.map((sub) => [group.name, sub]);
+      return [[group.name, ''], ...subs.map((sub) => [group.name, sub])];
+    });
+    if (mode === 'saving') {
+      const home = groups[0]?.name || 'Tabungan';
+      for (const goal of state.goals || []) {
+        if (!pairs.some(([, sub]) => sub === goal.name)) pairs.push([home, goal.name]);
+      }
+    }
+    const placeholder = mode === 'saving' ? 'Pilih target tabungan' : '— Pilih kategori —';
+    return `<option value="">${tr(placeholder)}</option>${pairs.map(([category, sub]) =>
+      `<option value="${esc(JSON.stringify([category, sub]))}">${esc(mode === 'saving' ? sub || tr(category) : sub ? `${tr(category)} · ${sub}` : tr(category))}</option>`).join('')}`;
   };
-  const subcategoryOptions = (category, selected = '') => {
-    const subs = catSubs(category);
-    return `<option value="">${tr('— Tanpa sub kategori —')}</option>${subs.map((name) =>
-      `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(name)}</option>`).join('')}`;
+  const pairFrom = (value) => {
+    try {
+      const pair = JSON.parse(value);
+      return Array.isArray(pair) ? [pair[0] || '', pair[1] || ''] : ['', ''];
+    } catch { return ['', '']; }
   };
   const rowMarkup = (id) => `<section class="bulk-row" data-row="${id}">
     <div class="bulk-row-head"><b data-row-label></b><button type="button" class="icon-btn flat bulk-remove" data-remove-row aria-label="${tr('Hapus baris')}" title="${tr('Hapus baris')}">${ic('trash')}</button></div>
-    <div class="bulk-grid">
-      <label class="field"><span>${tr('Jumlah')}</span><div class="bulk-amount"><span>Rp</span><input data-amount inputmode="numeric" autocomplete="off" placeholder="0" aria-label="${tr('Jumlah')}"></div></label>
-      <label class="field"><span>${tr('Kategori')}</span><select data-category>${categoryOptions()}</select></label>
-      <label class="field"><span>${tr('Sub kategori')}</span><select data-subcategory>${subcategoryOptions('')}</select></label>
-      <label class="field"><span>${tr('Catatan')}</span><input data-note autocomplete="off" placeholder="${tr('mis. Belanja sayur')}"></label>
+    <label class="field bulk-cell" data-label="${tr('Tanggal')}"><span>${tr('Tanggal')}</span><input data-date type="date" value="${defaultDate}" aria-label="${tr('Tanggal')}"></label>
+    <label class="field bulk-cell" data-label="${tr('Jumlah')}"><span>${tr('Jumlah')}</span><div class="bulk-amount"><span>Rp</span><input data-amount inputmode="numeric" autocomplete="off" placeholder="0" aria-label="${tr('Jumlah')}"></div></label>
+    <label class="field bulk-cell" data-label="${tr('Tipe')}"><span>${tr('Tipe')}</span><select data-type aria-label="${tr('Tipe')}">
+      <option value="expense">${tr('Pengeluaran')}</option><option value="income">${tr('Pemasukan')}</option>
+      <option value="saving">${tr('Tabungan')}</option><option value="transfer">${tr('Transfer')}</option>
+    </select></label>
+    <label class="field bulk-cell" data-label="${tr('Dompet')}"><span>${tr('Dompet')}</span><input data-wallet list="bulk-wallet-list" value="${esc(defaultWallet)}" autocomplete="off" placeholder="${tr('Pilih atau ketik')}" aria-label="${tr('Dompet')}"></label>
+    <div class="field bulk-cell bulk-target-cell" data-label="${tr('Kategori / To')}">
+      <span>${tr('Kategori / To')}</span>
+      <select data-category-pair aria-label="${tr('Kategori')}">${categoryOptions('expense')}</select>
+      <input data-to-wallet list="bulk-wallet-list" autocomplete="off" placeholder="${tr('Ke dompet')}" aria-label="${tr('Ke dompet')}" hidden>
     </div>
+    <label class="field bulk-cell bulk-cell-note" data-label="${tr('Catatan')}"><span>${tr('Catatan')}</span><input data-note autocomplete="off" placeholder="${tr('mis. Belanja sayur')}" aria-label="${tr('Catatan')}"></label>
   </section>`;
   const renumberRows = () => $$('.bulk-row', sheet).forEach((row, i) => {
     $('[data-row-label]', row).textContent = tr('Baris {n}', { n: i + 1 });
     $('[data-remove-row]', row).disabled = $$('.bulk-row', sheet).length === 1;
   });
-  const updateCategoryRows = () => $$('.bulk-row', sheet).forEach((row) => {
-    const category = $('[data-category]', row);
-    const selected = category.value;
-    category.innerHTML = categoryOptions(selected);
-    const subcategory = $('[data-subcategory]', row);
-    const selectedSub = subcategory.value;
-    subcategory.innerHTML = subcategoryOptions(category.value, selectedSub);
-  });
-  const updateSubcategory = (row) => {
-    const category = $('[data-category]', row);
-    const subcategory = $('[data-subcategory]', row);
-    const selected = subcategory.value;
-    subcategory.innerHTML = subcategoryOptions(category.value, selected);
+  const updateRowMode = (row, reset = false) => {
+    const mode = $('[data-type]', row).value;
+    const category = $('[data-category-pair]', row);
+    const toWallet = $('[data-to-wallet]', row);
+    category.hidden = mode === 'transfer';
+    toWallet.hidden = mode !== 'transfer' && mode !== 'saving';
+    category.setAttribute('aria-label', tr(mode === 'saving' ? 'Target tabungan' : 'Kategori'));
+    category.innerHTML = categoryOptions(mode);
+    if (!reset) category.value = '';
+    if (mode !== 'transfer' && mode !== 'saving') toWallet.value = '';
+    const targetCell = $('.bulk-target-cell', row);
+    targetCell.dataset.label = tr(mode === 'transfer' ? 'Ke dompet' : mode === 'saving' ? 'Target / Ke dompet' : 'Kategori');
   };
 
   sheet.innerHTML = `<form class="sheet-in txs bulk-txs" id="bulk-txf" novalidate>
     <div class="grab"></div>
-    <div class="sheet-head"><h2>${tr('Tambah banyak')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
-    <p class="small muted bulk-help">${tr('Jenis, tanggal, dan dompet berlaku untuk semua baris. Untuk transfer atau tabungan, gunakan tambah transaksi biasa.')}</p>
-    <div class="bulk-shared">
-      <label class="field"><span>${tr('Jenis transaksi')}</span><select id="bulk-type">
-        <option value="expense">${tr('Pengeluaran')}</option><option value="income">${tr('Pemasukan')}</option>
-      </select></label>
-      <label class="field"><span>${tr('Tanggal')}</span><input id="bulk-date" type="date" value="${today()}"></label>
-      <label class="field"><span>${tr('Dompet')}</span><input id="bulk-wallet" list="bulk-wallet-list" value="${esc(last?.wallet || '')}" autocomplete="off" placeholder="${tr('Pilih atau ketik')}">
-        <datalist id="bulk-wallet-list">${walletNames.map((name) => `<option value="${esc(name)}">`).join('')}</datalist></label>
-    </div>
-    <div class="bulk-rows-head"><b>${tr('Baris transaksi')}</b><span class="small muted">${tr('Baris kosong akan dilewati.')}</span></div>
-    <div class="bulk-rows" id="bulk-rows">${rowMarkup(0)}${rowMarkup(1)}</div>
+    <div class="sheet-head"><h2>${tr('Input transaksi massal')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    <p class="small muted bulk-help">${tr('Isi detail berbeda di setiap baris. Baris kosong akan dilewati.')}</p>
+    <div class="bulk-table-wrap"><div class="bulk-table">
+      <div class="bulk-table-head"><span></span><span>${tr('Tanggal')}</span><span>${tr('Jumlah')}</span><span>${tr('Tipe')}</span><span>${tr('Dompet')}</span><span>${tr('Kategori / To')}</span><span>${tr('Catatan')}</span></div>
+      <div class="bulk-rows" id="bulk-rows">${rowMarkup(0)}${rowMarkup(1)}${rowMarkup(2)}</div>
+    </div></div>
+    <datalist id="bulk-wallet-list">${walletNames.map((name) => `<option value="${esc(name)}">`).join('')}</datalist>
     <button type="button" class="btn ghost block bulk-add-row" id="bulk-add-row">${ic('plus')}${tr('Tambah baris')}</button>
     <div class="tfoot"><p class="error" id="bulk-error" role="alert"></p>
-      <div class="actions"><button type="submit" class="btn primary">${tr('Simpan semua transaksi')}</button></div>
+      <div class="actions"><button type="submit" class="btn primary">${tr('Simpan semua')}</button></div>
     </div>
   </form>`;
   renumberRows();
 
   const rows = $('#bulk-rows', sheet);
-  $('#bulk-type', sheet).addEventListener('change', (event) => {
-    type = event.target.value;
-    updateCategoryRows();
-  });
   rows.addEventListener('change', (event) => {
-    if (event.target.matches('[data-category]')) updateSubcategory(event.target.closest('.bulk-row'));
+    const row = event.target.closest('.bulk-row');
+    if (event.target.matches('[data-type]')) updateRowMode(row);
   });
   rows.addEventListener('click', (event) => {
     const remove = event.target.closest('[data-remove-row]');
@@ -475,28 +511,38 @@ export function openBulkTxSheet() {
       target?.focus();
       target?.scrollIntoView({ block: 'nearest' });
     };
-    const date = $('#bulk-date', sheet).value;
-    const wallet = $('#bulk-wallet', sheet).value.trim();
-    if (!date) return fail(tr('Tanggal wajib diisi.'), $('#bulk-date', sheet));
-    if (!wallet) return fail(tr('Pilih dompet.'), $('#bulk-wallet', sheet));
-
     const items = [];
     for (const [index, row] of $$('.bulk-row', sheet).entries()) {
       const amountInput = $('[data-amount]', row);
       const amountText = amountInput.value.trim();
-      const category = $('[data-category]', row).value;
-      const subcategory = $('[data-subcategory]', row).value;
+      const mode = $('[data-type]', row).value;
+      const [category, subcategory] = mode === 'transfer' ? ['', ''] : pairFrom($('[data-category-pair]', row).value);
+      const date = $('[data-date]', row).value;
+      const wallet = $('[data-wallet]', row).value.trim();
+      const toWallet = $('[data-to-wallet]', row).value.trim();
       const note = $('[data-note]', row).value.trim();
-      if (!amountText && !category && !subcategory && !note) continue;
+      const hasDetails = amountText || category || subcategory || toWallet || note || date !== defaultDate || mode !== 'expense' || wallet !== defaultWallet;
+      if (!hasDetails) continue;
       const amount = Number(amountText.replace(/\D/g, '')) || 0;
       if (!amount) return fail(tr('Baris {n}: nominal harus lebih dari 0.', { n: index + 1 }), amountInput);
-      if (!category) return fail(tr('Baris {n}: pilih kategori.', { n: index + 1 }), $('[data-category]', row));
+      if (!date) return fail(tr('Baris {n}: tanggal wajib diisi.', { n: index + 1 }), $('[data-date]', row));
+      if (!wallet) return fail(tr('Baris {n}: pilih dompet.', { n: index + 1 }), $('[data-wallet]', row));
+      if ((mode === 'expense' || mode === 'income' || mode === 'saving') && !category) {
+        return fail(tr(mode === 'saving' ? 'Baris {n}: pilih target tabungan.' : 'Baris {n}: pilih kategori.', { n: index + 1 }), $('[data-category-pair]', row));
+      }
+      if ((mode === 'transfer' || mode === 'saving') && (!toWallet || toWallet === wallet)) {
+        return fail(tr('Baris {n}: pilih dompet tujuan yang berbeda.', { n: index + 1 }), $('[data-to-wallet]', row));
+      }
       items.push({
-        id: newId(), createdAt: Date.now() + items.length, type, amount, date,
-        category, subcategory, wallet, toWallet: '', note, tags: [],
+        id: newId(), createdAt: Date.now() + items.length, type: mode === 'saving' ? 'transfer' : mode, amount, date,
+        category, subcategory, wallet, toWallet: mode === 'transfer' || mode === 'saving' ? toWallet : '', note, tags: [],
       });
     }
     if (!items.length) return fail(tr('Tambahkan setidaknya satu transaksi.'), $('[data-amount]', sheet));
+    if (cloud.isFamilyWorkspace() && items.some((item) => state.privateWallets.includes(item.wallet) || state.privateWallets.includes(item.toWallet))) {
+      return fail(tr('Transaksi memakai dompet pribadi. Tambahkan transaksi tersebut satu per satu agar tetap privat.'), $('[data-wallet]', sheet));
+    }
+    if (cloud.isFamilyWorkspace()) items.forEach((item) => { item.privacy = 'shared'; });
 
     error.textContent = '';
     saveButton.disabled = true;
@@ -506,6 +552,13 @@ export function openBulkTxSheet() {
       sortItems();
       if (ensureCats()) cloud.saveMeta();
       await cloud.putMany(items);
+      let goalsChanged = false;
+      for (const item of items) {
+        if (item.type !== 'transfer') continue;
+        const goal = (state.goals || []).find((g) => g.name === item.subcategory);
+        if (goal) { addToGoal(goal, item.amount, 'tx'); goalsChanged = true; }
+      }
+      if (goalsChanged) { await db.setKV('goals', state.goals); cloud.saveMeta(); }
     } catch (e) {
       saveButton.disabled = false;
       error.textContent = tr('Gagal menyimpan: {error}', { error: e?.message || String(e) });
@@ -515,24 +568,45 @@ export function openBulkTxSheet() {
     sheet.close();
     toast(tr('{n} transaksi disimpan', { n: items.length }));
     render();
-    if (type === 'expense') await checkBudgets();
-    if (type === 'income') import('../features/notifications.js').then((m) => m.runChecks());
+    if (items.some((item) => item.type === 'expense')) await checkBudgets();
+    if (items.some((item) => item.type === 'income')) import('../features/notifications.js').then((m) => m.runChecks());
   });
   sheet.showModal();
   $('[data-amount]', sheet).focus();
 }
 
 export async function saveTx(item, existing) {
+  if (cloud.isFamilyWorkspace()) {
+    item = { ...item, privacy: item.privacy === 'private' || state.privateWallets.includes(item.wallet) || state.privateWallets.includes(item.toWallet) ? 'private' : 'shared' };
+    if (item.privacy === 'private') {
+      if (state.privateWallets.includes(item.wallet) || state.privateWallets.includes(item.toWallet)) {
+        await cloud.savePrivateWallets(state.privateWallets);
+      }
+      if (existing && existing.privacy !== 'private') {
+        if (!navigator.onLine) throw new Error(tr('Sambungkan internet untuk memindahkan transaksi bersama ke ruang pribadi.'));
+        if (!(await cloud.put(item, existing))) throw new Error(tr('Gagal memindahkan transaksi ke ruang pribadi.'));
+        await db.putInNamespace('', item);
+        await db.remove(existing.id);
+        state.items = state.items.filter((t) => t.id !== existing.id);
+      } else {
+        await db.putInNamespace('', item);
+        cloud.put(item, existing);
+      }
+      sortItems();
+      return;
+    }
+  }
   await db.put(item);
   if (existing) state.items[state.items.findIndex((t) => t.id === existing.id)] = item; else state.items.push(item);
   sortItems();
   if (ensureCats()) cloud.saveMeta();
-  cloud.put(item);
+  cloud.put(item, existing);
 }
 export async function removeTx(id) {
+  const existing = state.items.find((t) => t.id === id);
   await db.remove(id);
   state.items = state.items.filter((t) => t.id !== id);
-  cloud.remove(id);
+  cloud.remove(id, existing);
 }
 
 // ---------- what this expense does to the budget and the wallet ----------

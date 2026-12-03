@@ -22,19 +22,73 @@ import { go, render, renderNav, route } from './ui/shell.js';
 export async function main() {
   // opened from a "link sambungan": store the Firebase config, then start again with it
   if (cloud.takeConfigFromLink()) { location.reload(); return; }
-  await load();
-  applyTheme();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   window.addEventListener('hashchange', go);
   window.addEventListener('resize', () => renderNav());
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); state.deferredInstall = e; if (route === 'settings') render(); });
   $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') e.target.close(); });
   document.body.insertAdjacentHTML('beforeend', '<div class="drawer" id="drawer" hidden></div>');
-  initAutoHide();
   initSwipe();
   cloud.onChange(() => { renderNav(); if (route === 'settings' || route === 'more') render(); });
-  cloud.init({
+  await cloud.init({
     getItems: () => state.items,
+    async switchWorkspace({ family, shared, uid, localUid }) {
+      const personalNamespace = (id) => id ? `personal-${id}` : '';
+      if (uid) {
+        let owner = await db.getKVInNamespace('', 'cloudOwnerUid');
+        if (!owner) owner = await db.claimKVInNamespace('', 'cloudOwnerUid', uid);
+        if (!owner || owner === uid) {
+          const personal = personalNamespace(uid);
+          const [localItems, personalItems] = await Promise.all([db.getAllInNamespace(''), db.getAllInNamespace(personal)]);
+          const present = new Set(personalItems.map((item) => item.id));
+          const newItems = localItems.filter((item) => !present.has(item.id));
+          if (newItems.length) await db.putManyInNamespace(personal, newItems);
+          if (!owner) {
+            const keys = ['settings', 'budgets', 'mbudgets', 'budgetSubs', 'wallets', 'goals', 'notified', 'tagGroups', 'zakatConfig', 'familyData', 'cats', 'assets', 'privateWallets'];
+            for (const key of keys) {
+              const [localValue, personalValue] = await Promise.all([db.getKVInNamespace('', key), db.getKVInNamespace(personal, key)]);
+              if (localValue !== undefined && personalValue === undefined) await db.setKVInNamespace(personal, key, localValue);
+            }
+          }
+        }
+      }
+      state.sharedWorkspace = !!shared;
+      const namespace = shared && family && uid ? `family-${family.id}-${uid}` : personalNamespace(uid || localUid);
+      if (shared && family && uid) {
+        const personal = personalNamespace(uid);
+        const familyNamespace = namespace;
+        const legacyNamespace = `family-${family.id}`;
+        if (legacyNamespace !== familyNamespace) {
+          const [legacyItems, familyItems, privateWallets] = await Promise.all([
+            db.getAllInNamespace(legacyNamespace),
+            db.getAllInNamespace(familyNamespace),
+            db.getKVInNamespace(legacyNamespace, 'privateWallets'),
+          ]);
+          const existingIds = new Set(familyItems.map((item) => item.id));
+          const privateNames = new Set(Array.isArray(privateWallets) ? privateWallets : []);
+          const sharedItems = legacyItems.filter((item) =>
+            item.privacy !== 'private' &&
+            !privateNames.has(item.wallet) &&
+            !privateNames.has(item.toWallet) &&
+            !existingIds.has(item.id));
+          if (sharedItems.length) await db.putManyInNamespace(familyNamespace, sharedItems);
+          const keys = ['budgets', 'mbudgets', 'budgetSubs', 'wallets', 'goals', 'tagGroups', 'zakatConfig', 'familyData', 'cats', 'assets'];
+          for (const key of keys) {
+            const [legacyValue, familyValue] = await Promise.all([db.getKVInNamespace(legacyNamespace, key), db.getKVInNamespace(familyNamespace, key)]);
+            if (legacyValue !== undefined && familyValue === undefined) await db.setKVInNamespace(familyNamespace, key, legacyValue);
+          }
+        }
+        const [personalSettings, familySettings] = await Promise.all([db.getKVInNamespace(personal, 'settings'), db.getKVInNamespace(familyNamespace, 'settings')]);
+        if (personalSettings !== undefined && familySettings === undefined) await db.setKVInNamespace(familyNamespace, 'settings', personalSettings);
+      }
+      db.useNamespace(namespace);
+      await load();
+      render();
+    },
+    async setPrivateWallets(wallets) {
+      state.privateWallets = Array.isArray(wallets) ? [...new Set(wallets.filter((w) => typeof w === 'string').map((w) => w.trim().slice(0, 200)).filter(Boolean))] : [];
+      await db.setKV('privateWallets', state.privateWallets);
+      render();
+    },
     async setItems(items) {
       state.items = cleanItems(items);
       items = state.items;
@@ -64,6 +118,10 @@ export async function main() {
       render();
     },
   });
+  if (!cloud.enabled()) await load();
+  applyTheme();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  initAutoHide();
   initWelcome();
   await autoCopyBudget();
   initTitleCase();

@@ -12,7 +12,6 @@ import { ic } from '../ui/icons.js';
 import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
 import { emptyState, importBtn, render, route } from '../ui/shell.js';
 import { bindTxRows, groupedList } from '../ui/widgets.js';
-import { openBulkTxSheet } from './transaction-form.js';
 
 // ---------- transactions ----------
 const TX_SORTS = [
@@ -32,9 +31,6 @@ const sortTransactions = (list, order) => [...list].sort((a, b) => {
   if (order === 'note-asc') return (a.note || '').localeCompare(b.note || '', 'id') || -dateOrder;
   return -dateOrder;
 });
-const bindBulkButton = (page) => {
-  $('#tx-bulk', page)?.addEventListener('click', () => openBulkTxSheet());
-};
 export function resetFilter() {
   Object.assign(state.filter, { month: '', type: '', cat: '', sub: '', wallet: '', tagGroup: '', from: '', to: '', q: '' });
   state.shown = 120;
@@ -60,9 +56,7 @@ export function filtered() {
 }
 export function renderTx(page) {
   if (!state.items.length) {
-    page.innerHTML = `<div class="tx-tools tx-tools-empty"><button class="btn soft tx-bulk-btn" id="tx-bulk">${ic('plus')}<span>${tr('Tambah banyak')}</span></button></div>
-      ${emptyState('Belum ada transaksi', 'Impor file export Excel dari Budggt, atau tekan + untuk mencatat transaksi pertama.', importBtn())}`;
-    bindBulkButton(page);
+    page.innerHTML = `${emptyState('Belum ada transaksi', 'Impor file Excel atau CSV, atau tekan + untuk mencatat transaksi pertama.', importBtn())}`;
     return;
   }
   const f = state.filter;
@@ -88,9 +82,7 @@ export function renderTx(page) {
   const searching = state.txSearch || f.q;
   const grp = state.txView === 'group';
   page.innerHTML = `
-    <div class="tx-tools">${sortSelectMarkup('tx-sort', 'transactions', TX_SORTS, 'date-desc')}
-      <button class="btn soft tx-bulk-btn" id="tx-bulk">${ic('plus')}<span>${tr('Tambah banyak')}</span></button>
-    </div>
+    <div class="tx-tools">${sortSelectMarkup('tx-sort', 'transactions', TX_SORTS, 'date-desc')}</div>
     <div class="txbar">
       ${bar.html}
       <button class="icon-btn ${searching ? 'on' : ''}" id="search-btn" aria-label="${tr('Cari')}">${ic('search')}</button>
@@ -133,7 +125,6 @@ export function renderTx(page) {
   }));
   $('#filter-btn').onclick = openFilterSheet;
   bindSortSelect(page, 'tx-sort', 'transactions', () => { state.shown = 120; render(); });
-  bindBulkButton(page);
 }
 
 export function openFilterSheet() {

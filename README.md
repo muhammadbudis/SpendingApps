@@ -1,7 +1,10 @@
-# Ragad Apps (PWA) v6.4.17
+# Ragad Apps (PWA) v6.5.0
 
 Ragad Apps adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
+Halaman produk: https://muhammadbudis.github.io/SpendingApps/landing.html
+
+v6.5.0 menambahkan workspace keluarga dengan undangan email Google, pemisahan ruang pribadi, serta privasi transaksi dan dompet. Data lama tetap pribadi dan tidak dipindahkan otomatis. v6.4.19 menambahkan halaman produk publik yang responsif tanpa mengubah titik masuk PWA. v6.4.18 memperbarui input massal menjadi tabel per baris untuk pengeluaran, pemasukan, tabungan, dan transfer; impor transaksi kini menerima CSV selain Excel.
 
 v6.4.17 memakai alur redirect untuk login Google agar lebih kompatibel dengan browser yang membatasi popup, dan menampilkan kegagalan hasil redirect sebagai status login.
 
@@ -77,7 +80,8 @@ js/
   core/                  Data dan logika dasar, tanpa tampilan
     state.js             State aplikasi, load dari IndexedDB, helper transaksi
     db.js                IndexedDB (transaksi + pengaturan)
-    model.js             Bentuk data transaksi, saldo dompet, CSV
+    model.js             Bentuk data transaksi, saldo dompet, impor/ekspor CSV
+    csv.js               Parser CSV bersama untuk impor transaksi dan anggaran
     format.js            Format uang/angka/tanggal, sembunyikan nominal
     periods.js           Navigasi bulan, periode laporan
     i18n.js              Terjemahan Indonesia → Inggris
@@ -134,13 +138,15 @@ js/
     assets-sheets.js     Form utang/piutang, dompet, aset
     budgets.js           Anggaran
     goals.js             Target tabungan
-    data.js              Impor & Ekspor
+    data.js              Impor Excel / CSV & Ekspor
     settings.js          Pengaturan
     more.js              Menu "Lainnya" (HP)
 ```
 
-Impor Excel memakai ID transaksi stabil berdasarkan isi baris dan urutannya, sehingga file yang sama
-tidak membuat transaksi baru saat diimpor dari perangkat lain. Reset pada akun Firebase menghapus
+Impor transaksi menerima Excel (.xlsx) dan CSV dengan kolom tanggal, tipe, dan jumlah; kolom kategori,
+subkategori, dompet, tujuan, dan catatan bersifat opsional. Impor memakai ID transaksi stabil berdasarkan
+isi baris dan urutannya, sehingga file yang sama tidak membuat transaksi baru saat diimpor dari perangkat lain.
+Reset pada akun Firebase menghapus
 transaksi dan metadata (termasuk data Family Hub), lalu menyimpan penanda agar aplikasi versi baru tidak
 mengunggah kembali transaksi lokal yang lebih lama.
 
@@ -163,7 +169,7 @@ mengunggah kembali transaksi lokal yang lebih lama.
 | Scan struk: cara baca total / tanggal | `js/features/receipt/parse.js` |
 | Harga emas Antam: sumber / cara baca halaman | `scripts/gold/fetch-gold.mjs` (parseLmSell, parseLmBuyback, parseHargaEmasOrg) |
 | Nilai aset emas (Antam, dinar, perhiasan) | `js/services/gold.js` (goldValue, antamUnit) |
-| Import Excel Budggt | `js/lib/xlsx-reader.js`, `js/core/model.js` (rowsToTransactions) |
+| Import transaksi Excel / CSV | `js/lib/xlsx-reader.js`, `js/core/csv.js`, `js/core/model.js` (rowsToTransactions) |
 
 ## Nama & login (v6.4)
 
@@ -217,10 +223,10 @@ Uji di komputer: `node scripts/gold/fetch-gold.mjs` (Node 20+), lihat hasilnya d
   Firebase, impor Excel/CSV, dan jawaban AI struk. Field dicek tipenya, panjangnya dibatasi, angka dibatasi, karakter
   kontrol dan kunci berbahaya (`__proto__`) dibuang, ikon hanya boleh emoji pendek.
 - **Semua teks dari pengguna di-escape** (`esc()`) sebelum masuk HTML.
-- **Batas ukuran file**: Excel 25 MB, backup 50 MB, CSV anggaran 10 MB, foto struk 25 MB.
+- **Batas ukuran file**: Excel 25 MB, backup 50 MB, CSV transaksi/anggaran 10 MB, foto struk 25 MB.
 - **Ekspor CSV aman dibuka di Excel**: sel yang diawali `= + - @` diberi tanda `'` supaya tidak dijalankan sebagai rumus.
 - **Kunci API Claude** (opsional) disimpan hanya di IndexedDB perangkat (`receiptKey`), tidak ikut backup atau sinkronisasi.
-- **Firestore**: pakai aturan di SETUP-GOOGLE.md (hanya pemilik akun yang bisa baca/tulis datanya).
+- **Firestore**: pakai aturan di SETUP-GOOGLE.md; data pribadi dibatasi ke UID, dan data keluarga dibatasi ke anggota workspace yang terdaftar.
 - **Library luar dikunci versinya** (Tesseract 6.0.1, Anthropic SDK 1.7.0, Firebase) supaya tidak berubah diam-diam.
 
 ## Menjalankan di komputer
@@ -254,4 +260,5 @@ lalu buka http://localhost:8080
 4. Klik **Commit changes**.
 5. File lama di root (app.js, styles.css, db.js, dll. dari versi 4.x) sudah tidak dipakai. Boleh dihapus lewat GitHub supaya repo rapi; aplikasi tetap jalan walau belum dihapus.
 
-Data tersimpan di perangkat (IndexedDB) dan, setelah login Google, di Firebase Firestore.
+Data tersimpan di IndexedDB yang dipisah per akun dan workspace. Data lokal lama pada perangkat diklaim oleh akun
+Google pertama yang login setelah fitur ini dipakai; akun lain tidak mewarisi cache tersebut.

@@ -1,10 +1,11 @@
-// Impor & Ekspor page: Excel import, CSV export, backup / restore.
+// Impor & Ekspor page: Excel / CSV import, CSV export, backup / restore.
 import { checkFile, cleanItems, cleanMeta } from '../core/sanitize.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr } from '../core/i18n.js';
 import { monthName, num, today } from '../core/format.js';
-import { newOnly, rowsToTransactions, toCsv, TYPES } from '../core/model.js';
+import { newOnly, rowsToTransactions, toCsv } from '../core/model.js';
+import { parseCsvRows } from '../core/csv.js';
 import { load, months, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { readXlsx } from '../lib/xlsx-reader.js';
@@ -15,9 +16,10 @@ import { render, renderNav, toast } from '../ui/shell.js';
 export function renderData(page) {
   const ms = months();
   page.innerHTML = `
-    <div class="card"><div class="card-head"><h2>${tr('Impor dari Excel')}</h2></div>
-      <label class="drop" id="drop">${ic('upload')}<b>${tr('Pilih file .xlsx')}</b><span class="small">${tr('atau seret file ke sini')}</span>
-        <input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+    <div class="card"><div class="card-head"><h2>${tr('Impor dari Excel / CSV')}</h2></div>
+      <label class="drop" id="drop">${ic('upload')}<b>${tr('Pilih file .xlsx atau .csv')}</b><span class="small">${tr('atau seret file ke sini')}</span>
+        <input type="file" id="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+      <p class="small muted" style="margin-top:10px">${tr('CSV memerlukan kolom Tanggal, Tipe, dan Jumlah; kolom lain opsional.')}</p>
       <div class="spacer"></div>
       <div class="seg" id="imode" style="margin-top:12px"><button type="button" data-v="merge" aria-pressed="true">${tr('Gabungkan')}</button><button type="button" data-v="replace" aria-pressed="false">${tr('Ganti semua')}</button></div>
       <p class="muted small" style="margin-top:10px">${tr('Gabungkan akan melewati transaksi yang sudah ada, jadi aman untuk impor ulang file terbaru.')}</p>
@@ -39,11 +41,21 @@ export function renderData(page) {
     if (mode === 'replace' && state.items.length && !confirm(tr('Ganti {n} transaksi yang ada dengan isi file ini?', { n: num(state.items.length) }))) return;
     status.textContent = tr('Membaca file…');
     try {
-      checkFile(file, 'xlsx');
-      const { rows, sheetName } = await readXlsx(await file.arrayBuffer());
+      const isCsv = /\.csv$/i.test(file.name);
+      if (!isCsv && !/\.xlsx$/i.test(file.name)) throw new Error(tr('Pilih file .xlsx atau .csv.'));
+      checkFile(file, isCsv ? 'csv' : 'xlsx');
+      const { rows, sheetName } = isCsv
+        ? { rows: parseCsvRows(await file.text()), sheetName: file.name }
+        : await readXlsx(await file.arrayBuffer());
       const parsed = await rowsToTransactions(rows);
-      const items = cleanItems(parsed.items), skipped = parsed.skipped;
+      let items = cleanItems(parsed.items), skipped = parsed.skipped;
       if (!items.length) throw new Error('Tidak ada transaksi yang terbaca dari file ini.');
+      if (cloud.isFamilyWorkspace()) {
+        if (items.some((item) => state.privateWallets.includes(item.wallet) || state.privateWallets.includes(item.toWallet))) {
+          throw new Error(tr('File ini memakai dompet pribadi. Impor dari ruang pribadi agar datanya tidak dibagikan.'));
+        }
+        items = items.map((item) => ({ ...item, privacy: 'shared' }));
+      }
       let added = items;
       if (mode === 'replace') await db.clear(); else added = newOnly(state.items, items);
       await db.putMany(added);
@@ -53,7 +65,7 @@ export function renderData(page) {
       db.persist();
       const dup = items.length - added.length;
       status.innerHTML = `<span class="pos">✓</span> ` + esc(
-        tr('Berhasil: {n} transaksi ditambahkan dari sheet "{s}"', { n: num(added.length), s: sheetName }) +
+        tr('Berhasil: {n} transaksi ditambahkan dari file "{s}"', { n: num(added.length), s: sheetName }) +
         (dup ? tr(', {n} sudah ada dan dilewati', { n: num(dup) }) : '') +
         (skipped.length ? tr(', {n} baris tidak valid (baris {rows})', { n: skipped.length, rows: skipped.slice(0, 5).join(', ') }) : '') + '.');
       toast(tr('Impor selesai'));
@@ -74,7 +86,7 @@ export function renderData(page) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   };
   $('#csv').onclick = () => download(toCsv(state.items), `catatan-belanja-${today()}.csv`, 'text/csv;charset=utf-8');
-  $('#backup').onclick = () => download(JSON.stringify({ app: 'catatan-belanja', version: 2, exportedAt: new Date().toISOString(), transactions: state.items, budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData }, null, 1), `catatan-belanja-backup-${today()}.json`, 'application/json');
+  $('#backup').onclick = () => download(JSON.stringify({ app: 'catatan-belanja', version: 2, exportedAt: new Date().toISOString(), transactions: state.items.map((item) => cloud.isFamilyWorkspace() ? { ...item, privacy: 'shared' } : item), budgets: state.budgets, mbudgets: state.mbudgets, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData }, null, 1), `catatan-belanja-backup-${today()}.json`, 'application/json');
   $('#restore').onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -82,6 +94,9 @@ export function renderData(page) {
       checkFile(file, 'json');
       const data = JSON.parse(await file.text());
       if (!data || !Array.isArray(data.transactions)) throw new Error(tr('File backup tidak valid.'));
+      if (cloud.isFamilyWorkspace() && data.transactions.some((item) => item?.privacy !== 'shared')) {
+        throw new Error(tr('Backup berisi data pribadi atau format lama. Buka ruang pribadi untuk memulihkannya agar tidak dibagikan.'));
+      }
       if (!confirm(tr('Ganti semua data dengan isi backup ({n} transaksi)?', { n: num(data.transactions.length) }))) return;
       // every field is type-checked and length-limited; unknown or unsafe values are dropped
       const clean = cleanItems(data.transactions);
@@ -102,7 +117,9 @@ export function renderData(page) {
   };
   $('#wipe').onclick = async () => {
     const online = !!cloud.currentUser();
-    const msg = online
+    const msg = online && cloud.isFamilyWorkspace()
+      ? tr('Reset semua transaksi dan pengaturan bersama di workspace keluarga ini? Perubahan berlaku untuk seluruh anggota. Data pribadi Anda di ruang pribadi tidak ikut dihapus.')
+      : online
       ? tr('Reset SEMUA data di perangkat ini DAN di cloud (akun {e})? Data keuangan, acuan zakat, agenda, perawatan rumah, jurnal, dan tautan Family Hub akan dihapus dari akun ini serta perangkat lain yang tersinkron. Tindakan ini tidak bisa dibatalkan. Pastikan perangkat lain memuat versi terbaru dan online agar salinan lama tidak kembali.', { e: cloud.currentUser().email || '' })
       : tr('Hapus semua data keuangan, zakat, dan Family Hub dari perangkat ini? Tindakan ini tidak bisa dibatalkan.');
     if (!confirm(msg)) return;

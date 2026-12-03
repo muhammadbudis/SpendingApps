@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v50';
+const CACHE = 'catatan-belanja-v53';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -24,6 +24,7 @@ const SHELL = [
   'css/home-hub.css',
   'css/goals.css',
   'css/layout.css',
+  'css/landing.css',
   'css/menu-dropdowns-assets.css',
   'css/receipt.css',
   'css/sheet.css',
@@ -33,9 +34,11 @@ const SHELL = [
   'css/transactions-header.css',
   'css/transactions.css',
   'index.html',
+  'landing.html',
   'js/app.js',
   'js/boot.js',
   'js/config/firebase-config.js',
+  'js/core/csv.js',
   'js/core/db.js',
   'js/core/dedupe.js',
   'js/core/format.js',
@@ -118,11 +121,14 @@ self.addEventListener('fetch', (e) => {
   }
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // the update check must always ask the server
-  if (new URL(req.url).pathname.endsWith('/version.json')) return;
+  const url = new URL(req.url);
+  if (url.pathname.endsWith('/version.json')) return;
   // network first (so new versions show up right away), cache when offline or slow
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const key = req.mode === 'navigate' ? 'index.html' : req;
+      const appPath = new URL('./', self.registration.scope).pathname;
+      const isAppEntry = url.pathname === appPath || url.pathname === `${appPath}index.html`;
+      const key = req.mode === 'navigate' && isAppEntry ? 'index.html' : req;
       const cached = await cache.match(key, { ignoreSearch: true });
       const network = fetch(req, { cache: 'no-cache' }).then((res) => {
         if (res.ok && res.type === 'basic') cache.put(key, res.clone());

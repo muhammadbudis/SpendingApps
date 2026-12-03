@@ -19,7 +19,7 @@ export const TYPES = {
 const TYPE_FROM_LABEL = {
   pengeluaran: 'expense', expense: 'expense', keluar: 'expense',
   pemasukan: 'income', income: 'income', masuk: 'income',
-  transfer: 'transfer',
+  transfer: 'transfer', tabungan: 'transfer', saving: 'transfer', savings: 'transfer',
 };
 
 export const COLUMNS = ['Tanggal', 'Tipe', 'Jumlah', 'Kategori', 'Sub Kategori', 'Dompet', 'Ke Dompet', 'Catatan'];
