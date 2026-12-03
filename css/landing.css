@@ -110,7 +110,12 @@ h1, h2, h3, p { margin: 0; }
 .lp-steps p { margin-top: 5px; color: var(--lp-muted); font-size: 14px; line-height: 1.55; }
 
 .lp-data-section { padding-top: 72px; padding-bottom: 72px; }
-.lp-data-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: clamp(24px, 4vw, 42px); border-radius: 24px; background: #eff5f0; }
+.lp-data-card { display: flex; flex-direction: column; align-items: stretch; gap: 22px; padding: clamp(24px, 4vw, 42px); border-radius: 24px; background: #eff5f0; }
+.lp-data-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 24px; }
+.lp-storage-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lp-storage-options article { padding: 18px; border: 1px solid #d7e8dc; border-radius: 15px; background: #fff; }
+.lp-storage-options h3 { font-size: 15px; }
+.lp-storage-options p { margin-top: 7px; color: var(--lp-muted); font-size: 13px; line-height: 1.6; }
 .lp-data-mark { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #d7e8dc; border-radius: 15px; background: #fff; color: var(--lp-green); font-size: 23px; font-weight: 700; }
 .lp-data-card h2 { font-size: clamp(25px, 3vw, 34px); }
 .lp-data-card p:last-child { max-width: 680px; margin-top: 10px; color: var(--lp-muted); font-size: 14px; line-height: 1.65; }
@@ -147,8 +152,7 @@ h1, h2, h3, p { margin: 0; }
   .lp-goal-card { min-height: 80px; }
   .lp-proof-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lp-data-card { grid-template-columns: auto minmax(0, 1fr); }
-  .lp-data-card .lp-button { grid-column: 2; justify-self: start; }
+  .lp-data-heading { gap: 16px; }
 }
 
 @media (max-width: 640px) {
@@ -198,11 +202,13 @@ h1, h2, h3, p { margin: 0; }
   .lp-steps { gap: 9px; }
   .lp-steps li { padding: 16px; }
   .lp-data-section { padding: 48px 0; }
-  .lp-data-card { grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 21px; border-radius: 19px; }
+  .lp-data-card { gap: 14px; padding: 21px; border-radius: 19px; }
+  .lp-data-heading { gap: 14px; }
+  .lp-storage-options { grid-template-columns: minmax(0, 1fr); }
   .lp-data-mark { width: 40px; height: 40px; border-radius: 12px; }
   .lp-data-card h2 { font-size: 25px; }
   .lp-data-card p:last-child { font-size: 13px; }
-  .lp-data-card .lp-button { grid-column: 1 / -1; justify-self: stretch; }
+  .lp-data-card .lp-button { width: 100%; }
   .lp-faq { padding-top: 42px; }
   .lp-faq-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 22px; }
   .lp-faq details { padding: 16px; }
