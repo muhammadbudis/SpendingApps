@@ -1,7 +1,13 @@
-// Paste your Firebase web app config here to turn on Google sign-in and cloud sync.
-// Firebase console → Project settings → General → Your apps → Web app → "SDK setup and configuration" → Config.
-// Leave it as null to keep data only on this device.
-export const firebaseConfig = null;
+// Public Firebase web config for Google sign-in and cloud sync.
+// Protect user data with Firebase Authentication and Firestore Rules; never put service-account keys here.
+export const firebaseConfig = {
+  apiKey: 'AIzaSyC-O2zHlUr-o-1KhcIMNEelIlO0kZnGoO0',
+  authDomain: 'spending-tracker-eee48.firebaseapp.com',
+  projectId: 'spending-tracker-eee48',
+  storageBucket: 'spending-tracker-eee48.firebasestorage.app',
+  messagingSenderId: '377319733628',
+  appId: '1:377319733628:web:da85da1942f8e601ef4cf9',
+};
 
 // Push notifications when the app is closed (optional, see SETUP-PUSH.md).
 // Firebase console → Project settings → Cloud Messaging → Web Push certificates → Key pair.

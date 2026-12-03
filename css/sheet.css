@@ -46,7 +46,29 @@ dialog.sheet::backdrop { background: rgb(20 26 24 / 0.45); backdrop-filter: blur
 
 /* ---------- transaction sheet (v5.7) ---------- */
 dialog.sheet:has(.txs) { max-width: 520px; }
+dialog.sheet:has(.bulk-txs) { max-width: 860px; }
 .txs { gap: 18px; }
+.bulk-txs { gap: 14px; }
+.bulk-help { margin: -8px 0 0; line-height: 1.45; }
+.bulk-shared { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bulk-shared .field:last-child { grid-column: 1 / -1; }
+.bulk-rows-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.bulk-rows { display: flex; flex-direction: column; gap: 10px; }
+.bulk-row { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); }
+.bulk-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.bulk-row-head b { font-size: 13px; }
+.bulk-row-head .bulk-remove { width: 34px; height: 34px; color: var(--muted); }
+.bulk-row-head .bulk-remove:disabled { opacity: .35; cursor: default; }
+.bulk-row-head .bulk-remove svg.i { width: 17px; height: 17px; }
+.bulk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bulk-grid .field { min-width: 0; }
+.bulk-grid .field > span { font-size: 11.5px; }
+.bulk-grid .field input, .bulk-grid .field select { min-width: 0; min-height: 44px; padding: 10px 11px; border-radius: 12px; font-size: 14px; }
+.bulk-amount { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 11px; border: 1.5px solid transparent; border-radius: 12px; background: var(--surface); }
+.bulk-amount:focus-within { border-color: var(--primary); }
+.bulk-amount > span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.bulk-amount input { min-width: 0; width: 100%; padding: 0 !important; border: 0 !important; background: none !important; outline: none; font-size: 15px !important; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bulk-add-row { margin-top: -6px; }
 .txs .sheet-head { position: sticky; top: 0; z-index: 3; background: var(--surface); margin: -10px -20px 0; padding: 12px 20px 8px; }
 .ttabs { display: flex; gap: 8px; }
 .ttabs button {
@@ -130,4 +152,13 @@ dialog.sheet:has(.txs) { max-width: 520px; }
   .txs .sheet-head { margin: -22px -28px 0; padding: 20px 28px 10px; }
   .tfoot { margin: 0 -28px -24px; padding: 6px 28px 22px; bottom: -24px; }
   .sheet-head h2 { font-size: 20px; }
+  .bulk-shared { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bulk-shared .field:last-child { grid-column: auto; }
+  .bulk-grid { grid-template-columns: minmax(110px, .75fr) minmax(145px, 1.1fr) minmax(135px, 1fr) minmax(150px, 1.2fr); }
+}
+@media (max-width: 360px) {
+  .bulk-shared { gap: 8px; }
+  .bulk-grid { gap: 8px; }
+  .bulk-row { padding: 10px; }
+  .bulk-grid .field input, .bulk-grid .field select { padding: 9px 8px; }
 }

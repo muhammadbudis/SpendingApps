@@ -22,6 +22,10 @@
 .sort-select { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 0 10px; }
 .sort-select > span { color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .sort-select select { width: auto; max-width: 100%; min-height: 40px; padding: 8px 34px 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font-size: 14px; }
+@media (max-width: 899px) {
+  .sort-select { width: 100%; justify-content: flex-start; }
+  .sort-select select { flex: 1 1 0%; width: 0; min-width: 0; text-overflow: ellipsis; }
+}
 .badge-dot { position: relative; }
 .badge-dot::after { content: ''; position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 

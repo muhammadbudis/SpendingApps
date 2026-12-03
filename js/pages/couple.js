@@ -28,7 +28,7 @@ export function renderCouple(page) {
       <div><p class="eyebrow">${tr('Berdua')}</p><h2>${tr('Rawat kedekatan lewat momen kecil')}</h2>
         <p class="muted small">${tr('Catat kenangan, refleksi harian, dan simpan tautan yang sering dibutuhkan.')}</p></div>
     </section>
-    <p class="family-privacy-note">${ic('lock')}<span>${tr('Jurnal dan catatan keluarga tersinkron ke perangkat yang memakai akun Firebase yang sama. Gunakan hanya dengan akun keluarga yang Anda percaya.')}</span></p>
+    <p class="family-privacy-note">${ic('lock')}<span>${tr('Jurnal dan catatan keluarga tersinkron ke perangkat yang login dengan akun Google yang sama. Bagikan akses hanya dengan keluarga yang Anda percaya.')}</span></p>
     <section class="card family-form-card">
       <div class="card-head"><h2>${tr('Momen berdua')}</h2><span class="muted small">${tr('{n} kenangan', { n: moments.length })}</span></div>
       ${moments.length ? `<div class="family-timeline">${moments.map((x) => `<article class="family-timeline-item">

@@ -373,6 +373,155 @@ export function openTxSheet(existing, preset = {}) {
   sheet.showModal();
   if (!existing) $('#tamount', sheet).focus();
 }
+
+export function openBulkTxSheet() {
+  const sheet = $('#sheet');
+  const last = state.items.find((t) => !isAdjustment(t));
+  const walletNames = allWallets().map(([name]) => name);
+  let type = 'expense';
+  let nextRowId = 2;
+  const categoryOptions = (selected = '') => {
+    const groups = catGroups(type).filter((g) => !SYSTEM_CATS.has(g.name));
+    return `<option value="">${tr('— Pilih kategori —')}</option>${groups.map((g) =>
+      `<option value="${esc(g.name)}" ${g.name === selected ? 'selected' : ''}>${esc(tr(g.name))}</option>`).join('')}`;
+  };
+  const subcategoryOptions = (category, selected = '') => {
+    const subs = catSubs(category);
+    return `<option value="">${tr('— Tanpa sub kategori —')}</option>${subs.map((name) =>
+      `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(name)}</option>`).join('')}`;
+  };
+  const rowMarkup = (id) => `<section class="bulk-row" data-row="${id}">
+    <div class="bulk-row-head"><b data-row-label></b><button type="button" class="icon-btn flat bulk-remove" data-remove-row aria-label="${tr('Hapus baris')}" title="${tr('Hapus baris')}">${ic('trash')}</button></div>
+    <div class="bulk-grid">
+      <label class="field"><span>${tr('Jumlah')}</span><div class="bulk-amount"><span>Rp</span><input data-amount inputmode="numeric" autocomplete="off" placeholder="0" aria-label="${tr('Jumlah')}"></div></label>
+      <label class="field"><span>${tr('Kategori')}</span><select data-category>${categoryOptions()}</select></label>
+      <label class="field"><span>${tr('Sub kategori')}</span><select data-subcategory>${subcategoryOptions('')}</select></label>
+      <label class="field"><span>${tr('Catatan')}</span><input data-note autocomplete="off" placeholder="${tr('mis. Belanja sayur')}"></label>
+    </div>
+  </section>`;
+  const renumberRows = () => $$('.bulk-row', sheet).forEach((row, i) => {
+    $('[data-row-label]', row).textContent = tr('Baris {n}', { n: i + 1 });
+    $('[data-remove-row]', row).disabled = $$('.bulk-row', sheet).length === 1;
+  });
+  const updateCategoryRows = () => $$('.bulk-row', sheet).forEach((row) => {
+    const category = $('[data-category]', row);
+    const selected = category.value;
+    category.innerHTML = categoryOptions(selected);
+    const subcategory = $('[data-subcategory]', row);
+    const selectedSub = subcategory.value;
+    subcategory.innerHTML = subcategoryOptions(category.value, selectedSub);
+  });
+  const updateSubcategory = (row) => {
+    const category = $('[data-category]', row);
+    const subcategory = $('[data-subcategory]', row);
+    const selected = subcategory.value;
+    subcategory.innerHTML = subcategoryOptions(category.value, selected);
+  };
+
+  sheet.innerHTML = `<form class="sheet-in txs bulk-txs" id="bulk-txf" novalidate>
+    <div class="grab"></div>
+    <div class="sheet-head"><h2>${tr('Tambah banyak')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    <p class="small muted bulk-help">${tr('Jenis, tanggal, dan dompet berlaku untuk semua baris. Untuk transfer atau tabungan, gunakan tambah transaksi biasa.')}</p>
+    <div class="bulk-shared">
+      <label class="field"><span>${tr('Jenis transaksi')}</span><select id="bulk-type">
+        <option value="expense">${tr('Pengeluaran')}</option><option value="income">${tr('Pemasukan')}</option>
+      </select></label>
+      <label class="field"><span>${tr('Tanggal')}</span><input id="bulk-date" type="date" value="${today()}"></label>
+      <label class="field"><span>${tr('Dompet')}</span><input id="bulk-wallet" list="bulk-wallet-list" value="${esc(last?.wallet || '')}" autocomplete="off" placeholder="${tr('Pilih atau ketik')}">
+        <datalist id="bulk-wallet-list">${walletNames.map((name) => `<option value="${esc(name)}">`).join('')}</datalist></label>
+    </div>
+    <div class="bulk-rows-head"><b>${tr('Baris transaksi')}</b><span class="small muted">${tr('Baris kosong akan dilewati.')}</span></div>
+    <div class="bulk-rows" id="bulk-rows">${rowMarkup(0)}${rowMarkup(1)}</div>
+    <button type="button" class="btn ghost block bulk-add-row" id="bulk-add-row">${ic('plus')}${tr('Tambah baris')}</button>
+    <div class="tfoot"><p class="error" id="bulk-error" role="alert"></p>
+      <div class="actions"><button type="submit" class="btn primary">${tr('Simpan semua transaksi')}</button></div>
+    </div>
+  </form>`;
+  renumberRows();
+
+  const rows = $('#bulk-rows', sheet);
+  $('#bulk-type', sheet).addEventListener('change', (event) => {
+    type = event.target.value;
+    updateCategoryRows();
+  });
+  rows.addEventListener('change', (event) => {
+    if (event.target.matches('[data-category]')) updateSubcategory(event.target.closest('.bulk-row'));
+  });
+  rows.addEventListener('click', (event) => {
+    const remove = event.target.closest('[data-remove-row]');
+    if (!remove) return;
+    remove.closest('.bulk-row').remove();
+    renumberRows();
+  });
+  rows.addEventListener('blur', (event) => {
+    if (!event.target.matches('[data-amount]')) return;
+    const digits = event.target.value.replace(/\D/g, '');
+    event.target.value = digits ? num(Number(digits)) : '';
+  }, true);
+  $('#bulk-add-row', sheet).addEventListener('click', () => {
+    rows.insertAdjacentHTML('beforeend', rowMarkup(nextRowId++));
+    renumberRows();
+    const row = rows.lastElementChild;
+    row.scrollIntoView({ block: 'nearest' });
+    $('[data-amount]', row).focus();
+  });
+  $('[data-close]', sheet).onclick = () => sheet.close();
+  $('#bulk-txf', sheet).addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const error = $('#bulk-error', sheet);
+    const saveButton = $('button[type="submit"]', sheet);
+    const fail = (message, target) => {
+      error.textContent = message;
+      target?.focus();
+      target?.scrollIntoView({ block: 'nearest' });
+    };
+    const date = $('#bulk-date', sheet).value;
+    const wallet = $('#bulk-wallet', sheet).value.trim();
+    if (!date) return fail(tr('Tanggal wajib diisi.'), $('#bulk-date', sheet));
+    if (!wallet) return fail(tr('Pilih dompet.'), $('#bulk-wallet', sheet));
+
+    const items = [];
+    for (const [index, row] of $$('.bulk-row', sheet).entries()) {
+      const amountInput = $('[data-amount]', row);
+      const amountText = amountInput.value.trim();
+      const category = $('[data-category]', row).value;
+      const subcategory = $('[data-subcategory]', row).value;
+      const note = $('[data-note]', row).value.trim();
+      if (!amountText && !category && !subcategory && !note) continue;
+      const amount = Number(amountText.replace(/\D/g, '')) || 0;
+      if (!amount) return fail(tr('Baris {n}: nominal harus lebih dari 0.', { n: index + 1 }), amountInput);
+      if (!category) return fail(tr('Baris {n}: pilih kategori.', { n: index + 1 }), $('[data-category]', row));
+      items.push({
+        id: newId(), createdAt: Date.now() + items.length, type, amount, date,
+        category, subcategory, wallet, toWallet: '', note, tags: [],
+      });
+    }
+    if (!items.length) return fail(tr('Tambahkan setidaknya satu transaksi.'), $('[data-amount]', sheet));
+
+    error.textContent = '';
+    saveButton.disabled = true;
+    try {
+      await db.putMany(items);
+      state.items.push(...items);
+      sortItems();
+      if (ensureCats()) cloud.saveMeta();
+      await cloud.putMany(items);
+    } catch (e) {
+      saveButton.disabled = false;
+      error.textContent = tr('Gagal menyimpan: {error}', { error: e?.message || String(e) });
+      error.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    sheet.close();
+    toast(tr('{n} transaksi disimpan', { n: items.length }));
+    render();
+    if (type === 'expense') await checkBudgets();
+    if (type === 'income') import('../features/notifications.js').then((m) => m.runChecks());
+  });
+  sheet.showModal();
+  $('[data-amount]', sheet).focus();
+}
+
 export async function saveTx(item, existing) {
   await db.put(item);
   if (existing) state.items[state.items.findIndex((t) => t.id === existing.id)] = item; else state.items.push(item);

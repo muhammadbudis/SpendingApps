@@ -1,6 +1,5 @@
 // First screen: sign in with Google (cloud sync) or carry on without an account.
-// Also the in-app Firebase setup, so connecting to the cloud needs no file editing:
-// paste the config once, then share a "link sambungan" to set up other devices.
+// The in-app Firebase setup remains a fallback for builds without an app-owned config.
 import * as cloud from '../services/cloud.js';
 import { t as tr } from '../core/i18n.js';
 import { $, APP_NAME, esc } from '../core/utils.js';
@@ -120,7 +119,7 @@ export function openCloudSetup() {
 
 // settings: share the setup with other devices, or disconnect this device
 export function cloudSetupExtras() {
-  if (!cloud.enabled()) return '';
+  if (!cloud.enabled() || cloud.configSource() === 'file') return '';
   return `<div class="cs-extra">
     <button class="btn ghost sm" id="cs-link">${ic('copy')}${tr('Salin link sambungan untuk HP lain')}</button>
     ${cloud.configSource() === 'device' ? `<button class="btn ghost sm" id="cs-forget">${tr('Putuskan dari Firebase')}</button>` : ''}

@@ -14,7 +14,7 @@ export function accountCard() {
   const st = cloud.getStatus();
   if (!cloud.enabled()) {
     return `<div class="card account"><span class="mi">${ic('globe')}</span><div class="txt"><b>${tr('Belum tersambung ke cloud')}</b>
-      <small>${tr('Data saat ini hanya tersimpan di perangkat ini. Sambungkan sekali ke Firebase (gratis), lalu login dengan Google supaya data tersimpan di cloud.')}</small></div>
+      <small>${tr('Data saat ini hanya tersimpan di perangkat ini. Login dengan Google agar data tersimpan otomatis di cloud.')}</small></div>
       <button class="btn google" id="cs-open">${googleLogo()}${tr('Sambungkan ke Google')}</button></div>`;
   }
   if (!st.user) {

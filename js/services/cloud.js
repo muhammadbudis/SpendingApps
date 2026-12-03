@@ -93,7 +93,7 @@ export async function init(appHooks) {
   setStatus('loading'); // until Firebase says whether someone is signed in
   try {
     const { auth, authMod } = await load();
-    authMod.getRedirectResult(auth).catch(() => {});
+    authMod.getRedirectResult(auth).catch((e) => setStatus('error', e.message || String(e)));
     authMod.onAuthStateChanged(auth, (u) => {
       user = u;
       gen++;
@@ -111,14 +111,10 @@ export async function signIn() {
   const provider = new authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
-    await authMod.signInWithPopup(auth, provider);
+    await authMod.signInWithRedirect(auth, provider);
   } catch (e) {
-    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
-      await authMod.signInWithRedirect(auth, provider);
-    } else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
-      setStatus('error', e.message);
-      throw e;
-    }
+    setStatus('error', e.message || String(e));
+    throw e;
   }
 }
 export async function signOut() {

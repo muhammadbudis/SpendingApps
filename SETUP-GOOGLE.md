@@ -1,12 +1,12 @@
-# Mengaktifkan login Google & simpan data di cloud
+# Setup Firebase oleh pemilik aplikasi
 
-> **Cara termudah (v6.4):** buka aplikasi → **Sambungkan ke Google** (di layar awal atau Pengaturan).
-> Aplikasi menuntun 4 langkah dengan tombol yang langsung membuka halaman Firebase yang tepat, tombol salin
-> domain dan aturan, lalu Anda cukup **menempel kode firebaseConfig** di aplikasi. Tidak perlu mengedit file.
-> HP/laptop lain: Pengaturan → **Salin link sambungan untuk HP lain**, buka link itu di perangkat lain, login Google.
->
-> Langkah manual di bawah tetap berlaku. Mengisi `js/config/firebase-config.js` membuat semua perangkat langsung
-> tersambung tanpa link (dan lebih diutamakan daripada konfigurasi yang ditempel).
+Pemilik aplikasi menyiapkan Firebase satu kali sebelum merilis atau menerapkan aplikasi. Setelah konfigurasi
+disediakan di `js/config/firebase-config.js`, pengguna cukup menekan **Masuk dengan Google**; mereka tidak perlu
+membuat project, memasukkan kode, atau memahami Firebase.
+
+Firebase Web config memang ditujukan untuk aplikasi web publik. Jangan pernah menambahkan service-account key
+atau private key ke repository/browser. Lindungi data pengguna dengan Authentication, domain yang diizinkan,
+dan Firestore Rules di bawah.
 
 Aplikasi memakai **Firebase** (gratis untuk pemakaian pribadi) supaya bisa login dengan akun Google
 dan data tersimpan otomatis di cloud, sama di HP dan laptop. Kira-kira 10 menit.
@@ -47,8 +47,8 @@ service cloud.firestore {
 3. Salin bagian `const firebaseConfig = { ... }`.
 
 ## 5. Masukkan ke aplikasi
-1. Di GitHub, buka file `js/config/firebase-config.js` di repo SpendingApps → ikon ✏ (Edit).
-2. Ganti baris `export const firebaseConfig = null;` dengan:
+1. Pemilik aplikasi memasukkan konfigurasi ini ke `js/config/firebase-config.js` sebelum deploy.
+2. Isi objek `firebaseConfig`:
    ```js
    export const firebaseConfig = {
      apiKey: '...',
@@ -60,8 +60,8 @@ service cloud.firestore {
    };
    ```
    (isi sesuai yang Anda salin; `apiKey` Firebase memang aman dipasang di aplikasi web, yang menjaga data adalah aturan di langkah 3).
-3. **Commit changes**. Tunggu ±1 menit, buka aplikasi dan muat ulang 2 kali.
-4. Buka **Lainnya → Pengaturan → Masuk dengan Google**.
+3. Pastikan Google sign-in aktif, domain publik terdaftar, dan Firestore Rules sudah dipublikasikan.
+4. Deploy aplikasi. Setelah itu pengguna cukup menekan **Masuk dengan Google**.
 
 Saat pertama login, semua data yang sudah ada di perangkat diunggah ke akun Anda. Setelah itu,
 setiap perubahan tersimpan otomatis ke cloud dan muncul juga di perangkat lain yang login dengan akun yang sama.

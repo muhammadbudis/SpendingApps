@@ -133,7 +133,7 @@ export function renderZakat(page) {
             <label class="field"><span>${tr('Tanggal Hari Raya Idulfitri')}</span><input id="zk-eid-date" type="date" value="${esc(config.fitrahEidDate)}"></label>
             <label class="field"><span>${tr('Waktu salat Id di daerah Anda')}</span><input id="zk-eid-time" type="time" value="${esc(config.fitrahPrayerTime)}"></label>
             <label class="zakat-check"><input id="zk-reminder" type="checkbox" ${config.fitrahReminderEnabled ? 'checked' : ''}><span>${tr('Aktifkan pengingat zakat fitrah')}</span></label>
-            <p class="muted small">${tr('Perlu izin notifikasi. Pengiriman saat aplikasi tertutup bergantung pada browser atau Firebase Push.')}</p>
+            <p class="muted small">${tr('Perlu izin notifikasi. Pengiriman saat aplikasi tertutup bergantung pada dukungan browser.')}</p>
           </div>
         </div>
         <p class="error" id="zakat-error" role="alert"></p>

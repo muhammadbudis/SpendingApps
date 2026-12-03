@@ -1,7 +1,17 @@
-# Ragad Apps (PWA) v6.4.12
+# Ragad Apps (PWA) v6.4.17
 
 Ragad Apps adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
+
+v6.4.17 memakai alur redirect untuk login Google agar lebih kompatibel dengan browser yang membatasi popup, dan menampilkan kegagalan hasil redirect sebagai status login.
+
+v6.4.16 merapikan keterangan notifikasi dan sinkronisasi agar pengguna cukup memakai login Google tanpa perlu memahami konfigurasi layanan di balik aplikasi.
+
+v6.4.15 mengaktifkan login Google langsung untuk pengguna aplikasi publik; konfigurasi Firebase disediakan oleh aplikasi, bukan dimasukkan pengguna.
+
+v6.4.14 merapikan kontrol urut pada layar mobile agar dropdown memenuhi lebar yang tersedia dan tidak meluber karena opsi panjang.
+
+v6.4.13 menambahkan input massal beberapa transaksi dengan detail per baris, serta opsi urut transaksi berdasarkan nominal, kategori, dan catatan. Tampilan input dan pengurutan disesuaikan untuk web dan ponsel.
 
 v6.4.12 merapikan grid akses cepat di web agar sembilan fitur tersusun seimbang dalam tiga kolom.
 
@@ -159,12 +169,11 @@ mengunggah kembali transaksi lokal yang lebih lama.
 
 - Nama tampilan aplikasi **Ragad Apps** disetel di `APP_NAME` pada `js/core/utils.js`, `index.html`, dan
   `manifest.webmanifest`. Nama database (`catatan-belanja`) sengaja tidak diganti supaya data lama tetap terbaca.
-- **Layar awal** (`js/features/welcome.js`, `css/welcome.css`): muncul saat belum login. Pilihan: Masuk dengan Google,
-  atau Lanjut tanpa login (diingat di perangkat itu; login tetap bisa dari Pengaturan).
-- **Sambung Firebase tanpa edit file**: tombol Sambungkan ke Google → 4 langkah → tempel kode `firebaseConfig`.
-  Kode disaring (hanya apiKey, authDomain, projectId, appId, dll. dengan format yang benar) lalu disimpan di
-  perangkat. **Link sambungan** (`#fb=...`) membawa konfigurasi itu ke perangkat lain; bagian `#` tidak pernah dikirim
-  ke server. Konfigurasi di `js/config/firebase-config.js` tetap didahulukan bila diisi.
+- **Layar awal** (`js/features/welcome.js`, `css/welcome.css`): pengguna publik cukup memilih Masuk dengan Google
+  atau Lanjut tanpa login. Konfigurasi web Firebase aplikasi ada di `js/config/firebase-config.js`; jangan pernah
+  memasukkan service-account key atau private key ke aplikasi web.
+- **Setup Firebase**: pemilik aplikasi menyiapkan Google Authentication, domain resmi, dan Firestore Rules satu kali
+  di Firebase Console. Wizard in-app hanya menjadi fallback untuk salinan aplikasi tanpa konfigurasi bawaan.
 
 ## Target Tabungan (v6.3)
 

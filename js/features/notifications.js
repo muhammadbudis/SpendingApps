@@ -70,8 +70,8 @@ async function registerBackground() {
 export function pushModeText() {
   if (cloud.pushActive()) return 'Push aktif: notifikasi tetap datang walau aplikasi ditutup.';
   if (cloud.pushConfigured()) return 'Masuk dengan Google supaya notifikasi tetap datang walau aplikasi ditutup.';
-  if (backgroundSupported()) return 'Notifikasi muncul saat aplikasi dibuka, dan dicek berkala di latar belakang oleh Chrome (aplikasi harus terpasang). Untuk push yang pasti datang saat aplikasi ditutup, aktifkan Firebase (SETUP-PUSH.md).';
-  return 'Notifikasi muncul saat aplikasi dibuka. Untuk push saat aplikasi ditutup, aktifkan Firebase (SETUP-PUSH.md).';
+  if (backgroundSupported()) return 'Notifikasi muncul saat aplikasi dibuka dan browser mencoba mengeceknya berkala saat aplikasi terpasang. Pengiriman saat aplikasi tertutup bergantung pada browser.';
+  return 'Notifikasi muncul saat aplikasi dibuka. Pengiriman saat aplikasi tertutup bergantung pada dukungan browser.';
 }
 export const backgroundSupported = () => 'serviceWorker' in navigator && 'PeriodicSyncManager' in window;
 
