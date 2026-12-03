@@ -105,9 +105,23 @@ export async function init(appHooks) {
   };
   try {
     const { auth, authMod } = await load();
-    authMod.getRedirectResult(auth).catch((e) => setStatus('error', e.message || String(e)));
+    // Resolve the redirect before declaring initial auth complete. Some browsers restore the
+    // redirect result after onAuthStateChanged has already reported a signed-out user.
+    const redirectResult = authMod.getRedirectResult(auth).then((result) => {
+      if (result?.user) {
+        user = result.user;
+        lastError = '';
+      }
+      return result;
+    }).catch((e) => {
+      setStatus('error', e.message || String(e));
+      return null;
+    });
     authMod.onAuthStateChanged(auth, async (u) => {
       try {
+        await redirectResult;
+        // The redirect result is authoritative if the auth observer fired before it resolved.
+        u = u || user;
         user = u;
         gen++;
         unsub.forEach((f) => f());

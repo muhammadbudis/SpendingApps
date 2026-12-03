@@ -174,6 +174,17 @@ dialog.sheet:has(.bulk-txs) { max-width: 1280px; }
   .bulk-target-cell > span { grid-column: 1 / -1; }
   .bulk-target-cell select, .bulk-target-cell input { grid-column: 1 / -1; }
 }
+@media (max-width: 699px) {
+  dialog.sheet:has(.bulk-txs) { height: 100dvh; max-height: 100dvh; border-radius: 22px 22px 0 0; }
+  .bulk-txs { min-height: 100%; gap: 12px; }
+  .bulk-txs .bulk-help { margin: -4px 0 0; }
+  .bulk-txs .bulk-row { gap: 10px 8px; padding: 12px; }
+  .bulk-txs .bulk-cell > input, .bulk-txs .bulk-cell > select { min-height: 46px; font-size: 14px; }
+  .bulk-txs .bulk-amount { min-height: 46px; }
+  .bulk-txs .bulk-cell > span { font-size: 12px; }
+  .bulk-txs .bulk-add-row { min-height: 46px; }
+  .bulk-txs .tfoot { padding-top: 8px; }
+}
 @media (max-width: 360px) {
   .bulk-row { gap: 8px; padding: 10px; }
   .bulk-cell > input, .bulk-cell > select { padding: 8px 7px; font-size: 12.5px; }
