@@ -60,7 +60,7 @@ export function budgetRowHtml(b) {
   const c = colorOf(name);
   const meta = b.saving
     ? (left <= 0 ? `<span class="pos">${tr('Target tercapai')}</span>` : tr('Kurang {x}', { x: money(left) }))
-    : `<span class="${left < 0 ? 'neg' : ''}">${left < 0 ? tr('Lewat {x}', { x: money(-left) }) : tr('Sisa {x}', { x: money(left) })}</span>`;
+    : `<span class="${left < 0 ? 'neg' : 'pos'}">${left < 0 ? tr('Melebihi alokasi {x}', { x: money(-left) }) : tr('Sisa alokasi {x}', { x: money(left) })}</span>`;
   return `<button class="cat-row" data-budget="${esc(b.key)}"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>
     <span class="main"><span class="top"><span class="nm">${esc(name)}${b.sub ? ` <span class="muted small">· ${esc(tr(b.cat))}</span>` : ''}</span><b class="${cls === 'over' ? 'neg' : ''}">${pct}%</b></span>
     <span class="progress ${cls}" style="display:block"><i style="width:${Math.min(100, pct)}%"></i></span>

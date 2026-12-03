@@ -127,7 +127,8 @@ function groupCard(ym, g, sort) {
       <div class="gv"><b class="${s.cls === 'over' ? 'neg' : ''}">${s.amount ? Math.round(s.pct * 100) + '%' : '–'}</b></div>
       <span class="bg-chev">${ic('chev')}</span></div>
     ${s.amount ? `<span class="progress ${s.cls}" style="display:block"><i style="width:${Math.min(100, s.pct * 100)}%"></i></span>
-    <div class="meta small"><span>${tr(s.saving ? 'Terkumpul {a} dari {b}' : 'Terpakai {a} dari {b}', { a: money(s.spent), b: money(s.amount) })}</span></div>` : ''}
+    <div class="meta small"><span>${tr(s.saving ? 'Terkumpul {a} dari {b}' : 'Terpakai {a} dari {b}', { a: money(s.spent), b: money(s.amount) })}</span></div>
+    <div class="bg-balance ${s.amount - s.spent < 0 ? 'neg' : 'pos'}"><span>${tr(s.saving ? (s.amount - s.spent > 0 ? 'Kurang {x}' : 'Target tercapai') : (s.amount - s.spent < 0 ? 'Melebihi alokasi {x}' : 'Sisa alokasi {x}'), { x: money(Math.abs(s.amount - s.spent)) })}</span></div>` : ''}
     <div class="bg-chips small">${chips}</div></summary>
     <div class="bg-body"><div class="bg-rows">${rowsHtml(detailRows, g)}${unb ? (detailRows.length ? `<details class="unb-box" ${state.bUnbOpen?.[g] ? 'open' : ''} data-unb="${esc(g)}"><summary><span>${tr('{n} sub kategori belum dianggarkan', { n: unbudgeted.length })}</span><b>${money(unbudgeted.reduce((a, u) => a + u.spent, 0))}</b></summary>${unb}</details>` : unb) : ''}${!detailRows.length && !unb ? `<p class="muted small">${tr('Belum ada pos anggaran di grup ini.')}</p>` : ''}</div>
     <button class="link small addsub" data-addsub="${esc(g)}">${ic('plus')}${tr('Tambah pos anggaran')}</button></div>

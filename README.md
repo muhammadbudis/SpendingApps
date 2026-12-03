@@ -1,10 +1,10 @@
-# Ragad Apps (PWA) v6.5.2
+# Ragad Apps (PWA) v6.5.3
 
 Ragad Apps adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
 Halaman produk: https://muhammadbudis.github.io/SpendingApps/landing.html
 
-v6.5.2 memperbaiki login Google di GitHub Pages dengan alur popup agar tidak bergantung pada penyimpanan lintas domain. v6.5.1 merapikan bulk entry di mobile dan memperbaiki pemulihan hasil login. v6.5.0 menambahkan workspace keluarga dengan undangan email Google, pemisahan ruang pribadi, serta privasi transaksi dan dompet. Data lama tetap pribadi dan tidak dipindahkan otomatis. v6.4.19 menambahkan halaman produk publik yang responsif tanpa mengubah titik masuk PWA. v6.4.18 memperbarui input massal menjadi tabel per baris untuk pengeluaran, pemasukan, tabungan, dan transfer; impor transaksi kini menerima CSV selain Excel.
+v6.5.3 menonjolkan sisa atau kelebihan alokasi pada ringkasan budget dan menampilkan kategori transaksi massal berkelompok dengan ikon. v6.5.2 memperbaiki login Google di GitHub Pages dengan alur popup agar tidak bergantung pada penyimpanan lintas domain. v6.5.1 merapikan bulk entry di mobile dan memperbaiki pemulihan hasil login. v6.5.0 menambahkan workspace keluarga dengan undangan email Google, pemisahan ruang pribadi, serta privasi transaksi dan dompet. Data lama tetap pribadi dan tidak dipindahkan otomatis. v6.4.19 menambahkan halaman produk publik yang responsif tanpa mengubah titik masuk PWA. v6.4.18 memperbarui input massal menjadi tabel per baris untuk pengeluaran, pemasukan, tabungan, dan transfer; impor transaksi kini menerima CSV selain Excel.
 
 v6.4.17 memakai alur redirect untuk login Google agar lebih kompatibel dengan browser yang membatasi popup, dan menampilkan kegagalan hasil redirect sebagai status login.
 

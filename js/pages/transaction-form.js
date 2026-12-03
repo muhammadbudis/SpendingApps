@@ -4,7 +4,7 @@ import { addToGoal } from '../features/goals-model.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { locale, t as tr } from '../core/i18n.js';
-import { colorOf, initials, money, monthName, num, shiftDay, shiftMonth, today, avText } from '../core/format.js';
+import { colorOf, iconOf, initials, money, monthName, num, shiftDay, shiftMonth, today, avText } from '../core/format.js';
 import { newId } from '../core/model.js';
 import { allWallets, isAdjustment, sortItems, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
@@ -412,15 +412,27 @@ export function openBulkTxSheet() {
       if (mode === 'saving') return subs.map((sub) => [group.name, sub]);
       return [[group.name, ''], ...subs.map((sub) => [group.name, sub])];
     });
-    if (mode === 'saving') {
-      const home = groups[0]?.name || 'Tabungan';
-      for (const goal of state.goals || []) {
-        if (!pairs.some(([, sub]) => sub === goal.name)) pairs.push([home, goal.name]);
-      }
-    }
     const placeholder = mode === 'saving' ? 'Pilih target tabungan' : '— Pilih kategori —';
-    return `<option value="">${tr(placeholder)}</option>${pairs.map(([category, sub]) =>
-      `<option value="${esc(JSON.stringify([category, sub]))}">${esc(mode === 'saving' ? sub || tr(category) : sub ? `${tr(category)} · ${sub}` : tr(category))}</option>`).join('')}`;
+    const optionsFor = (category, sub) => {
+      const name = sub || category;
+      const emoji = iconOf(name) || iconOf(category);
+      const label = mode === 'saving' ? sub || tr(category) : sub ? `${tr(sub)} · ${tr(category)}` : tr(category);
+      return `<option value="${esc(JSON.stringify([category, sub]))}">${emoji ? `${emoji} ` : ''}${esc(label)}</option>`;
+    };
+    const grouped = groups.map((group) => {
+      const options = pairs.filter(([category]) => category === group.name)
+        .map(([category, sub]) => optionsFor(category, sub)).join('');
+      if (!options) return '';
+      const emoji = iconOf(group.name);
+      return `<optgroup label="${esc(`${emoji ? `${emoji} ` : ''}${tr(group.name)}`)}">${options}</optgroup>`;
+    }).join('');
+    const home = groups[0]?.name || 'Tabungan';
+    const goalPairs = mode === 'saving' ? (state.goals || [])
+      .filter((goal) => !pairs.some(([, sub]) => sub === goal.name))
+      .map((goal) => [home, goal.name]) : [];
+    const goalOptions = goalPairs.map(([category, sub]) => optionsFor(category, sub)).join('');
+    const goalGroup = goalOptions ? `<optgroup label="${tr('Target tabungan')}">${goalOptions}</optgroup>` : '';
+    return `<option value="">${tr(placeholder)}</option>${grouped}${goalGroup}`;
   };
   const pairFrom = (value) => {
     try {

@@ -133,6 +133,7 @@ const EN = {
   'Pilih kategori': 'Choose category', 'Pilih kategori.': 'Choose a category.', 'Sub kategori (opsional)': 'Subcategory (optional)', 'Batas per bulan': 'Monthly limit',
   'Pakai rata-rata 3 bulan: {x}': 'Use 3-month average: {x}', 'Anggaran dihapus': 'Budget deleted', 'Anggaran disimpan': 'Budget saved',
   'Sisa {x}': '{x} left', 'Lewat {x}': '{x} over',
+  'Sisa alokasi {x}': '{x} allocation left', 'Melebihi alokasi {x}': '{x} over allocation',
   'Impor dari Excel': 'Import from Excel', 'Impor dari Excel / CSV': 'Import from Excel / CSV',
   'Pilih file .xlsx': 'Choose an .xlsx file', 'Pilih file .xlsx atau .csv': 'Choose an .xlsx or .csv file',
   'Pilih file .xlsx atau .csv.': 'Choose an .xlsx or .csv file.',
