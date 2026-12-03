@@ -1,6 +1,6 @@
 // Small DOM and string helpers shared everywhere.
 
-export const VERSION = '6.5.1';
+export const VERSION = '6.5.2';
 export const APP_NAME = 'Ragad Apps';
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));

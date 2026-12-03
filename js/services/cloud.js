@@ -165,7 +165,12 @@ export async function signIn() {
   const provider = new authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {
-    await authMod.signInWithRedirect(auth, provider);
+    // GitHub Pages cannot proxy Firebase's /__/auth helpers. Redirect sign-in therefore
+    // loses its cross-domain storage state in browsers that partition third-party storage.
+    // A popup keeps the Firebase helper in a first-party browsing context.
+    const result = await authMod.signInWithPopup(auth, provider);
+    user = result.user;
+    lastError = '';
   } catch (e) {
     setStatus('error', e.message || String(e));
     throw e;
