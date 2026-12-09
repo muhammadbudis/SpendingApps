@@ -1,3 +1,5 @@
+import { hasAdvisor } from '../config/edition.js';
+import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
 import { t as tr } from '../core/i18n.js';
 import { walletIcon, daysInMonth, isHidden, money, monthName, shiftMonth, today, toggleHidden } from '../core/format.js';
@@ -19,19 +21,14 @@ import { bindTxRows, donutCard, txRow } from '../ui/widgets.js';
 // ---------- home ----------
 const HOME_MODULES = [
   ['tx', 'wallet', 'Keuangan', 'gold'],
-  ['assets', 'lock', 'Aset', 'teal'],
   ['budgets', 'target', 'Anggaran', 'orange'],
   ['reports', 'chart', 'Laporan', 'blue'],
-  ['goals', 'flag', 'Target Tabungan', 'rose'],
-  ['categories', 'grid', 'Kelola kategori', 'teal'],
   ['zakat', 'gift', 'Zakat & Kebaikan', 'green'],
-  ['family', 'home', 'Family Hub', 'purple'],
-  ['more', 'spark', 'Lainnya', 'purple'],
 ];
 
 function moduleLauncher() {
   return `<section class="home-modules card">
-    <div class="card-head"><div><h2>${tr('Akses cepat')}</h2><p class="muted small">${tr('Buka fitur utama aplikasi.')}</p></div></div>
+    <div class="card-head"><h2>${tr('Akses cepat')}</h2><a class="link" href="#more">${tr('Lainnya')} →</a></div>
     <div class="home-modules-grid">${HOME_MODULES.map(([route, icon, label, tone]) => `<a class="home-module tone-${tone}" href="#${route}">
       <span class="home-module-icon">${ic(icon)}</span><span>${tr(label)}</span>
     </a>`).join('')}</div>
@@ -61,6 +58,7 @@ export function renderHome(page) {
     <div class="slider"><button class="sl-btn prev" data-sl="-1" aria-label="${tr('Sebelumnya')}">${ic('left')}</button>
       <div class="wallets-scroll" id="wscroll">${wallets.map(([w, v]) => `<a class="wchip" href="#tx" data-wallet="${esc(w)}"><span><i class="wemo">${walletIcon(w)}</i>${esc(w)}</span><b class="${v < 0 ? 'neg' : ''}">${money(v)}</b></a>`).join('')}</div>
       <button class="sl-btn next" data-sl="1" aria-label="${tr('Berikutnya')}">${ic('right')}</button></div>
+    ${hasAdvisor ? advisorCard(ym) : ''}
     ${budgetAlertHtml(alertMonth())}
     ${prev.expense ? `<div class="insight"><span class="mi">${ic('spark')}</span><p>${tr('Pengeluaran {m} {dir} {p} dibanding bulan lalu. Rata-rata {avg} per hari.', {
       m: monthName(ym, 'long').split(' ')[0], dir: change >= 0 ? tr('naik') : tr('turun'),
@@ -79,6 +77,7 @@ export function renderHome(page) {
         ? `<div class="grid-3"><div class="col">${health}${donut}</div><div class="col">${recent}</div><div class="col">${bud}</div></div>`
         : `<div class="grid-2"><div class="col">${health}${recent}</div><div class="col">${donut}${bud}</div></div>`;
     })()}`;
+  if (hasAdvisor) bindAdvisor(page, s);
   bindTxRows(page);
   $$('[data-wallet]', page).forEach((a) => a.addEventListener('click', () => { resetFilter(); state.filter.wallet = a.dataset.wallet; }));
   $$('[data-budget]', page).forEach((b) => b.addEventListener('click', () => (location.hash = 'budgets')));

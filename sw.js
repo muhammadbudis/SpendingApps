@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'ragad-shell-v59';
+const CACHE = 'ragad-shell-v60';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -51,6 +51,7 @@ const SHELL = [
   'js/core/state.js',
   'js/core/utils.js',
   'js/features/account.js',
+  'js/features/advisor.js',
   'js/features/welcome.js',
   'js/features/autohide.js',
   'js/features/budget-alerts.js',
