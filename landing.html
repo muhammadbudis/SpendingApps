@@ -5,13 +5,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ragad — Keuangan keluarga lebih tertata</title>
-  <meta name="description" content="Catat transaksi, atur anggaran dan target tabungan, serta pantau aset keluarga dengan Ragad.">
+  <title>Ragad — Anggaran harian dan zakat keluarga</title>
+  <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Paket sekali bayar mulai Rp39.000.">
   <meta name="theme-color" content="#f5f7f4">
   <link rel="canonical" href="https://muhammadbudis.github.io/SpendingApps/landing.html">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Ragad — Keuangan keluarga lebih tertata">
-  <meta property="og:description" content="Catat transaksi, atur anggaran dan target tabungan, serta pantau aset keluarga dengan Ragad.">
+  <meta property="og:title" content="Ragad — Anggaran harian dan zakat keluarga">
+  <meta property="og:description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Paket sekali bayar mulai Rp39.000.">
   <meta property="og:url" content="https://muhammadbudis.github.io/SpendingApps/landing.html">
   <meta property="og:image" content="https://muhammadbudis.github.io/SpendingApps/assets/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
@@ -28,11 +28,18 @@
       </a>
       <nav class="lp-nav" aria-label="Navigasi halaman">
         <a href="#fitur">Fitur</a>
-      <a href="#cara-kerja">Cara kerja</a>
-        <a href="#paket">Paket</a>
-        <a href="#data">Data Anda</a>
+        <a href="#paket">Harga</a>
+        <a href="#faq">FAQ</a>
+
       </nav>
-      <a class="lp-button lp-button-small" href="#demo">Coba demo</a>
+      <div class="top-actions">
+        <button type="button" id="site-language" aria-label="Ganti ke bahasa Inggris">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 9h18M3 15h18"/></svg>
+          <span>ID</span>
+        </button>
+        <a class="header-login" href="./index.html">Masuk</a>
+        <a class="lp-button lp-button-small" href="#paket">Pilih Paket</a>
+      </div>
     </div>
   </header>
 
@@ -41,13 +48,13 @@
       <div class="lp-wrap lp-hero-grid">
         <div class="lp-hero-copy">
           <p class="lp-eyebrow"><span></span> Keuangan keluarga Indonesia</p>
-          <h1>Ke mana perginya uang belanja bulan ini?</h1>
-          <p class="lp-lead">Lihat sisa anggaran setelah belanja. Sisihkan uang untuk target keluarga. Dengan Premium, hitung zakat mal dan fitrah serta simpan riwayat infaq dan sedekah.</p>
+          <h1>Tahu jatah belanja hari ini.<br><em>Punya ruang untuk berbagi.</em></h1>
+          <p class="lp-lead">Dari uang dapur sampai zakat keluarga, lihat apa yang sudah terpakai dan berapa yang masih bisa disisihkan.</p>
           <div class="lp-actions">
             <a class="lp-button" href="#demo">Coba demo gratis <span aria-hidden="true">→</span></a>
             <a class="lp-button lp-button-quiet" href="#paket">Lihat paket mulai Rp39.000</a>
           </div>
-          <p class="lp-hero-note">Sekali bayar untuk versi yang dibeli. Coba dulu di browser tanpa akun.</p>
+          <p class="lp-hero-note">Demo tanpa akun · Bisa dicoba di ponsel dan laptop</p>
         </div>
 
         <div class="lp-preview" aria-label="Ringkasan dompet demo">
@@ -60,19 +67,21 @@
           <a class="lp-text-link" href="#demo">Coba catat belanja pertama →</a>
         </div>
       </div>
-      <div class="lp-wrap lp-proof-row" aria-label="Ringkasan kemampuan Ragad">
-        <div><span class="lp-proof-icon">✓</span><span>Transaksi dan anggaran</span></div>
-        <div><span class="lp-proof-icon">✓</span><span>Impor Excel dan CSV</span></div>
-        <div><span class="lp-proof-icon">✓</span><span>Target, aset, dan zakat</span></div>
-        <div><span class="lp-proof-icon">✓</span><span>Bisa dipakai offline</span></div>
-      </div>
     </section>
 
+    <section class="lp-section story" id="fitur"><div class="lp-wrap">
+      <div class="lp-section-heading"><p class="lp-eyebrow">Anggaran harian</p><h2>Belanja hari ini, dengan hitungan sampai akhir bulan.</h2></div>
+      <div class="story-grid"><div class="story-ledger" aria-label="Contoh anggaran belanja">
+        <p>Contoh anggaran dapur</p><dl><div><dt>Jatah minggu ini</dt><dd>Rp500.000</dd></div><div><dt>Belanja sayur dan lauk</dt><dd>− Rp50.000</dd></div><div><dt>Sisa untuk 7 hari</dt><dd>Rp450.000</dd></div></dl>
+        <strong>Rp64.285 <small>/ hari</small></strong></div>
+        <div class="story-copy"><h3>Dari struk belanja ke sisa anggaran.</h3><p>Pindai struk atau masukkan nominal sendiri. Setelah transaksi tersimpan, Ragad menghitung ulang patokan belanja per hari dari anggaran yang tersisa.</p>
+        <h3>Pisahkan uang belanja dan tabungan.</h3><p>Lihat kebutuhan, keinginan, dan tabungan dalam tiga pos. Pantau setoran untuk target keluarga dari bulan ke bulan.</p><a class="lp-text-link" href="#demo">Coba hitung dengan angka Anda →</a></div>
+      </div></div></section>
     <section class="lp-section" id="demo">
       <div class="lp-wrap">
         <div class="lp-section-heading"><p class="lp-eyebrow">Demo interaktif</p>
-          <h2>Setelah belanja dan zakat, berapa saldo keluarga?</h2>
-          <p>Coba dengan dompet contoh Rp1.000.000. Semua catatan demo hilang saat halaman dimuat ulang.</p>
+          <h2>Siapkan fitrah sekeluarga. Lihat sisa uang belanjanya.</h2>
+          <p>Mulai dengan saldo contoh Rp1.000.000. Catat belanja, lalu ubah jumlah anggota keluarga untuk melihat pengaruh fitrah pada saldo. Demo direset saat halaman dimuat ulang.</p>
         </div>
         <div class="trial-grid">
           <article class="trial-panel">
@@ -81,7 +90,7 @@
               <div class="trial-budget"><span>Anggaran belanja Rp500.000</span><b data-budget>Sisa Rp500.000</b></div>
               <p class="trial-pace">Jika tersisa 7 hari, jatah belanja per hari <b id="trial-pace">Rp71.428</b></p>
               <form id="trial-form"><div class="trial-fields">
-                <label>Jenis transaksi<select id="trial-kind"><option>Belanja</option><option>Infaq</option><option>Sedekah</option></select></label>
+                <label>Jenis transaksi<select id="trial-kind"><option value="Belanja">Belanja</option><option value="Infaq">Infaq</option><option value="Sedekah">Sedekah</option></select></label>
                 <label>Jumlah (Rp)<input id="trial-amount" type="number" min="1" max="1000000000" required value="50000"></label>
               </div><button class="lp-button">Catat transaksi</button></form>
               <ul id="trial-history" aria-label="Riwayat percobaan"></ul><button type="button" id="trial-reset">Ulangi demo</button>
@@ -104,8 +113,8 @@
       <div class="lp-wrap">
         <div class="lp-section-heading">
           <p class="lp-eyebrow">Paket sekali bayar</p>
-          <h2>Pilih paket Ragad.</h2>
-          <p>Kedua paket dapat digunakan tanpa batas waktu untuk versi yang dibeli.</p>
+          <h2>Satu kali bayar. Pilih sesuai kebutuhan keluarga.</h2>
+          <p>Basic untuk anggaran harian. Premium menambahkan perencanaan zakat dan saran anggaran AI. Akses berlaku tanpa batas waktu untuk versi yang dibeli.</p>
         </div>
         <div class="lp-plan-grid">
           <article class="lp-plan">
@@ -127,83 +136,7 @@
       </div>
     </section>
 
-    <section class="lp-section lp-section-intro" id="fitur">
-      <div class="lp-wrap">
-        <div class="lp-section-heading">
-          <p class="lp-eyebrow">Satu gambaran yang lebih utuh</p>
-          <h2>Dari satu transaksi sampai gambaran keuangan keluarga.</h2>
-          <p>Mulai dengan mencatat. Saat siap, tambahkan anggaran, target tabungan, aset, zakat, dan ruang keluarga.</p>
-        </div>
-        <div class="lp-feature-grid">
-          <article class="lp-feature-card">
-            <span class="lp-feature-icon lp-icon-green" aria-hidden="true">↕</span>
-            <h3>Transaksi lebih praktis</h3>
-            <p>Catat pemasukan, pengeluaran, transfer, atau masukkan banyak transaksi sekaligus. Impor data lama dari Excel atau CSV.</p>
-          </article>
-          <article class="lp-feature-card">
-            <span class="lp-feature-icon lp-icon-gold" aria-hidden="true">◷</span>
-            <h3>Berapa jatah belanja hari ini?</h3>
-            <p>Ragad membagi sisa anggaran belanja dengan jumlah hari hingga akhir bulan. Lihat patokan harian sebelum belanja lagi.</p>
-          </article>
-          <article class="lp-feature-card">
-            <span class="lp-feature-icon lp-icon-blue" aria-hidden="true">◎</span>
-            <h3>Target tabungan</h3>
-            <p>Pantau setoran dan progres target agar rencana menabung terasa lebih terukur dari bulan ke bulan.</p>
-          </article>
-          <article class="lp-feature-card">
-            <span class="lp-feature-icon lp-icon-purple" aria-hidden="true">◇</span>
-            <h3>Aset dan kewajiban</h3>
-            <p>Kelola saldo dompet, aset, emas, utang, dan piutang untuk melihat kondisi keuangan dengan lebih lengkap.</p>
-          </article>
-          <article class="lp-feature-card">
-            <span class="lp-feature-icon lp-icon-rose" aria-hidden="true">♡</span>
-            <h3>Zakat dan kebaikan · Premium</h3>
-            <p>Gunakan kalkulator zakat dan simpan catatan pemberian sosial bersama pencatatan keuangan lainnya.</p>
-          </article>
-          <article class="lp-feature-card">
-            <span class="lp-feature-icon lp-icon-teal" aria-hidden="true">⌂</span>
-            <h3>Ruang untuk urusan keluarga</h3>
-            <p>Simpan agenda, jadwal perawatan rumah, momen, jurnal, dan tautan penting dalam Family Hub.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="lp-section lp-how" id="cara-kerja">
-      <div class="lp-wrap lp-how-grid">
-        <div class="lp-section-heading lp-how-copy">
-          <p class="lp-eyebrow">Mulai dari yang sederhana</p>
-          <h2>Tiga langkah untuk mulai merapikan catatan.</h2>
-          <p>Tak perlu menyiapkan semua fitur sekaligus. Mulai dari kebiasaan yang paling ingin Anda benahi.</p>
-          <a class="lp-text-link" href="#demo">Coba alur pencatatan <span aria-hidden="true">→</span></a>
-        </div>
-        <ol class="lp-steps">
-          <li><span>01</span><div><h3>Buat dompet</h3><p>Tambahkan rekening atau dompet yang biasa digunakan.</p></div></li>
-          <li><span>02</span><div><h3>Catat atau impor</h3><p>Mulai mencatat transaksi, atau impor file yang sudah Anda miliki.</p></div></li>
-          <li><span>03</span><div><h3>Atur rencana</h3><p>Buat anggaran dan target tabungan sesuai prioritas keluarga.</p></div></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="lp-section lp-data-section" id="data">
-      <div class="lp-wrap lp-data-card">
-        <div class="lp-data-heading">
-          <div class="lp-data-mark" aria-hidden="true">✓</div>
-          <div>
-            <p class="lp-eyebrow">Mulai sesuai kenyamanan Anda</p>
-            <h2>Pilih cara menyimpan catatan.</h2>
-            <p>Ragad tetap bisa dipakai tanpa akun. Paket ZIP menyimpan catatan di perangkat Anda.</p>
-          </div>
-        </div>
-        <div class="lp-storage-options">
-          <article><h3>Tanpa login</h3><p>Data tersimpan di perangkat ini. Gunakan ekspor dan impor untuk membuat salinan atau memindahkan catatan.</p></article>
-          <article><h3>Saat pindah perangkat</h3><p>Ekspor cadangan dari perangkat lama, lalu impor di perangkat baru.</p></article>
-        </div>
-        <a class="lp-button lp-button-light" href="#demo">Coba demo <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
-
-    <section class="lp-section lp-faq">
+    <section class="lp-section lp-faq" id="faq">
       <div class="lp-wrap">
         <div class="lp-section-heading">
           <p class="lp-eyebrow">Pertanyaan umum</p>
@@ -215,17 +148,11 @@
           <details><summary>Bagaimana memakai data di perangkat lain?</summary><p>Gunakan ekspor cadangan dan impor kembali pada perangkat tujuan.</p></details>
           <details><summary>Apakah Ragad terhubung langsung ke rekening bank?</summary><p>Tidak. Catat transaksi sendiri atau impor file yang didukung. Ragad tidak meminta ID maupun kata sandi rekening bank.</p></details>
           <details><summary>Apakah transaksi lama bisa diimpor?</summary><p>Ya. Ragad menerima file Excel atau CSV. Siapkan kolom tanggal, tipe transaksi, dan jumlah; kolom lainnya bersifat opsional.</p></details>
-          <details><summary>Apakah semua fitur harus langsung digunakan?</summary><p>Tidak. Anda dapat mulai dengan transaksi dan anggaran, lalu memakai target, aset, zakat, atau Family Hub saat diperlukan.</p></details>
+          <details><summary>Apakah biaya Saran AI sudah termasuk?</summary><p>Saran AI di Premium memakai kunci API Anthropic pribadi. Biaya pemakaian API ditagihkan melalui akun Anthropic Anda.</p></details>
         </div>
       </div>
     </section>
 
-    <section class="lp-final-cta">
-      <div class="lp-wrap lp-final-inner">
-        <div><p class="lp-eyebrow">Ragad</p><h2>Mulai dengan satu catatan hari ini.</h2></div>
-        <a class="lp-button lp-button-light" href="#paket">Bandingkan paket <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
   </main>
 
   <dialog id="order-detail" aria-labelledby="order-title"><form method="dialog">
@@ -240,16 +167,12 @@
     <a class="lp-button" id="order-save" download>Simpan rincian paket (.txt)</a>
     <button class="lp-button lp-button-quiet">Tutup</button></form>
   </dialog>
-  <footer class="lp-footer">
-    <div class="lp-wrap lp-footer-inner">
-      <a class="lp-brand" href="./landing.html">
-        <img src="./assets/icons/icon.svg" alt="" width="32" height="32">
-        <span>Ragad</span>
-      </a>
-      <p>Keuangan keluarga, lebih tertata.</p>
-      <a class="lp-footer-link" href="./index.html">Masuk ke aplikasi</a>
-    </div>
-  </footer>
+  <footer class="site-footer"><div class="lp-wrap">
+    <div class="footer-columns"><div><a class="lp-brand" href="#konten"><img src="./assets/icons/icon.svg" alt="" width="36" height="36">Ragad</a><p>Anggaran harian dan zakat dalam satu dompet keluarga.</p></div>
+    <div><h3>Produk</h3><a href="#fitur">Fitur</a><a href="#demo">Demo interaktif</a><a href="#paket">Harga</a></div>
+    <div><h3>Bantuan</h3><a href="#faq">Pertanyaan umum</a><a href="./index.html">Buka aplikasi</a></div></div>
+    <small>© 2026 Ragad</small></div></footer>
+  <script src="./js/landing-language.js" defer></script>
   <script src="./js/trial.js" defer></script>
 </body>
 </html>

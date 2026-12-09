@@ -39,6 +39,7 @@ const SHELL = [
   'js/config/firebase-config.js',
   'js/config/edition.js',
   'js/trial.js',
+  'js/landing-language.js',
   'js/core/csv.js',
   'js/core/db.js',
   'js/core/dedupe.js',

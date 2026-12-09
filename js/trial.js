@@ -1,5 +1,5 @@
 const field = id => document.getElementById('trial-' + id);
-const rupiah = value => 'Rp' + value.toLocaleString('id-ID');
+const rupiah = value => 'Rp' + value.toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'id-ID');
 const entries = [];
 
 function renderWallet() {
@@ -9,7 +9,7 @@ function renderWallet() {
   for (const el of document.querySelectorAll('[data-wallet], #trial-balance')) el.textContent = rupiah(1000000 - expense);
   document.querySelector('[data-expense]').textContent = rupiah(expense);
   for (const el of document.querySelectorAll('[data-budget]')) {
-    el.textContent = (remaining < 0 ? 'Melebihi anggaran ' : 'Sisa ') + rupiah(Math.abs(remaining));
+    el.textContent = document.documentElement.lang === 'en' ? rupiah(Math.abs(remaining)) + (remaining < 0 ? ' over budget' : ' left') : (remaining < 0 ? 'Melebihi anggaran ' : 'Sisa ') + rupiah(Math.abs(remaining));
   }
   field('pace').textContent = rupiah(Math.floor(Math.max(0, remaining) / 7));
   document.querySelector('.lp-live-budget progress').value = groceries;
@@ -19,7 +19,7 @@ function renderWallet() {
 function record(kind, amount) {
   entries.push({ kind, amount });
   const row = document.createElement('li');
-  row.textContent = kind + ' · ' + rupiah(amount);
+  row.textContent = landingText(kind) + ' · ' + rupiah(amount);
   field('history').prepend(row);
   renderWallet();
 }
@@ -34,7 +34,7 @@ function updateFitrah() {
   const balance = entries.reduce((left, entry) => left - entry.amount, 1000000);
   field('after').textContent = valid ? rupiah(balance - inputs[0].valueAsNumber * inputs[1].valueAsNumber) : '—';
   document.getElementById('record-fitrah').disabled = !valid;
-  field('total').textContent = valid ? rupiah(inputs[0].valueAsNumber * inputs[1].valueAsNumber) : 'Periksa jumlah orang dan nilai per orang.';
+  field('total').textContent = valid ? rupiah(inputs[0].valueAsNumber * inputs[1].valueAsNumber) : landingText('Periksa jumlah orang dan nilai per orang.');
 }
 for (const id of ['people', 'rate']) field(id).addEventListener('input', updateFitrah);
 document.getElementById('record-fitrah').addEventListener('click', () => {
@@ -57,9 +57,9 @@ function selectPlan(plan) {
   const price = card.querySelector('.lp-plan-price').textContent;
   document.getElementById('order-name').textContent = 'Ragad ' + plan;
   document.getElementById('order-price').textContent = price;
-  document.getElementById('order-description').textContent = plan === 'Premium'
+  document.getElementById('order-description').textContent = landingText(plan === 'Premium'
     ? 'Termasuk seluruh fitur Basic. Saran AI memakai kunci Anthropic pribadi dengan biaya API terpisah.'
-    : 'Untuk mencatat belanja, mengatur anggaran, dan memantau tabungan keluarga.';
+    : 'Untuk mencatat belanja, mengatur anggaran, dan memantau tabungan keluarga.');
   dialog.dataset.selected = plan;
   for (const button of dialog.querySelectorAll('[data-plan]')) {
     button.setAttribute('aria-pressed', String(button.dataset.plan === plan));
@@ -77,3 +77,13 @@ for (const button of dialog.querySelectorAll('[data-plan]')) {
   button.onclick = () => selectPlan(button.dataset.plan);
 }
 dialog.addEventListener('close', () => { URL.revokeObjectURL(save.href); save.removeAttribute('href'); });
+
+document.addEventListener('landing-language-change', () => {
+  const rows = field('history').children;
+  entries.forEach(({kind, amount}, i) => {
+    rows[entries.length - 1 - i].textContent = landingText(kind) + ' · ' + rupiah(amount);
+  });
+  renderWallet();
+  if (dialog.open) selectPlan(dialog.dataset.selected);
+});
+renderWallet();
