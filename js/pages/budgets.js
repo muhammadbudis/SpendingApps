@@ -153,7 +153,7 @@ function rowsHtml(list, g) {
 }
 // open / closed per group, remembered on this device (closed by default: the page starts as a short overview)
 const OPEN_KEY = 'budgetOpen';
-function groupOpen(g) { try { return !!JSON.parse(localStorage.getItem(OPEN_KEY) || '{}')[g]; } catch { return false; } }
+function groupOpen(g) { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '{}')[g] ?? matchMedia('(min-width: 900px)').matches; } catch { return false; } }
 function setGroupOpen(g, open) {
   try { const o = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}'); o[g] = open; localStorage.setItem(OPEN_KEY, JSON.stringify(o)); } catch {}
 }
@@ -173,28 +173,25 @@ export function renderBudgets(page) {
   const rows = budgetRows(ym);
   const budgetSort = currentSortOrder('budgets', BUDGET_SORTS, 'default');
   const notifOff = state.settings.budgetAlerts && !(state.settings.notify && notifyPermission() === 'granted') && notifyPermission() !== 'unsupported';
-  let body;
-  if (!rows.length) body = setupCard(ym);
-  else {
-    const groups = sortBudgetItems(budgetGroups(ym).map((g) => groupSummary(ym, g)), budgetSort);
-    const exp = groups.filter((g) => !g.saving && g.amount), sav = groups.filter((g) => g.saving && g.amount);
-    const tb = exp.reduce((a, g) => a + g.amount, 0), ts = exp.reduce((a, g) => a + g.spent, 0);
-    const sb = sav.reduce((a, g) => a + g.amount, 0), ss = sav.reduce((a, g) => a + g.spent, 0);
-    const r = alertRows(ym).filter((b) => b.pct * 100 >= state.settings.alertAt);
-    const o = r.filter((b) => b.pct > 1).length;
-    body = `<div class="budget-workspace"><section class="hero"><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
-        <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
-      <div class="progress" style="background:rgb(255 255 255 / .2);margin-top:10px"><i style="width:${Math.min(100, (ts / Math.max(1, tb)) * 100)}%;background:#fff"></i></div>
-      <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div>${dailyBudgetHint(ym, tb, ts)}</section><div class="budget-register">
-      ${r.length ? `<div class="bsum">${o ? `<span class="neg">● ${tr('{n} lewat batas', { n: o })}</span>` : ''}${r.length - o ? `<span class="warnc">● ${tr('{n} hampir habis', { n: r.length - o })}</span>` : ''}</div>` : ''}
-      ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
-      <div class="bgrid">${groups.map((g) => groupCard(ym, g.cat, budgetSort)).join('')}</div></div></div>`;
-  }
+  const groups = sortBudgetItems(budgetGroups(ym).map((g) => groupSummary(ym, g)), budgetSort);
+  const exp = groups.filter((g) => !g.saving && g.amount), sav = groups.filter((g) => g.saving && g.amount);
+  const tb = exp.reduce((a, g) => a + g.amount, 0), ts = exp.reduce((a, g) => a + g.spent, 0);
+  const sb = sav.reduce((a, g) => a + g.amount, 0), ss = sav.reduce((a, g) => a + g.spent, 0);
+  const r = alertRows(ym).filter((b) => b.pct * 100 >= state.settings.alertAt);
+  const o = r.filter((b) => b.pct > 1).length;
+  const body = `<div class="budget-workspace"><section class="hero"><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
+      <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
+    <div class="progress" style="background:rgb(255 255 255 / .2);margin-top:10px"><i style="width:${Math.min(100, (ts / Math.max(1, tb)) * 100)}%;background:#fff"></i></div>
+    <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div>${dailyBudgetHint(ym, tb, ts)}</section><div class="budget-register">
+    ${r.length ? `<div class="bsum">${o ? `<span class="neg">● ${tr('{n} lewat batas', { n: o })}</span>` : ''}${r.length - o ? `<span class="warnc">● ${tr('{n} hampir habis', { n: r.length - o })}</span>` : ''}</div>` : ''}
+    ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
+    <div class="bgrid overview-cards">${groups.map((g) => groupCard(ym, g.cat, budgetSort)).join('')}</div></div></div>`;
   const nav = budgetMonthNav();
   page.innerHTML = `${nav.html}
     ${rows.length ? sortSelectMarkup('budget-sort', 'budgets', BUDGET_SORTS, 'default') : ''}
     ${notifOff ? `<button class="alert warn" id="bnotif"><span class="mi">${ic('bell')}</span><span class="txt"><b>${tr('Aktifkan notifikasi anggaran')}</b><small>${tr('Dapat pemberitahuan di HP saat sub kategori hampir habis atau lewat batas, dan saat bulan baru dimulai.')}</small></span><span class="chev">${ic('right')}</span></button>` : ''}
     ${body}
+    ${rows.length ? '' : setupCard(ym)}
     <div class="bimport-row"><button type="button" class="btn ghost" id="bimport">${ic('upload')}${tr('Impor anggaran')}</button><button type="button" class="btn ghost" id="btpl">${ic('download')}${tr('Unduh template')}</button></div>
     <p class="small muted bimport-note">${tr('Impor dari Excel / CSV dengan kolom Kategori, Sub Kategori, Anggaran. Hanya anggaran {m} yang diisi, transaksi tidak berubah.', { m: monthName(ym) })}</p>
     <a class="btn ghost block" href="#categories">${ic('grid')}${tr('Kelola kategori & sub kategori')}</a>`;

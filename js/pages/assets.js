@@ -131,6 +131,7 @@ export function renderAssets(page) {
         <div class="pill"><div><span><i class="dot r"></i>${tr('Piutang')}</span><b>${money(nw.receivable)}</b></div></div>
         <div class="pill"><div><span><i class="dot d"></i>${tr('Utang')}</span><b>${nw.debt ? money(-nw.debt) : money(0)}</b></div></div>
       </div></section>
+    <div class="overview-cards asset-cards">
     ${group('likuid', 'drop', 'Aset likuid', tr('Mudah dicairkan: kas, rekening, deposito, emas, saham'), money(nw.liquid), `
       <div class="sub-head"><span>${tr('Kas & rekening')} · ${money(nw.cash)}</span><button class="link" id="adjust-all">${tr('Sesuaikan saldo')}</button></div>
       <div class="list-gap">${w.map(walletRow).join('')}</div>
@@ -146,7 +147,8 @@ export function renderAssets(page) {
       </div>
       <div class="list-gap">${open.map(loanRow).join('') || `<p class="muted small">${tr('Belum ada utang atau piutang. Catat uang yang Anda pinjam atau pinjamkan supaya tidak lupa.')}</p>`}
         ${paid.length ? `<details class="paid"><summary>${tr('Sudah lunas ({n})', { n: paid.length })}</summary><div class="list-gap">${paid.map(loanRow).join('')}</div></details>` : ''}</div>
-      <div class="btn-row"><button class="btn ghost" data-newloan="1">${ic('plus')}${tr('Utang / piutang')}</button></div>`)}`;
+      <div class="btn-row"><button class="btn ghost" data-newloan="1">${ic('plus')}${tr('Utang / piutang')}</button></div>`)}
+    </div>`;
   $$('details.grp', page).forEach((d) => d.addEventListener('toggle', () => { grpOpen[d.dataset.grp] = d.open; }));
   $$('[data-w]', page).forEach((b) => b.addEventListener('click', () => openWalletActions(b.dataset.w)));
   $('#add-wallet').onclick = openWalletSheet;

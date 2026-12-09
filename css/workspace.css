@@ -9,11 +9,23 @@
   .nav { border-inline-end: 1px solid var(--line); }
   .nav a[aria-current="page"] { background: var(--primary-soft); box-shadow: inset 3px 0 var(--primary); }
   .topbar h1 { font-size: clamp(24px,2.4vw,34px); }
-  :root:is([data-route="home"],[data-route="budgets"]) :is(.page,.topbar) { max-width: 1360px; }
+  :root:is([data-route="home"],[data-route="budgets"],[data-route="assets"],[data-route="wallets"]) :is(.page,.topbar) { max-width: 1360px; }
   .hero .big { letter-spacing: -.04em; }
 }
 @media (max-width: 380px) {
   .duo > .card { min-width: 0; }
   .hb-week { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; }
   .hb-day i { width: min(30px,100%); height: auto; aspect-ratio: 1; }
+}
+
+.overview-cards { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: var(--gap); }
+.overview-cards > details { min-width: 0; }
+.asset-cards > details.grp { border: 1px solid var(--line); }
+@media (min-width: 900px) {
+  .overview-cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .asset-cards > .grp > summary { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 6px 10px; }
+  .asset-cards .gv { grid-column: 2; white-space: normal; overflow-wrap: anywhere; }
+  .asset-cards .chev { grid-column: 3; grid-row: 1; }
+  .asset-cards .btn-row,.asset-cards .sub-head,.asset-cards .wallet-card { flex-wrap: wrap; }
+  .asset-cards .wallet-card b { white-space: normal; overflow-wrap: anywhere; }
 }
