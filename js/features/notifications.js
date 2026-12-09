@@ -2,7 +2,7 @@
 //   - in the app as a toast,
 //   - as a phone / desktop notification (service worker),
 //   - in the background without a server (Periodic Background Sync, Chrome on installed apps),
-//   - from the push server when Firebase push is set up (see SETUP-PUSH.md).
+//   - from the push server when Firebase push is set up.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr, lang } from '../core/i18n.js';

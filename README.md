@@ -39,8 +39,6 @@ index.html               Halaman utama. Memuat semua file css/ lalu js/app.js
 manifest.webmanifest     Data aplikasi untuk instalasi (nama, ikon, warna)
 sw.js                    Service worker: cache untuk offline. Harus tetap di root.
 version.json             Versi di server. Aplikasi membandingkannya dengan VERSION dan memuat ulang sendiri kalau beda.
-SETUP-GOOGLE.md          Cara mengaktifkan login Google (Firebase)
-SETUP-PUSH.md            Cara mengaktifkan notifikasi push (HP & web)
 .github/workflows/       push-notifications.yml: server push tiap jam (GitHub Actions)
                          gold-price.yml: ambil harga emas Antam tiap jam → data/gold.json
 scripts/push/            Skrip server push (Node, firebase-admin)
@@ -76,7 +74,6 @@ js/
   boot.js                Tema & lebar sidebar sebelum halaman tampil (pengganti script inline)
   app.js                 Titik masuk: muat data, pasang event global, mulai aplikasi
   config/
-    firebase-config.js   Tempel config Firebase di sini (lihat SETUP-GOOGLE.md)
   core/                  Data dan logika dasar, tanpa tampilan
     state.js             State aplikasi, load dari IndexedDB, helper transaksi
     db.js                IndexedDB (transaksi + pengaturan)
@@ -226,7 +223,6 @@ Uji di komputer: `node scripts/gold/fetch-gold.mjs` (Node 20+), lihat hasilnya d
 - **Batas ukuran file**: Excel 25 MB, backup 50 MB, CSV transaksi/anggaran 10 MB, foto struk 25 MB.
 - **Ekspor CSV aman dibuka di Excel**: sel yang diawali `= + - @` diberi tanda `'` supaya tidak dijalankan sebagai rumus.
 - **Kunci API Claude** (opsional) disimpan hanya di IndexedDB perangkat (`receiptKey`), tidak ikut backup atau sinkronisasi.
-- **Firestore**: pakai aturan di SETUP-GOOGLE.md; data pribadi dibatasi ke UID, dan data keluarga dibatasi ke anggota workspace yang terdaftar.
 - **Library luar dikunci versinya** (Tesseract 6.0.1, Anthropic SDK 1.7.0, Firebase) supaya tidak berubah diam-diam.
 
 ## Menjalankan di komputer
@@ -256,7 +252,6 @@ lalu buka http://localhost:8080
 
 1. Buka https://github.com/muhammadbudis/SpendingApps/upload/main
 2. Buka folder hasil ekstrak zip di File Explorer, **pilih semua isinya** (folder assets, css, js dan file-file di luar), lalu **seret (drag) ke halaman GitHub**. Folder ikut terupload dengan strukturnya. Tombol "choose your files" tidak bisa memilih folder, jadi pakai drag.
-3. Pastikan folder `.github` dan `scripts` ikut terseret (dibutuhkan untuk push, lihat `SETUP-PUSH.md`). Di Windows folder `.github` kadang tersembunyi: aktifkan View → Hidden items.
 4. Klik **Commit changes**.
 5. File lama di root (app.js, styles.css, db.js, dll. dari versi 4.x) sudah tidak dipakai. Boleh dihapus lewat GitHub supaya repo rapi; aplikasi tetap jalan walau belum dihapus.
 

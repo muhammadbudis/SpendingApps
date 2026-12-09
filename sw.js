@@ -192,7 +192,7 @@ self.addEventListener('periodicsync', (e) => {
   if (e.tag === 'daily-check') e.waitUntil(backgroundCheck());
 });
 
-// push from the server (Firebase Cloud Messaging, see SETUP-PUSH.md)
+// push from the server (Firebase Cloud Messaging)
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data && e.data.text() }; }

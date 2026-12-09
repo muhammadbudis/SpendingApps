@@ -109,6 +109,21 @@ h1, h2, h3, p { margin: 0; }
 .lp-steps h3 { font-size: 16px; }
 .lp-steps p { margin-top: 5px; color: var(--lp-muted); font-size: 14px; line-height: 1.55; }
 
+.lp-pricing { background: #fff; }
+.lp-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
+.lp-plan { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: clamp(22px, 3vw, 32px); border: 1px solid var(--lp-line); border-radius: 20px; background: #fff; }
+.lp-plan-premium { border-color: #a9c9b6; background: linear-gradient(180deg, #f4faf6, #fff 48%); }
+.lp-plan-label { color: var(--lp-green); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.lp-plan h3 { margin-top: 10px; font-size: 23px; }
+.lp-plan-desc { min-height: 48px; margin-top: 7px; color: var(--lp-muted); font-size: 14px; line-height: 1.6; }
+.lp-plan-price { margin-top: 18px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.lp-plan-price-tbd { font-size: 18px; }
+.lp-plan ul { display: grid; gap: 12px; width: 100%; margin: 23px 0 25px; padding: 0; list-style: none; color: var(--lp-muted); font-size: 14px; }
+.lp-plan li { display: flex; gap: 10px; align-items: flex-start; }
+.lp-plan li::before { flex: none; color: var(--lp-green); content: '✓'; font-weight: 700; }
+.lp-plan-button { width: 100%; margin-top: auto; }
+.lp-plan-note { margin-top: auto; padding-top: 14px; color: var(--lp-muted); font-size: 12px; }
+
 .lp-data-section { padding-top: 72px; padding-bottom: 72px; }
 .lp-data-card { display: flex; flex-direction: column; align-items: stretch; gap: 22px; padding: clamp(24px, 4vw, 42px); border-radius: 24px; background: #eff5f0; }
 .lp-data-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 24px; }
@@ -152,6 +167,7 @@ h1, h2, h3, p { margin: 0; }
   .lp-goal-card { min-height: 80px; }
   .lp-proof-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-plan-grid { gap: 12px; }
   .lp-data-heading { gap: 16px; }
 }
 
@@ -198,6 +214,12 @@ h1, h2, h3, p { margin: 0; }
   .lp-feature-card { padding: 19px; border-radius: 16px; }
   .lp-feature-card h3 { margin-top: 14px; font-size: 17px; }
   .lp-feature-card p { font-size: 13px; }
+  .lp-plan-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; margin-top: 24px; }
+  .lp-plan { padding: 20px; border-radius: 17px; }
+  .lp-plan h3 { font-size: 20px; }
+  .lp-plan-desc { min-height: 0; }
+  .lp-plan ul { gap: 9px; margin: 18px 0 20px; font-size: 13px; }
+  .lp-plan-note { margin-top: 0; padding-top: 0; }
   .lp-how-grid { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .lp-steps { gap: 9px; }
   .lp-steps li { padding: 16px; }
