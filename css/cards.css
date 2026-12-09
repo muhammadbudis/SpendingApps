@@ -1,5 +1,5 @@
 /* ---------- cards ---------- */
-.card { background: var(--surface); border-radius: var(--r-lg); padding: 18px; box-shadow: var(--shadow); }
+.card { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-lg); padding: 18px; box-shadow: var(--shadow); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
 .card-head h2 { font-size: 16px; font-weight: 700; }
 .link { color: var(--primary); font-weight: 500; font-size: 13.5px; }
@@ -8,7 +8,7 @@
 
 .hero {
   position: relative; overflow: hidden; color: #fff;
-  border-radius: 26px; padding: 22px 20px 20px;
+  border-radius: var(--r-lg); padding: 22px 20px 20px;
   background: linear-gradient(140deg, var(--hero-1), var(--hero-2));
   box-shadow: 0 14px 34px rgb(61 106 94 / 0.28);
 }
@@ -19,7 +19,7 @@
 .hero .lbl { display: flex; align-items: center; gap: 8px; font-size: 13.5px; opacity: 0.88; }
 .hero .lbl button { color: inherit; opacity: 0.9; display: grid; }
 .hero .lbl svg.i { width: 18px; height: 18px; }
-.hero .big { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; margin: 4px 0 18px; overflow-wrap: anywhere; }
+.hero .big { font-size: clamp(28px, 4vw, 38px); font-weight: 700; letter-spacing: -0.5px; margin: 4px 0 18px; overflow-wrap: anywhere; }
 .hero .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hero .pill { background: rgb(255 255 255 / 0.14); border-radius: 16px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; min-width: 0; }
 .hero .pill .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: rgb(255 255 255 / 0.2); flex: none; }
@@ -30,7 +30,7 @@
 @media (max-width: 420px) { .hero .pill .ic { display: none; } .hero .pill { padding: 10px 12px; } }
 
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.stat { background: var(--surface); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+.stat { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); min-width: 0; }
 .stat span { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .stat b { display: block; font-size: 17px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
 .stat .delta { font-size: 12px; font-weight: 500; margin-top: 2px; display: block; }

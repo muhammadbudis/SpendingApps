@@ -1,3 +1,4 @@
+import { hasCharityTools } from '../config/edition.js';
 import { locale, t as tr } from '../core/i18n.js';
 import { dayLabel, money, today } from '../core/format.js';
 import { cleanZakatConfig } from '../core/sanitize.js';
@@ -49,6 +50,10 @@ function donationPreset(kind, amount) {
 }
 
 export function renderZakat(page) {
+  if (!hasCharityTools) {
+    page.innerHTML = '<section class="card"><h2>Zakat &amp; Kebaikan tersedia di Premium</h2><p>Hitung zakat mal dan fitrah keluarga serta catat pembayaran zakat, infaq, dan sedekah.</p><a href="./landing.html#demo">Coba demo Premium</a></section>';
+    return;
+  }
   const config = cleanZakatConfig(state.zakat);
   const calc = calculations(config);
   const reminderStatus = !config.fitrahReminderEnabled

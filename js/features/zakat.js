@@ -1,3 +1,4 @@
+import { hasCharityTools } from '../config/edition.js';
 // Zakat & sedekah: when this month's income (payday) is recorded, check it against the nisab
 // (85 g of gold ÷ 12, BAZNAS) and suggest zakat 2.5%, or a sadaqah goal when below the nisab.
 // The numbers come from js/shared/notify-rules.js so the card and the notifications always agree.
@@ -8,7 +9,7 @@ import { esc } from '../core/utils.js';
 import { catGroups, catSubs } from './categories.js';
 import { ic } from '../ui/icons.js';
 
-export const zakatOn = () => state.settings.zakat !== false;
+export const zakatOn = () => hasCharityTools && state.settings.zakat !== false;
 export function zakatNow(ym = today().slice(0, 7)) {
   return self.NotifyRules?.zakatStatus(state.items, state.settings, ym) || null;
 }

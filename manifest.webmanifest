@@ -1,15 +1,15 @@
 {
-  "name": "Ragad Apps",
-  "short_name": "Ragad Apps",
-  "description": "Ragad Apps untuk mencatat keuangan keluarga: pengeluaran, pemasukan, anggaran, tabungan, dan aset. Bisa dipakai offline.",
+  "name": "Ragad",
+  "short_name": "Ragad",
+  "description": "Ragad untuk mencatat keuangan keluarga: pengeluaran, pemasukan, anggaran, tabungan, dan aset. Bisa dipakai offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "lang": "id",
-  "background_color": "#f5f3ef",
-  "theme_color": "#3d6a5e",
+  "background_color": "#f5f7f4",
+  "theme_color": "#245842",
   "categories": [
     "finance",
     "productivity"

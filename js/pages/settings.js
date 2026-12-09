@@ -1,3 +1,4 @@
+import { hasCharityTools } from '../config/edition.js';
 // Pengaturan (settings) page.
 import { t as tr, lang, setLang } from '../core/i18n.js';
 import { allWallets, saveSettings, state } from '../core/state.js';
@@ -19,7 +20,7 @@ export function applyTheme() {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   try { localStorage.setItem('theme', t); } catch {}
   const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  $$('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#101413' : '#f5f3ef'));
+  $$('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#101413' : '#f5f7f4'));
 }
 export function renderSettings(page) {
   const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
@@ -55,12 +56,12 @@ export function renderSettings(page) {
       <div class="item" style="display:block;padding:12px 16px"><p class="small muted">${tr(pushModeText())}</p>
         <button class="btn ghost" id="stest" style="margin-top:10px" ${notifyOn() ? '' : 'disabled'}>${ic('bell')}${tr('Kirim notifikasi uji')}</button></div>
     </div>
-    <div class="section-title">${tr('Zakat & sedekah')}</div>
+    ${hasCharityTools ? `<div class="section-title">${tr('Zakat & sedekah')}</div>
     <div class="menu">
       <label class="item"><span class="mi">${ic('gift')}</span><span class="txt">${tr('Pengingat zakat & sedekah')}<small>${tr('Setelah gajian tiap bulan: zakat 2,5% bila pemasukan mencapai nisab ({n}/bulan), atau target sedekah bila belum.', { n: money(zakatNisabMonth(), { force: true }) })}</small></span>
         <span class="switch"><input type="checkbox" id="szakat" ${state.settings.zakat !== false ? 'checked' : ''}><i></i></span></label>
       ${state.settings.zakat !== false ? `<div class="item" style="display:block;padding:12px 16px"><div class="field"><span>${tr('Target sedekah dari pemasukan')}</span>${seg('ssedekah', [[0, tr('Tidak')], [1, '1%'], [2.5, '2,5%'], [5, '5%'], [10, '10%']], state.settings.sedekahPct ?? 2.5)}</div></div>` : ''}
-    </div>
+    </div>` : ''}
     <div class="section-title">${tr('Scan struk')}</div>
     ${receiptSettingsHtml()}
     <div class="section-title">${tr('Skor kesehatan')}</div>
@@ -95,7 +96,7 @@ export function renderSettings(page) {
   });
   $('#sdaily', page).onchange = (e) => { state.settings.notifyDaily = e.target.checked; changed(); };
   $$('#stime button', page).forEach((b) => b.onclick = () => { state.settings.reminderTime = b.dataset.v; changed(); });
-  $('#szakat', page).onchange = (e) => { state.settings.zakat = e.target.checked; changed(); };
+  if (hasCharityTools) $('#szakat', page).onchange = (e) => { state.settings.zakat = e.target.checked; changed(); };
   $$('#ssedekah button', page).forEach((b) => b.onclick = () => { state.settings.sedekahPct = Number(b.dataset.v); changed(); });
   $('#sloans', page).onchange = (e) => { state.settings.notifyLoans = e.target.checked; changed(); };
   $('#stest', page).onclick = () => notify(tr('Notifikasi uji'), tr('Kalau pesan ini muncul, notifikasi sudah berjalan.'), 'test', '#settings');

@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'catatan-belanja-v57';
+const CACHE = 'ragad-shell-v59';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -38,6 +38,8 @@ const SHELL = [
   'js/app.js',
   'js/boot.js',
   'js/config/firebase-config.js',
+  'js/config/edition.js',
+  'js/trial.js',
   'js/core/csv.js',
   'js/core/db.js',
   'js/core/dedupe.js',
@@ -197,7 +199,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data && e.data.text() }; }
   const n = d.data || d.notification || d;
-  e.waitUntil(self.registration.showNotification(n.title || 'Ragad Apps', {
+  e.waitUntil(self.registration.showNotification(n.title || 'Ragad', {
     body: n.body || '', tag: n.tag || n.key || undefined, data: { url: n.url || '#home' }, icon: ICON, badge: ICON,
   }));
 });

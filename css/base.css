@@ -3,16 +3,16 @@
 @font-face { font-family: 'Roboto'; font-weight: 700; font-display: swap; src: url(../assets/fonts/roboto-700.woff2) format('woff2'); }
 
 :root {
-  --bg: #f5f3ef;
+  --bg: #f5f7f4;
   --surface: #ffffff;
-  --surface-2: #f0ede7;
+  --surface-2: #ecf2ed;
   --text: #25302d;
-  --muted: #7a8480;
-  --line: #e7e3db;
-  --primary: #4a7c6f;
+  --muted: #596b60;
+  --line: #d9e4da;
+  --primary: #286b54;
   --primary-ink: #ffffff;
   --primary-soft: #e4efeb;
-  --accent: #c39b6e;
+  --accent: #ad8543;
   --accent-soft: #f6ede2;
   --income: #3f8f6b;
   --income-soft: #e2f1e9;
@@ -21,8 +21,8 @@
   --transfer: #6b7fa8;
   --transfer-soft: #e7ebf4;
   --warn: #c99532;
-  --hero-1: #3d6a5e;
-  --hero-2: #73a090;
+  --hero-1: #193f33;
+  --hero-2: #32674f;
   --shadow: 0 1px 2px rgb(37 48 45 / 0.04), 0 8px 24px rgb(37 48 45 / 0.06);
   --shadow-lg: 0 18px 48px rgb(37 48 45 / 0.18);
   --r-lg: 22px;
@@ -61,3 +61,5 @@ a { color: inherit; text-decoration: none; }
 h1, h2, h3, p { margin: 0; }
 svg.i { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+:where(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }

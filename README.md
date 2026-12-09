@@ -1,6 +1,6 @@
-# Ragad Apps (PWA) v6.5.3
+# Ragad (PWA) v6.5.3
 
-Ragad Apps adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
+Ragad adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
 Halaman produk: https://muhammadbudis.github.io/SpendingApps/landing.html
 
@@ -30,7 +30,7 @@ v6.4.8 menambahkan halaman Zakat & Kebaikan untuk perkiraan zakat mal dan fitrah
 
 v6.4.9 menambahkan Family Hub dengan kalender/agenda, jadwal perawatan rumah berulang, momen, jurnal, dan tautan penting. Data keluarga ikut tersinkron ke Firebase dan tercakup dalam backup/reset. Pengingat zakat fitrah H-7, H-1, dan 2 jam sebelum salat Id hanya aktif jika tanggal Hari Raya dan waktu salat sudah diisi.
 
-v6.4.10 mengganti nama aplikasi menjadi Ragad Apps pada tampilan, metadata PWA, dan notifikasi. Nama database dan penyimpanan lama tetap dipertahankan agar data pengguna tidak berubah.
+Nama Ragad digunakan pada tampilan, metadata PWA, dan notifikasi. Nama database dan penyimpanan lama tetap dipertahankan agar data pengguna tidak berubah.
 
 ## Struktur folder
 
@@ -170,7 +170,7 @@ mengunggah kembali transaksi lokal yang lebih lama.
 
 ## Nama & login (v6.4)
 
-- Nama tampilan aplikasi **Ragad Apps** disetel di `APP_NAME` pada `js/core/utils.js`, `index.html`, dan
+- Nama tampilan aplikasi **Ragad** disetel di `APP_NAME` pada `js/core/utils.js`, `index.html`, dan
   `manifest.webmanifest`. Nama database (`catatan-belanja`) sengaja tidak diganti supaya data lama tetap terbaca.
 - **Layar awal** (`js/features/welcome.js`, `css/welcome.css`): pengguna publik cukup memilih Masuk dengan Google
   atau Lanjut tanpa login. Konfigurasi web Firebase aplikasi ada di `js/config/firebase-config.js`; jangan pernah

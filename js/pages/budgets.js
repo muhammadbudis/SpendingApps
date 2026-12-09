@@ -158,6 +158,15 @@ function setGroupOpen(g, open) {
   try { const o = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}'); o[g] = open; localStorage.setItem(OPEN_KEY, JSON.stringify(o)); } catch {}
 }
 
+function dailyBudgetHint(month, budget, spent) {
+  const date = today();
+  if (!budget || month !== date.slice(0, 7)) return '';
+  const [year, monthNumber, day] = date.split('-').map(Number);
+  const daysLeft = new Date(year, monthNumber, 0).getDate() - day + 1;
+  const daily = Math.floor(Math.max(0, budget - spent) / daysLeft);
+  return `<p class="small">${tr('Patokan harian {amount} · {days} hari tersisa termasuk hari ini', { amount: money(daily), days: daysLeft })}</p>`;
+}
+
 export function renderBudgets(page) {
   state.bmonth ||= today().slice(0, 7);
   const ym = state.bmonth;
@@ -176,7 +185,7 @@ export function renderBudgets(page) {
     body = `<section class="hero"><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
         <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
       <div class="progress" style="background:rgb(255 255 255 / .2);margin-top:10px"><i style="width:${Math.min(100, (ts / Math.max(1, tb)) * 100)}%;background:#fff"></i></div>
-      <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div></section>
+      <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div>${dailyBudgetHint(ym, tb, ts)}</section>
       ${r.length ? `<div class="bsum">${o ? `<span class="neg">● ${tr('{n} lewat batas', { n: o })}</span>` : ''}${r.length - o ? `<span class="warnc">● ${tr('{n} hampir habis', { n: r.length - o })}</span>` : ''}</div>` : ''}
       ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
       <div class="bgrid">${groups.map((g) => groupCard(ym, g.cat, budgetSort)).join('')}</div>`;

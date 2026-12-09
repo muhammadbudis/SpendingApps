@@ -103,3 +103,7 @@
   .grid-2, .grid-3, .grid-2 > .col, .grid-3 > .col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 }
 .stats { gap: var(--gap-in); }
+
+.topbar h1 { letter-spacing: -.035em; line-height: 1.18; }
+.topbar .sub { margin-top: 4px; letter-spacing: normal; }
+.nav a[aria-current="page"] { font-weight: 700; }

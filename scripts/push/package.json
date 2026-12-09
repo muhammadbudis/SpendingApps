@@ -2,7 +2,7 @@
   "name": "catatan-belanja-push",
   "private": true,
   "type": "module",
-  "description": "Sends push notifications for Ragad Apps. Run by .github/workflows/push-notifications.yml",
+  "description": "Sends push notifications for Ragad. Run by .github/workflows/push-notifications.yml",
   "dependencies": {
     "firebase-admin": "12.7.0"
   }

@@ -1,4 +1,4 @@
-// Push server for Ragad Apps, run every hour by GitHub Actions.
+// Push server for Ragad, run every hour by GitHub Actions.
 // For every user who turned on push in the app (pushUsers/{uid}), it loads this month's
 // transactions and budgets from Firestore, runs the same rules as the app (js/shared/notify-rules.js)
 // and sends anything new through Firebase Cloud Messaging.
