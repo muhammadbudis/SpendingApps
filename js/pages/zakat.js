@@ -80,6 +80,15 @@ export function renderZakat(page) {
       <div class="zakat-intro-icon">${ic('gift')}</div>
       <div><h2>${tr('Zakat & Kebaikan')}</h2><p class="muted small">${tr('Hitung zakat maal dan fitrah. Catat infaq atau sedekah sebagai transaksi.')}</p></div>
     </section>
+    <section class="card zakat-giving">
+      <div class="card-head"><h2>${tr('Infaq & Sedekah')}</h2></div>
+      <p class="muted small">${tr('Pilih jenis pemberian untuk membuka formulir transaksi.')}</p>
+      <div class="zakat-actions">
+        <button class="btn soft" type="button" data-charity="infaq">${ic('plus')}${tr('Catat Infaq')}</button>
+        <button class="btn soft" type="button" data-charity="sedekah">${ic('plus')}${tr('Catat Sedekah')}</button>
+      </div>
+    </section>
+    <div class="zakat-calculators">
     <section class="card zakat-calc">
       <div class="card-head"><h2>${tr('Zakat Mal')}</h2><span class="tag">${tr('Nisab 85 g')}</span></div>
       <p class="muted small">${tr('Nisab 85 g emas; kadar 2,5%. Hitungannya memakai saldo positif dan aset tercatat.')}</p>
@@ -88,16 +97,18 @@ export function renderZakat(page) {
         <div><small>${tr('Nisab saat ini')}</small><b>${money(calc.nisab)}</b></div>
         <div><small>${tr('Harta setelah pengurang')}</small><b>${money(calc.zakatable)}</b></div>
       </div>
-      <div class="zakat-breakdown">
+      <details class="zakat-details"><summary>${tr('Rincian harta')}</summary><div class="zakat-breakdown">
         <div><span>${tr('Saldo dompet positif')}</span><b>${money(calc.cash)}</b></div>
         <div><span>${tr('Emas, likuid, deposito')}</span><b>${money(calc.goldAndLiquid)}</b></div>
         <div><span>${tr('Investasi tercatat')}</span><b>${money(calc.investments)}</b></div>
         <div><span>${tr('Harta tambahan')}</span><b>${money(config.otherZakatableAssets)}</b></div>
         <div><span>${tr('Pengurang utang')}</span><b>−${money(config.deductibleDebt)}</b></div>
       </div>
+      </details>
       <div class="zakat-status ${calc.malDue ? 'is-due' : ''}">${ic(calc.malDue ? 'check' : 'info')}<span>${malStatus}</span></div>
       ${calc.malDue ? `<div class="zakat-due"><span>${tr('Perkiraan zakat maal')}</span><b>${money(calc.malDue)}</b></div>
         <button class="btn primary block" type="button" data-charity="mal" data-amount="${calc.malDue}">${ic('plus')}${tr('Catat pembayaran zakat maal')}</button>` : ''}
+      <button type="button" class="btn soft" data-config="zk-gold">${tr('Atur harta dan haul')}</button>
     </section>
     <section class="card zakat-calc">
       <div class="card-head"><h2>${tr('Zakat Fitrah')}</h2></div>
@@ -109,9 +120,10 @@ export function renderZakat(page) {
       <p class="muted small">${tr('Isi nilai fitrah per orang sesuai ketetapan daerah. Nilai tidak diisi otomatis.')}</p>
       ${config.fitrahRate ? `<button class="btn primary block" type="button" data-charity="fitrah" data-amount="${calc.fitrahAmount}">${ic('plus')}${tr('Catat pembayaran zakat fitrah')}</button>` : ''}
       <div class="zakat-reminder-note">${ic('bell')}<span><b>${reminderStatus}</b><small>${tr('Bayar sebelum salat Id. Pengingat: H-7, H-1, dan 2 jam sebelumnya.')}</small></span></div>
+      <button type="button" class="btn soft" data-config="zk-people">${tr('Atur jumlah orang dan nilai fitrah')}</button>
     </section>
-    <section class="card zakat-settings">
-      <div class="card-head"><h2>${tr('Pengaturan')}</h2></div>
+    </div>
+    <details class="card zk-options"><summary>${tr('Pengaturan zakat')}</summary><div class="zakat-settings">
       <p class="muted small">${tr('Atur seperlunya sesuai ketetapan zakat di daerah Anda.')}</p>
       <form id="zakat-settings" class="zakat-form">
         <div class="zakat-settings-group">
@@ -144,21 +156,17 @@ export function renderZakat(page) {
         <p class="error" id="zakat-error" role="alert"></p>
         <button class="btn ghost block" type="submit">${ic('check')}${tr('Simpan pengaturan')}</button>
       </form>
-    </section>
-    <section class="card zakat-giving">
-      <div class="card-head"><h2>${tr('Infaq & Sedekah')}</h2></div>
-      <p class="muted small">${tr('Dicatat sebagai pengeluaran dan ikut tersinkron ke keluarga.')}</p>
-      <div class="zakat-actions">
-        <button class="btn soft" type="button" data-charity="infaq">${ic('plus')}${tr('Catat Infaq')}</button>
-        <button class="btn soft" type="button" data-charity="sedekah">${ic('plus')}${tr('Catat Sedekah')}</button>
-      </div>
-    </section>
+    </div></details>
     <section class="card zakat-history">
       <div class="card-head"><h2>${tr('Riwayat kebaikan')}</h2><span class="muted small">${tr('Terbaru')}</span></div>
       ${records.length ? records.map((item) => `<div class="zakat-record"><span><b>${esc(item.note || item.subcategory || item.category)}</b><small>${esc(dayLabel(item.date))}</small></span><strong>${money(item.amount)}</strong></div>`).join('') : `<p class="muted small">${tr('Belum ada catatan zakat, infaq, atau sedekah.')}</p>`}
     </section>
     <p class="zakat-disclaimer">${ic('info')}<span>${tr('Perkiraan umum, bukan fatwa. Pastikan harta, haul, nilai, dan penyaluran sesuai arahan lembaga zakat atau pembimbing tepercaya.')}</span></p>`;
 
+  $$('[data-config]', page).forEach(button => button.onclick = () => {
+    $('.zk-options', page).open = true;
+    document.getElementById(button.dataset.config).focus();
+  });
   $('#zakat-settings', page).addEventListener('submit', async (event) => {
     event.preventDefault();
     const next = cleanZakatConfig({
