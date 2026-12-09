@@ -71,7 +71,6 @@ export async function adjustWallet(wallet, actual, date = today()) {
 }
 
 export const grpOpen = { likuid: true, tetap: true, loan: true };
-let selectedWallet = '';
 export function renderAssets(page) {
   const sort = currentSortOrder('assets', ASSET_SORTS, 'default');
   const sortDetails = (items) => {
@@ -132,7 +131,6 @@ export function renderAssets(page) {
         <div class="pill"><div><span><i class="dot r"></i>${tr('Piutang')}</span><b>${money(nw.receivable)}</b></div></div>
         <div class="pill"><div><span><i class="dot d"></i>${tr('Utang')}</span><b>${nw.debt ? money(-nw.debt) : money(0)}</b></div></div>
       </div></section>
-    <div class="asset-workspace"><div class="asset-register">
     ${group('likuid', 'drop', 'Aset likuid', tr('Mudah dicairkan: kas, rekening, deposito, emas, saham'), money(nw.liquid), `
       <div class="sub-head"><span>${tr('Kas & rekening')} · ${money(nw.cash)}</span><button class="link" id="adjust-all">${tr('Sesuaikan saldo')}</button></div>
       <div class="list-gap">${w.map(walletRow).join('')}</div>
@@ -148,25 +146,9 @@ export function renderAssets(page) {
       </div>
       <div class="list-gap">${open.map(loanRow).join('') || `<p class="muted small">${tr('Belum ada utang atau piutang. Catat uang yang Anda pinjam atau pinjamkan supaya tidak lupa.')}</p>`}
         ${paid.length ? `<details class="paid"><summary>${tr('Sudah lunas ({n})', { n: paid.length })}</summary><div class="list-gap">${paid.map(loanRow).join('')}</div></details>` : ''}</div>
-      <div class="btn-row"><button class="btn ghost" data-newloan="1">${ic('plus')}${tr('Utang / piutang')}</button></div>`)}
-    </div>${w.length ? `<aside class="card wallet-inspector"><h2>${tr('Dompet')}</h2><p class="inspector-name"></p><small>${tr('Saldo')}</small><strong class="inspector-balance"></strong><button class="btn soft" data-wallet-actions>${tr('Kelola')}</button></aside>` : ''}</div>`;
+      <div class="btn-row"><button class="btn ghost" data-newloan="1">${ic('plus')}${tr('Utang / piutang')}</button></div>`)}`;
   $$('details.grp', page).forEach((d) => d.addEventListener('toggle', () => { grpOpen[d.dataset.grp] = d.open; }));
-  const inspector = page.querySelector('.wallet-inspector');
-  const walletButtons = $$('[data-w]', page);
-  function selectWallet(name) {
-    const wallet = w.find(([key]) => key === name) || w[0];
-    if (!wallet || !inspector) return;
-    selectedWallet = wallet[0];
-    inspector.querySelector('.inspector-name').textContent = selectedWallet;
-    inspector.querySelector('.inspector-balance').textContent = money(wallet[1]);
-    walletButtons.forEach(b => b.classList.toggle('wallet-selected', b.dataset.w === selectedWallet));
-  }
-  selectWallet(selectedWallet);
-  inspector?.querySelector('button').addEventListener('click', () => openWalletActions(selectedWallet));
-  walletButtons.forEach(b => b.addEventListener('click', () => {
-    selectWallet(b.dataset.w);
-    if (!matchMedia('(min-width: 1100px)').matches) openWalletActions(b.dataset.w);
-  }));
+  $$('[data-w]', page).forEach((b) => b.addEventListener('click', () => openWalletActions(b.dataset.w)));
   $('#add-wallet').onclick = openWalletSheet;
   $('#adjust-all').onclick = openAdjustAll;
   $$('[data-new]', page).forEach((b) => b.onclick = () => openAssetSheet(null, b.dataset.new));
