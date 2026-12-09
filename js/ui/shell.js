@@ -8,6 +8,7 @@ import { greetingLine, greetingTitle } from '../features/greeting.js';
 import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
 import { hasBudget } from '../features/budget-model.js';
 import { renderCategories } from '../features/categories.js';
+import { renderAdvisor } from '../pages/advisor.js';
 import { renderAssets } from '../pages/assets.js';
 import { renderBudgets } from '../pages/budgets.js';
 import { renderData } from '../pages/data.js';
@@ -31,6 +32,7 @@ import { titleCase } from './titlecase.js';
 export const ROUTES = {
   home: { title: 'Beranda', render: renderHome, nav: 'home' },
   tx: { title: 'Transaksi', render: renderTx, nav: 'tx' },
+  advisor: { title: 'Saran AI', render: renderAdvisor, nav: 'advisor', back: 'more' },
   reports: { title: 'Laporan', render: renderReports, nav: 'reports' },
   more: { title: 'Lainnya', render: renderMore, nav: 'more' },
   assets: { title: 'Aset', render: renderAssets, nav: 'assets' },
@@ -65,6 +67,7 @@ export function renderNav() {
     ${item('assets', 'wallet', 'Aset', 'side-only')}
     ${item('budgets', 'target', 'Anggaran', 'side-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}
     ${item('goals', 'flag', 'Target Tabungan', 'side-only')}
+    ${item('advisor', 'spark', 'Saran AI', 'side-only')}
     <div class="side-bottom side-only"><div class="side-label">${tr('Lainnya')}</div>
       ${item('categories', 'grid', 'Kelola kategori')}
       ${item('zakat', 'gift', 'Zakat & Kebaikan')}

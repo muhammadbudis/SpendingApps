@@ -397,6 +397,8 @@ export function openTxSheet(existing, preset = {}) {
 }
 
 export function openBulkTxSheet() {
+  const desktop = matchMedia('(min-width: 900px)');
+  if (!desktop.matches) return;
   const sheet = $('#sheet');
   ensureCats();
   const last = state.items.find((t) => !isAdjustment(t));
@@ -477,6 +479,7 @@ export function openBulkTxSheet() {
   sheet.innerHTML = `<form class="sheet-in txs bulk-txs" id="bulk-txf" novalidate>
     <div class="grab"></div>
     <div class="sheet-head"><h2>${tr('Input transaksi massal')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    <p class="small muted bulk-desktop-note">${tr('Perlebar jendela untuk melanjutkan input massal.')}</p>
     <p class="small muted bulk-help">${tr('Isi detail berbeda di setiap baris. Baris kosong akan dilewati.')}</p>
     <div class="bulk-table-wrap"><div class="bulk-table">
       <div class="bulk-table-head"><span></span><span>${tr('Tanggal')}</span><span>${tr('Jumlah')}</span><span>${tr('Tipe')}</span><span>${tr('Dompet')}</span><span>${tr('Kategori / To')}</span><span>${tr('Catatan')}</span></div>
@@ -516,6 +519,7 @@ export function openBulkTxSheet() {
   $('[data-close]', sheet).onclick = () => sheet.close();
   $('#bulk-txf', sheet).addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!desktop.matches) return;
     const error = $('#bulk-error', sheet);
     const saveButton = $('button[type="submit"]', sheet);
     const fail = (message, target) => {

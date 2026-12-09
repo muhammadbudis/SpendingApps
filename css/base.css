@@ -1,6 +1,4 @@
-@font-face { font-family: 'Roboto'; font-weight: 400; font-display: swap; src: url(../assets/fonts/roboto-400.woff2) format('woff2'); }
-@font-face { font-family: 'Roboto'; font-weight: 500; font-display: swap; src: url(../assets/fonts/roboto-500.woff2) format('woff2'); }
-@font-face { font-family: 'Roboto'; font-weight: 700; font-display: swap; src: url(../assets/fonts/roboto-700.woff2) format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-weight: 400 750; font-display: swap; src: url(../assets/fonts/dm-sans-latin.woff2) format('woff2'); }
 
 :root {
   --bg: #f5f7f4;
@@ -52,7 +50,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100dvh;
   background: var(--bg); color: var(--text);
-  font: 15px/1.45 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font: 15px/1.45 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-variant-numeric: tabular-nums;
 }
 button, input, select, textarea { font: inherit; color: inherit; }

@@ -115,12 +115,13 @@
             <ul><li>Catat transaksi dan atur anggaran</li><li>Pantau target tabungan dan laporan</li><li>Impor dan ekspor catatan</li></ul>
           <button type="button" class="lp-button" data-order="Basic">Lihat detail Basic</button>
           </article>
-          <article class="lp-plan lp-plan-premium">
+          <article class="lp-plan lp-plan-premium" id="premium">
             <p class="lp-plan-label">Premium</p><h3>Zakat &amp; Kebaikan keluarga</h3>
             <p class="lp-plan-price">Rp59.000</p>
             <p>Tambah Rp20.000 untuk merencanakan zakat keluarga dan melihat peluang hemat.</p>
             <ul><li>Semua fitur Basic</li><li>Saran anggaran AI berdasarkan ringkasan bulanan dengan kunci API Anthropic pribadi. Biaya API terpisah.</li><li>Kalkulator zakat mal dengan nisab dan haul</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li><li>Pencatatan pembayaran zakat, infaq, dan sedekah beserta riwayatnya</li><li>Bandingkan tiga skenario penghematan dan dampaknya pada arus kas</li></ul>
-          <button type="button" class="lp-button" data-order="Premium">Lihat detail Premium</button>
+          <a class="lp-text-link" href="./index.html#advisor">Coba contoh saran anggaran →</a>
+            <button type="button" class="lp-button" data-order="Premium">Lihat detail Premium</button>
           </article>
         </div>
       </div>
@@ -228,7 +229,12 @@
   </main>
 
   <dialog id="order-detail" aria-labelledby="order-title"><form method="dialog">
-    <h2 id="order-title"></h2><p id="order-description"></p>
+    <h2 id="order-title">Bandingkan paket Ragad</h2>
+    <div class="order-grid"><div>
+      <div class="order-switch" role="group" aria-label="Paket pilihan"><button type="button" data-plan="Basic">Basic</button><button type="button" data-plan="Premium">Premium</button></div>
+      <div class="order-price" aria-live="polite"><b id="order-name"></b><strong id="order-price"></strong><p>Sekali bayar untuk versi yang dibeli.</p></div>
+      <p id="order-description"></p>
+    </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi dan anggaran</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan, target tabungan dan ekspor</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Zakat mal dan fitrah keluarga</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Riwayat zakat, infaq dan sedekah</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Simulasi penghematan</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Saran AI dengan API pribadi</th><td>—</td><td>Ya</td></tr></tbody></table></div>
     <p>Anda menerima aplikasi web dalam file ZIP. Ekstrak dan jalankan melalui hosting HTTPS atau server lokal di komputer. Di ponsel, buka alamat hosting melalui browser.</p>
     <p>Pembelian belum dibuka. Anda dapat menyimpan rincian paket untuk referensi.</p>
     <a class="lp-button" id="order-save" download>Simpan rincian paket (.txt)</a>

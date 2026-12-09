@@ -54,6 +54,11 @@ export function renderHome(page) {
 
   page.innerHTML = `
     ${heroHtml(ym, s)}
+    <div class="home-metrics">
+      <a class="stat" href="#reports"><span>${ic('chart')}${tr('Arus kas bersih')}</span><b>${money(s.income - s.expense)}</b></a>
+      <a class="stat" href="#reports"><span>${ic('list')}${tr('Rata-rata pengeluaran harian')}</span><b>${money(Math.round(avg))}</b></a>
+      <a class="stat" href="#assets"><span>${ic('wallet')}${tr('Dompet')}</span><b>${wallets.length}</b></a>
+    </div>
     ${moduleLauncher()}
     <div class="slider"><button class="sl-btn prev" data-sl="-1" aria-label="${tr('Sebelumnya')}">${ic('left')}</button>
       <div class="wallets-scroll" id="wscroll">${wallets.map(([w, v]) => `<a class="wchip" href="#tx" data-wallet="${esc(w)}"><span><i class="wemo">${walletIcon(w)}</i>${esc(w)}</span><b class="${v < 0 ? 'neg' : ''}">${money(v)}</b></a>`).join('')}</div>

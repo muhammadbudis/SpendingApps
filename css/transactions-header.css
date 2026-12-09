@@ -50,3 +50,9 @@ details.txg .txg-bud svg.i { width: 16px; height: 16px; }
 .tag-choice { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 9px; border-radius: 999px; background: var(--surface-2); font-size: 13px; }
 .tag-choice input { width: 16px; height: 16px; min-height: 0; margin: 0; flex: none; accent-color: var(--primary); }
 .tag-choice span { overflow-wrap: anywhere; }
+
+.bulk-desktop-note { display: none; }
+@media not all and (min-width: 900px) {
+  #tb-bulk, #bulk-txf > :not(.grab, .sheet-head, .bulk-desktop-note) { display: none; }
+  #bulk-txf .bulk-desktop-note { display: block; }
+}

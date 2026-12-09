@@ -36,7 +36,7 @@ export function openDrawer() {
     <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${APP_NAME}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <a href="#assets" class="dw-nw"><span>${tr('Kekayaan bersih')}</span><b>${money(netWorth().total)}</b></a>
     <nav class="dw-list">${MENU.map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
-    <div class="dw-bottom"><div class="side-label">${tr('Lainnya')}</div>${a(['categories', 'grid', 'Kelola kategori'])}${a(['zakat', 'gift', 'Zakat & Kebaikan'])}${a(['family', 'home', 'Family Hub'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}${accountChip()}
+    <div class="dw-bottom"><div class="side-label">${tr('Lainnya')}</div>${a(['advisor', 'spark', 'Saran AI'])}${a(['categories', 'grid', 'Kelola kategori'])}${a(['zakat', 'gift', 'Zakat & Kebaikan'])}${a(['family', 'home', 'Family Hub'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}${accountChip()}
       <p class="muted small" style="padding:10px 14px 0">${tr('Tips: geser layar ke kiri/kanan untuk pindah menu.')}</p></div></aside>`;
   d.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('open')));

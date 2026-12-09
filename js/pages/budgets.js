@@ -182,13 +182,13 @@ export function renderBudgets(page) {
     const sb = sav.reduce((a, g) => a + g.amount, 0), ss = sav.reduce((a, g) => a + g.spent, 0);
     const r = alertRows(ym).filter((b) => b.pct * 100 >= state.settings.alertAt);
     const o = r.filter((b) => b.pct > 1).length;
-    body = `<section class="hero"><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
+    body = `<div class="budget-workspace"><section class="hero"><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
         <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
       <div class="progress" style="background:rgb(255 255 255 / .2);margin-top:10px"><i style="width:${Math.min(100, (ts / Math.max(1, tb)) * 100)}%;background:#fff"></i></div>
-      <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div>${dailyBudgetHint(ym, tb, ts)}</section>
+      <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div>${dailyBudgetHint(ym, tb, ts)}</section><div class="budget-register">
       ${r.length ? `<div class="bsum">${o ? `<span class="neg">● ${tr('{n} lewat batas', { n: o })}</span>` : ''}${r.length - o ? `<span class="warnc">● ${tr('{n} hampir habis', { n: r.length - o })}</span>` : ''}</div>` : ''}
       ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
-      <div class="bgrid">${groups.map((g) => groupCard(ym, g.cat, budgetSort)).join('')}</div>`;
+      <div class="bgrid">${groups.map((g) => groupCard(ym, g.cat, budgetSort)).join('')}</div></div></div>`;
   }
   const nav = budgetMonthNav();
   page.innerHTML = `${nav.html}

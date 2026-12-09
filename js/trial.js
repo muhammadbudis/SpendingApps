@@ -52,17 +52,28 @@ field('reset').addEventListener('click', () => {
 
 const dialog = document.getElementById('order-detail');
 const save = document.getElementById('order-save');
-for (const button of document.querySelectorAll('[data-order]')) {
-  button.addEventListener('click', () => {
-    const card = button.closest('article');
-    const title = 'Ragad ' + button.dataset.order + ' · ' + card.querySelector('.lp-plan-price').textContent;
-    const features = Array.from(card.querySelectorAll('li'), li => li.textContent);
-    document.getElementById('order-title').textContent = title;
-    document.getElementById('order-description').textContent = 'Sekali bayar. Akses tanpa batas waktu untuk versi yang dibeli.';
-    const summary = [title, ...Array.from(dialog.querySelectorAll('p'), p => p.textContent), '', ...features].join('\n');
-    save.href = URL.createObjectURL(new Blob([summary], { type: 'text/plain;charset=utf-8' }));
-    save.download = 'Ragad-' + button.dataset.order + '-rincian.txt';
-    dialog.showModal();
-  });
+function selectPlan(plan) {
+  const card = document.querySelector(`[data-order="${plan}"]`).closest('article');
+  const price = card.querySelector('.lp-plan-price').textContent;
+  document.getElementById('order-name').textContent = 'Ragad ' + plan;
+  document.getElementById('order-price').textContent = price;
+  document.getElementById('order-description').textContent = plan === 'Premium'
+    ? 'Termasuk seluruh fitur Basic. Saran AI memakai kunci Anthropic pribadi dengan biaya API terpisah.'
+    : 'Untuk mencatat belanja, mengatur anggaran, dan memantau tabungan keluarga.';
+  dialog.dataset.selected = plan;
+  for (const button of dialog.querySelectorAll('[data-plan]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.plan === plan));
+  }
+  const features = Array.from(card.querySelectorAll('li'), li => li.textContent);
+  const summary = ['Ragad ' + plan + ' · ' + price, ...Array.from(dialog.querySelectorAll('p'), p => p.textContent), '', ...features].join('\n');
+  if (save.hasAttribute('href')) URL.revokeObjectURL(save.href);
+  save.href = URL.createObjectURL(new Blob([summary], { type: 'text/plain;charset=utf-8' }));
+  save.download = 'Ragad-' + plan + '-rincian.txt';
 }
-dialog.addEventListener('close', () => URL.revokeObjectURL(save.href));
+for (const button of document.querySelectorAll('[data-order]')) {
+  button.onclick = () => { selectPlan(button.dataset.order); dialog.showModal(); };
+}
+for (const button of dialog.querySelectorAll('[data-plan]')) {
+  button.onclick = () => selectPlan(button.dataset.plan);
+}
+dialog.addEventListener('close', () => { URL.revokeObjectURL(save.href); save.removeAttribute('href'); });

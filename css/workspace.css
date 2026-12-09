@@ -1,0 +1,35 @@
+﻿/* Shared overview and register layouts. */
+.home-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,155px),1fr)); gap: 12px; }
+.home-metrics .stat { padding: clamp(14px,2vw,22px); }
+.home-metrics .stat b { font-size: clamp(18px,2.1vw,27px); }
+.home-metrics .stat:hover { border-color: var(--primary); }
+.asset-register,.budget-register,.asset-workspace,.budget-workspace { display: grid; gap: var(--gap); min-width: 0; align-content: start; }
+.wallet-inspector { display: none; }
+.asset-register .list-gap { gap: 0; }
+.asset-register .wallet-card { box-shadow: none; border-radius: 0; background: var(--surface); border-bottom: 1px solid var(--line); }
+.asset-register .wallet-card:hover { background: var(--surface-2); }
+.budget-register .bgrid { grid-template-columns: minmax(0,1fr); }
+.budget-register .bgroup[open] .bg-sum { background: var(--primary-soft); border-radius: 12px; padding: 12px; }
+@media (min-width: 900px) {
+  .nav { border-inline-end: 1px solid var(--line); }
+  .nav a[aria-current="page"] { background: var(--primary-soft); box-shadow: inset 3px 0 var(--primary); }
+  .topbar h1 { font-size: clamp(24px,2.4vw,34px); }
+  :root:is([data-route="home"],[data-route="budgets"],[data-route="assets"],[data-route="wallets"]) :is(.page,.topbar) { max-width: 1360px; }
+  .hero .big { letter-spacing: -.04em; }
+}
+@media (min-width: 1100px) {
+  .asset-workspace,.budget-workspace { grid-template-columns: minmax(0,1.75fr) minmax(235px,.85fr); align-items: start; }
+  .wallet-inspector,.budget-workspace > .hero { position: sticky; top: 96px; }
+  .wallet-inspector { display: grid; gap: 12px; padding: clamp(20px,2vw,30px); }
+  .wallet-inspector h2,.wallet-inspector small { font-size: 13px; color: var(--muted); }
+  .inspector-name { font-weight: 700; font-size: 20px; overflow-wrap: anywhere; }
+  .inspector-balance { font-size: clamp(21px,2.2vw,33px); overflow-wrap: anywhere; }
+  .asset-register .wallet-selected { background: var(--primary-soft); box-shadow: inset 3px 0 var(--primary); }
+  .budget-workspace > .hero { grid-column: 2; grid-row: 1; }
+  .budget-register { grid-column: 1; grid-row: 1; }
+}
+@media (max-width: 380px) {
+  .duo > .card { min-width: 0; }
+  .hb-week { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; }
+  .hb-day i { width: min(30px,100%); height: auto; aspect-ratio: 1; }
+}
