@@ -1,17 +1,17 @@
 {
-  "updatedAt": "2026-12-14T22:50:44.967Z",
+  "updatedAt": "2026-12-15T19:38:14.761Z",
   "spot": {
-    "perGram": 2170727,
+    "perGram": 2199533,
     "source": "gold-api.com",
-    "date": "2026-12-15"
+    "date": "2026-12-16"
   },
   "antam": {
-    "sell": 2529000,
-    "buyback": 2388000,
-    "date": "2026-12-15",
+    "sell": 2562000,
+    "buyback": 2419000,
+    "date": "2026-12-16",
     "source": "perkiraan",
     "estimated": true,
-    "fetchedAt": "2026-12-14T22:50:44.967Z"
+    "fetchedAt": "2026-12-15T19:38:14.761Z"
   },
   "ratio": {
     "sell": 1.165,
