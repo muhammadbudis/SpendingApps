@@ -174,6 +174,7 @@ export function renderBudgets(page) {
   const budgetSort = currentSortOrder('budgets', BUDGET_SORTS, 'default');
   const notifOff = state.settings.budgetAlerts && !(state.settings.notify && notifyPermission() === 'granted') && notifyPermission() !== 'unsupported';
   const groups = sortBudgetItems(budgetGroups(ym).map((g) => groupSummary(ym, g)), budgetSort);
+  if (budgetSort === 'default') groups.sort((a, b) => b.pct - a.pct);
   const exp = groups.filter((g) => !g.saving && g.amount), sav = groups.filter((g) => g.saving && g.amount);
   const tb = exp.reduce((a, g) => a + g.amount, 0), ts = exp.reduce((a, g) => a + g.spent, 0);
   const sb = sav.reduce((a, g) => a + g.amount, 0), ss = sav.reduce((a, g) => a + g.spent, 0);
@@ -190,6 +191,9 @@ export function renderBudgets(page) {
   page.innerHTML = `${nav.html}
     ${rows.length ? sortSelectMarkup('budget-sort', 'budgets', BUDGET_SORTS, 'default') : ''}
     ${notifOff ? `<button class="alert warn" id="bnotif"><span class="mi">${ic('bell')}</span><span class="txt"><b>${tr('Aktifkan notifikasi anggaran')}</b><small>${tr('Dapat pemberitahuan di HP saat sub kategori hampir habis atau lewat batas, dan saat bulan baru dimulai.')}</small></span><span class="chev">${ic('right')}</span></button>` : ''}
+    ${o ? `<section class="card spending-links"><h2>${tr('Anggaran terlampaui')}</h2>
+      ${r.filter(b => b.pct > 1).map(b => `<button data-spending="${esc(b.cat)}" data-sub="${esc(b.sub || '')}">
+        <span>${esc(b.sub || b.cat)}</span><b class="neg">${money(b.spent - b.amount)}</b>${ic('right')}</button>`).join('')}</section>` : ''}
     ${body}
     ${rows.length ? '' : setupCard(ym)}
     <div class="bimport-row"><button type="button" class="btn ghost" id="bimport">${ic('upload')}${tr('Impor anggaran')}</button><button type="button" class="btn ghost" id="btpl">${ic('download')}${tr('Unduh template')}</button></div>
@@ -201,6 +205,9 @@ export function renderBudgets(page) {
     onSelect: (v) => { state.bmonth = v; render(); },
   });
   if (rows.length) bindSortSelect(page, 'budget-sort', 'budgets', () => render());
+  $$('[data-spending]', page).forEach(button => {
+    button.onclick = () => showTx(ym, button.dataset.spending, button.dataset.sub);
+  });
   $('#bnotif', page)?.addEventListener('click', async () => { await enableNotifications(); render(); });
   $('#bedit', page)?.addEventListener('click', () => openBudgetEditor(ym));
   $('#bimport', page).onclick = () => pickBudgetFile(ym);

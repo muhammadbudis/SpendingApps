@@ -3,7 +3,8 @@ import { hasCharityTools } from '../config/edition.js';
 import { t as tr, lang, setLang } from '../core/i18n.js';
 import { allWallets, saveSettings, state } from '../core/state.js';
 import { $, $$, esc, VERSION, APP_NAME } from '../core/utils.js';
-import { hardReload, serverVersion } from '../services/update.js';
+import { showReleaseNotes } from '../ui/release-notes.js';
+import { hardReload, serverVersion, isNewer } from '../services/update.js';
 import { accountCard, bindAccount } from '../features/account.js';
 import { armAutoHide, delayLabel, hideDelay } from '../features/autohide.js';
 import { enableNotifications, notify, notifyOn, notifyStatus, pushModeText, syncNotifySetup } from '../features/notifications.js';
@@ -72,12 +73,40 @@ export function renderSettings(page) {
     <div class="menu">
       ${standalone ? `<div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Aplikasi sudah terpasang')}</span></div>`
         : `<button id="install"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Pasang di perangkat')}<small>${tr(state.deferredInstall ? 'Tambahkan ke layar utama' : 'Di Chrome: menu ⋮ → Install app / Add to Home screen')}</small></span><span class="chev">${ic('right')}</span></button>`}
+      <button id="release-history"><span class="mi">${ic('spark')}</span><span class="txt">${tr('Riwayat pembaruan')}<small>${tr('Fitur baru dan perbaikan tiap versi')}</small></span><span class="chev">${ic('right')}</span></button>
       <button id="supdate"><span class="mi">${ic('info')}</span><span class="txt">${APP_NAME} v${VERSION}<small>${tr('Ketuk untuk cek versi terbaru dan muat ulang')}</small></span><span class="chev">${ic('refresh')}</span></button>
     </div>`;
+  const summaries = [
+    '', lang.toUpperCase() + ' · ' + tr({ system: 'Otomatis', light: 'Terang', dark: 'Gelap' }[state.settings.theme]),
+    state.settings.autoHide ? delayLabel(hideDelay()) : '', tr(notifyStatus())
+  ];
+  const titles = $$(':scope > .section-title', page);
+  titles.forEach((title, index) => {
+    const panel = document.createElement('details');
+    panel.className = 'settings-panel';
+    panel.open = state.settingsSection === index;
+    const summary = document.createElement('summary');
+    summary.textContent = title.textContent;
+    const hint = document.createElement('small');
+    hint.textContent = summaries[index] || '';
+    summary.append(hint);
+    panel.append(summary);
+    title.replaceWith(panel);
+    while (panel.nextElementSibling && !panel.nextElementSibling.matches('.section-title')) {
+      panel.append(panel.nextElementSibling);
+    }
+    panel.ontoggle = () => {
+      if (panel.open) state.settingsSection = index;
+      else if (state.settingsSection === index) state.settingsSection = null;
+    };
+  });
+  page.insertAdjacentHTML('beforeend', `<a class="card review-link" href="#data">${ic('data')}${tr('Impor & Ekspor')}${ic('right')}</a>`);
   bindAccount(page);
+  $('#release-history', page).onclick = () => showReleaseNotes();
   $('#supdate', page).onclick = async () => {
     const v = await serverVersion();
-    if (v && v === VERSION) return void toast(tr('Sudah versi terbaru (v{v})', { v }));
+    if (!v) return toast(tr('Gagal memeriksa versi. Periksa koneksi internet.'));
+    if (!isNewer(v, VERSION)) return toast(tr('Sudah versi terbaru (v{v})', { v: VERSION }));
     toast(tr('Memuat versi terbaru…'));
     hardReload();
   };

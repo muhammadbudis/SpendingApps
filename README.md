@@ -1,8 +1,10 @@
-# Ragad (PWA) v6.5.3
+# Ragad (PWA) v6.6.0
 
 Ragad adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://muhammadbudis.github.io/SpendingApps/
 Halaman produk: https://muhammadbudis.github.io/SpendingApps/landing.html
+
+v6.6.0 menambahkan Otomasi Premium, input massal dari Excel atau CSV, Beranda baru, perlindungan penyimpanan, dan riwayat pembaruan di Pengaturan → Aplikasi.
 
 v6.5.3 menonjolkan sisa atau kelebihan alokasi pada ringkasan budget dan menampilkan kategori transaksi massal berkelompok dengan ikon. v6.5.2 memperbaiki login Google di GitHub Pages dengan alur popup agar tidak bergantung pada penyimpanan lintas domain. v6.5.1 merapikan bulk entry di mobile dan memperbaiki pemulihan hasil login. v6.5.0 menambahkan workspace keluarga dengan undangan email Google, pemisahan ruang pribadi, serta privasi transaksi dan dompet. Data lama tetap pribadi dan tidak dipindahkan otomatis. v6.4.19 menambahkan halaman produk publik yang responsif tanpa mengubah titik masuk PWA. v6.4.18 memperbarui input massal menjadi tabel per baris untuk pengeluaran, pemasukan, tabungan, dan transfer; impor transaksi kini menerima CSV selain Excel.
 
@@ -38,7 +40,7 @@ Nama Ragad digunakan pada tampilan, metadata PWA, dan notifikasi. Nama database 
 index.html               Halaman utama. Memuat semua file css/ lalu js/app.js
 manifest.webmanifest     Data aplikasi untuk instalasi (nama, ikon, warna)
 sw.js                    Service worker: cache untuk offline. Harus tetap di root.
-version.json             Versi di server. Aplikasi membandingkannya dengan VERSION dan memuat ulang sendiri kalau beda.
+version.json             Versi di server. Aplikasi membandingkannya dengan VERSION dan memuat ulang jika versi server lebih baru.
 .github/workflows/       push-notifications.yml: server push tiap jam (GitHub Actions)
                          gold-price.yml: ambil harga emas Antam tiap jam → data/gold.json
 scripts/push/            Skrip server push (Node, firebase-admin)
@@ -246,14 +248,9 @@ lalu buka http://localhost:8080
    - `app.state.notified`: notifikasi yang sudah pernah tampil. `app.state.notified = {}` lalu buka ulang halaman untuk memunculkan lagi.
 3. Saat mengubah kode, buka tab **Application → Service Workers** dan centang **Update on reload**, supaya file terbaru selalu dimuat.
 4. Reset data: **Application → Storage → Clear site data**.
-5. Setiap rilis, naikkan `CACHE` di `sw.js`, `VERSION` di `js/core/utils.js`, dan `version` di `version.json` (harus sama dengan VERSION). Kalau menambah file baru, tambahkan juga ke daftar `SHELL` di `sw.js` supaya tetap jalan offline.
-
-## Upload ke GitHub (tanpa git)
-
-1. Buka https://github.com/muhammadbudis/SpendingApps/upload/main
-2. Buka folder hasil ekstrak zip di File Explorer, **pilih semua isinya** (folder assets, css, js dan file-file di luar), lalu **seret (drag) ke halaman GitHub**. Folder ikut terupload dengan strukturnya. Tombol "choose your files" tidak bisa memilih folder, jadi pakai drag.
-4. Klik **Commit changes**.
-5. File lama di root (app.js, styles.css, db.js, dll. dari versi 4.x) sudah tidak dipakai. Boleh dihapus lewat GitHub supaya repo rapi; aplikasi tetap jalan walau belum dihapus.
+5. Setiap rilis, tambahkan entri paling atas di `js/config/releases.js` dengan nomor versi yang lebih tinggi (format X.Y.Z). Isi `id` dan `en` dengan poin singkat tentang manfaat fitur (`features`) dan perbaikan (`fixes`). Hilangkan bagian yang kosong. Pertahankan entri lama untuk riwayat. Aplikasi mengambil `VERSION` dari entri pertama.
+6. Samakan `version` di `version.json` dengan versi teratas, naikkan `CACHE` di `sw.js`, dan daftarkan berkas baru di `SHELL`. Publikasikan seluruh perubahan bersama. Uji pembaruan dari versi lama, muat ulang sekali dan periksa riwayat saat offline.
+7. File lama di root (app.js, styles.css, db.js, dll. dari versi 4.x) sudah tidak dipakai. Boleh dihapus lewat GitHub supaya repo rapi; aplikasi tetap jalan walau belum dihapus.
 
 Data tersimpan di IndexedDB yang dipisah per akun dan workspace. Data lokal lama pada perangkat diklaim oleh akun
 Google pertama yang login setelah fitur ini dipakai; akun lain tidak mewarisi cache tersebut.

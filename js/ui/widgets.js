@@ -16,7 +16,7 @@ export function txRow(t) {
   const amt = t.type === 'expense' ? money(-t.amount) : t.type === 'income' ? money(t.amount, { sign: true }) : money(t.amount);
   const cls = t.type === 'expense' ? 'neg' : t.type === 'income' ? 'pos' : 'transfer';
   return `<button class="tx" data-id="${esc(t.id)}">${avatar(t)}
-    <span class="main"><span class="t1">${esc(title)}</span><span class="t2">${esc(meta)}</span></span>
+    <span class="main"><span class="t1">${esc(title)}</span><span class="t2">${t.id.startsWith('auto-') ? tr('Otomatis') + ' · ' : ''}${esc(meta)}</span></span>
     <span class="amt ${cls}">${amt}</span></button>`;
 }
 export function bindTxRows(root) {
@@ -128,3 +128,26 @@ document.addEventListener('click', (e) => {
   const flt = e.target.closest('[data-gotx]');
   if (flt) { e.preventDefault(); goTx(JSON.parse(flt.dataset.gotx)); }
 });
+
+// Switch related sections without discarding unsaved form input.
+export function sectionPicker(key, labels, panels) {
+  const picker = document.createElement('div');
+  picker.className = 'seg section-picker';
+  const buttons = labels.map((label, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = tr(label);
+    button.onclick = () => select(index);
+    picker.append(button);
+    return button;
+  });
+  function select(index) {
+    state[key] = index;
+    buttons.forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(i === index));
+      panels[i].forEach(panel => { panel.hidden = i !== index; });
+    });
+  }
+  panels[0][0].before(picker);
+  select(state[key] || 0);
+}

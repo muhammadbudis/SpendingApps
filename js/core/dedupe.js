@@ -22,7 +22,7 @@ export function uniqueById(items) {
 }
 
 function batchesOf(items) {
-  const sorted = items.filter((t) => Number.isFinite(t.createdAt) && t.createdAt > 0).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+  const sorted = items.filter((t) => t.source !== 'bulk' && !String(t.id).startsWith('auto-') && Number.isFinite(t.createdAt) && t.createdAt > 0).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
   const batchOf = new Map();
   let run = [];
   const close = () => { if (run.length >= BATCH_MIN) { const b = run[0].createdAt + ':' + run[0].id; for (const t of run) batchOf.set(t.id, b); } run = []; };

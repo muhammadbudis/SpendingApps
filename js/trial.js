@@ -1,3 +1,9 @@
+import { plans } from './config/edition.js';
+
+for (const price of document.querySelectorAll('[data-price]')) {
+  price.textContent = 'Rp' + plans[price.dataset.price].price.toLocaleString('id-ID');
+}
+
 const field = id => document.getElementById('trial-' + id);
 const rupiah = value => 'Rp' + value.toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'id-ID');
 const entries = [];

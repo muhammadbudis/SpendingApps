@@ -189,3 +189,34 @@ dialog.sheet:has(.bulk-txs) { max-width: 1280px; }
   .bulk-row { gap: 8px; padding: 10px; }
   .bulk-cell > input, .bulk-cell > select { padding: 8px 7px; font-size: 12.5px; }
 }
+
+@media (min-width:900px) {
+  dialog.sheet:has(.bulk-txs) { width:min(96vw,1180px); }
+  #bulk-txf { gap:10px; padding:18px; }
+  .bulk-table { min-width:810px; }
+  .bulk-table-wrap { max-height:min(56dvh,460px); scroll-padding-top:32px; }
+  .bulk-table-head, .bulk-row {
+    grid-template-columns:140px 1.25fr 1.15fr 1fr minmax(115px,.85fr) 148px;
+    padding:4px 8px; gap:6px; align-items:center;
+  }
+  .bulk-table-head { padding-block:8px; }
+  .bulk-row:focus-within { background:var(--primary-soft); }
+  .bulk-row.invalid { background:var(--expense-soft); box-shadow:inset 3px 0 var(--expense); }
+  #bulk-txf .bulk-cell > input, #bulk-txf .bulk-amount, #bulk-txf .bulk-row-head select {
+    min-height:32px; height:32px; padding:4px 7px; font-size:13px;
+    border:1px solid var(--line); border-radius:7px; background:var(--surface); color:var(--text);
+  }
+  .bulk-row-head { gap:3px; }
+  .bulk-row-head select { width:86px; }
+  .bulk-row-head button { display:grid; place-items:center; width:28px; height:30px; color:var(--muted); }
+  .bulk-row-head button:hover { color:var(--primary); background:var(--surface-2); }
+  .bulk-row-head svg.i { width:16px; height:16px; }
+  .bulk-summary { display:flex; justify-content:space-between; align-items:center; font-weight:650; }
+  .bulk-summary output { font-variant-numeric:tabular-nums; }
+  #bulk-txf .tfoot { margin:0; padding:0; bottom:0; }
+  #bulk-txf .sheet-head { margin:-18px -18px 0; padding:10px 18px; }
+  #bulk-txf .bulk-rows { gap:0; }
+  #bulk-txf .bulk-row { padding-block:3px; }
+  #bulk-txf .bulk-row-head button { padding:0; min-height:0; }
+  #bulk-txf .bulk-amount input { height:28px; min-height:0; }
+}

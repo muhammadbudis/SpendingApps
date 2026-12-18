@@ -8,6 +8,7 @@ import { greetingLine, greetingTitle } from '../features/greeting.js';
 import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
 import { hasBudget } from '../features/budget-model.js';
 import { renderCategories } from '../features/categories.js';
+import { renderAutomation } from '../pages/automation.js';
 import { renderAdvisor } from '../pages/advisor.js';
 import { renderAssets } from '../pages/assets.js';
 import { renderBudgets } from '../pages/budgets.js';
@@ -37,6 +38,7 @@ export const ROUTES = {
   more: { title: 'Lainnya', render: renderMore, nav: 'more' },
   assets: { title: 'Aset', render: renderAssets, nav: 'assets' },
   wallets: { title: 'Aset', render: renderAssets, nav: 'assets' },
+  automation: { title: 'Otomasi', render: renderAutomation, nav: 'automation', back: 'more' },
   budgets: { title: 'Anggaran', render: renderBudgets, nav: 'budgets' },
   goals: { title: 'Target Tabungan', render: renderGoals, nav: 'goals' },
   categories: { title: 'Kelola kategori', render: renderCategories, nav: 'categories' },
@@ -60,18 +62,21 @@ export function renderNav() {
     `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
   $('#nav').innerHTML = `
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
+    <div class="side-label side-only">${tr('Keuangan')}</div>
     ${item('home', 'home', 'Beranda')}
     ${item('tx', 'list', 'Transaksi')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
     ${item('reports', 'chart', 'Laporan')}
     ${item('assets', 'wallet', 'Aset', 'side-only')}
     ${item('budgets', 'target', 'Anggaran', 'side-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}
+    ${item('automation', 'clock', 'Otomasi', 'side-only')}
     ${item('goals', 'flag', 'Target Tabungan', 'side-only')}
     ${item('advisor', 'spark', 'Saran AI', 'side-only')}
-    <div class="side-bottom side-only"><div class="side-label">${tr('Lainnya')}</div>
-      ${item('categories', 'grid', 'Kelola kategori')}
-      ${item('zakat', 'gift', 'Zakat & Kebaikan')}
+    <div class="side-bottom side-only"><div class="side-label">${tr('Keluarga')}</div>
       ${item('family', 'home', 'Family Hub')}
+      ${item('zakat', 'gift', 'Zakat & Kebaikan')}
+      <div class="side-label">${tr('Pengaturan')}</div>
+      ${item('categories', 'grid', 'Kelola kategori')}
       ${item('data', 'data', 'Impor & Ekspor')}
       ${item('settings', 'settings', 'Pengaturan')}
       ${accountChip()}</div>
@@ -103,12 +108,14 @@ export function renderTop(extra = '') {
       </div>
     </details>
     <button class="tb-btn tb-add" id="tb-add" aria-label="${tr('Transaksi baru')}">${ic('plus')}<span>${tr('Transaksi baru')}</span></button>` + extra;
+  if (route === 'tx') extra = `<button class="tb-btn direct-bulk" id="paste-grid">${ic('grid')}<span>${tr('Tempel tabel')}</span></button>` + extra;
   if (route === 'goals') extra = `<button class="tb-btn tb-scan" id="tb-goal" aria-label="${tr('Buat target')}" title="${tr('Buat target')}">${ic('plus')}<span>${tr('Buat target')}</span></button>` + extra;
   $('#topbar').innerHTML = `${back}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
   $('#hide-btn').onclick = toggleHidden;
   $('#menu-btn').onclick = openDrawer;
   $('#export-btn')?.addEventListener('click', exportPeriod);
   $('#tb-add')?.addEventListener('click', () => openTxSheet());
+  $('#paste-grid')?.addEventListener('click', () => $('#tb-bulk').click());
   $('#tb-bulk')?.addEventListener('click', () => {
     $('#tb-add-menu')?.removeAttribute('open');
     import('../pages/transaction-form.js').then((m) => m.openBulkTxSheet());

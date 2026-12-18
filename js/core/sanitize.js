@@ -112,11 +112,7 @@ export function cleanFamilyData(value) {
   const v = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   const records = (arr, limit, clean) => lastById((Array.isArray(arr) ? arr : []).slice(0, limit).map(clean).filter(Boolean));
   const validId = (id) => typeof id === 'string' && ID.test(id) ? id : '';
-  const validDate = (date) => {
-    if (!isDate(date)) return '';
-    const parsed = new Date(`${date}T00:00:00Z`);
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : '';
-  };
+  const validDate = date => calendarDate(date) ? date : '';
   const validTime = (time) => typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '';
   const safeUrl = (raw) => {
     try {
@@ -198,3 +194,38 @@ export function checkFile(file, kind) {
 }
 // a cell that starts with = + - @ is run as a formula by Excel / Sheets: make it text
 export const csvSafe = (v) => { const s = v == null ? '' : String(v); return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; };
+
+export function calendarDate(input) {
+  if (!isDate(input)) return false;
+  const time = Date.parse(input + 'T00:00:00Z');
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === input;
+}
+
+// Only accept schedules the editor can produce. An invalid interval must never stall catch-up.
+export function validRule(rule) {
+  if (!rule || typeof rule.id !== 'string' || !/^[\w-]{1,48}$/.test(rule.id)) return false;
+  if (!['monthly', 'weekly', 'custom'].includes(rule.frequency)) return false;
+  if (!Number.isInteger(rule.interval) || rule.interval < 1 || rule.interval > 3650) return false;
+  if (rule.frequency === 'weekly' && rule.interval !== 7) return false;
+  if (!Number.isSafeInteger(rule.amount) || rule.amount < 1 || rule.amount > LIMITS.amount) return false;
+  if (![rule.first, rule.next].every(calendarDate) || rule.first > rule.next || rule.first < '1900-01-01') return false;
+  if ([rule.start, rule.end, rule.last].some(d => d != null && d !== '' && !calendarDate(d))) return false;
+  if (typeof rule.active !== 'boolean' || typeof rule.estimate !== 'boolean') return false;
+  return ['name', 'wallet', 'category', 'subcategory'].every(key => {
+    const value = rule[key];
+    return typeof value === 'string' && value === str(value) && (key === 'subcategory' || value.length > 0);
+  });
+}
+
+export function restoreRules(input) {
+  if (!Array.isArray(input) || !input.every(validRule) || new Set(input.map(r => r.id)).size !== input.length) {
+    throw new Error('Aturan otomasi tidak valid atau duplikat.');
+  }
+  // A restored backup may have an older cursor or come from another device.
+  return input.map(rule => ({
+    id: rule.id, name: rule.name, amount: rule.amount, estimate: rule.estimate,
+    wallet: rule.wallet, category: rule.category, subcategory: rule.subcategory,
+    frequency: rule.frequency, interval: rule.interval, first: rule.first, next: rule.next,
+    start: rule.start || '', end: rule.end || '', last: rule.last || '', active: false
+  }));
+}

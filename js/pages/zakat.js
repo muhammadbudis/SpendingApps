@@ -1,3 +1,4 @@
+import { sectionPicker } from '../ui/widgets.js';
 import { hasCharityTools } from '../config/edition.js';
 import { locale, t as tr } from '../core/i18n.js';
 import { dayLabel, money, today } from '../core/format.js';
@@ -51,7 +52,7 @@ function donationPreset(kind, amount) {
 
 export function renderZakat(page) {
   if (!hasCharityTools) {
-    page.innerHTML = '<section class="card"><h2>Zakat &amp; Kebaikan tersedia di Premium</h2><p>Hitung zakat mal dan fitrah keluarga serta catat pembayaran zakat, infaq, dan sedekah.</p><a href="./landing.html#demo">Coba demo Premium</a></section>';
+    page.innerHTML = '<section class="card"><h2>Zakat &amp; Kebaikan tersedia di Premium</h2><p>Hitung zakat mal dan fitrah keluarga serta catat pembayaran zakat, infaq, dan sedekah.</p><a href="./landing.html#premium">Lihat Premium</a></section>';
     return;
   }
   const config = cleanZakatConfig(state.zakat);
@@ -162,6 +163,10 @@ export function renderZakat(page) {
       ${records.length ? records.map((item) => `<div class="zakat-record"><span><b>${esc(item.note || item.subcategory || item.category)}</b><small>${esc(dayLabel(item.date))}</small></span><strong>${money(item.amount)}</strong></div>`).join('') : `<p class="muted small">${tr('Belum ada catatan zakat, infaq, atau sedekah.')}</p>`}
     </section>
     <p class="zakat-disclaimer">${ic('info')}<span>${tr('Perkiraan umum, bukan fatwa. Pastikan harta, haul, nilai, dan penyaluran sesuai arahan lembaga zakat atau pembimbing tepercaya.')}</span></p>`;
+
+  const history = $('.zakat-history', page);
+  const tools = [...page.children].filter(el => !el.matches('.zakat-intro,.zakat-history'));
+  sectionPicker('givingSection', ['Zakat & Kebaikan', 'Riwayat kebaikan'], [tools, [history]]);
 
   $$('[data-config]', page).forEach(button => button.onclick = () => {
     $('.zk-options', page).open = true;

@@ -1,9 +1,11 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
-const CACHE = 'ragad-shell-v60';
+const PREFIX = 'ragad-shell:' + self.registration.scope + ':';
+const CACHE = PREFIX + 'v63';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
   './',
+  'js/pages/automation.js',
   'assets/fonts/dm-sans-latin.woff2',
   'assets/icons/apple-touch-icon.png',
   'assets/icons/icon-192.png',
@@ -92,6 +94,8 @@ const SHELL = [
   'js/pages/zakat.js',
   'js/services/cloud.js',
   'js/services/update.js',
+  'js/config/releases.js',
+  'js/ui/release-notes.js',
   'js/services/gold.js',
   'js/shared/notify-rules.js',
   'js/ui/icons.js',
@@ -104,6 +108,8 @@ const SHELL = [
   'manifest.webmanifest',
 ];
 
+const publicPaths = new Set([...SHELL, 'data/gold.json'].map(path => new URL(path, self.registration.scope).pathname));
+
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -111,7 +117,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== OCR_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -126,16 +132,19 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // the update check must always ask the server
   const url = new URL(req.url);
-  if (url.pathname.endsWith('/version.json')) return;
+  if (url.pathname.endsWith('/version.json') || !publicPaths.has(url.pathname)) return;
   // network first (so new versions show up right away), cache when offline or slow
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const appPath = new URL('./', self.registration.scope).pathname;
       const isAppEntry = url.pathname === appPath || url.pathname === `${appPath}index.html`;
-      const key = req.mode === 'navigate' && isAppEntry ? 'index.html' : req;
+      const key = isAppEntry ? 'index.html' : url.pathname;
       const cached = await cache.match(key, { ignoreSearch: true });
       const network = fetch(req, { cache: 'no-cache' }).then((res) => {
-        if (res.ok && res.type === 'basic') cache.put(key, res.clone());
+        if (res.ok && !res.redirected && res.type === 'basic' && !url.search &&
+            !/no-store|private/i.test(res.headers.get('Cache-Control') || '')) {
+          cache.put(key, res.clone()).catch(error => console.warn('Cache', error));
+        }
         return res;
       });
       if (!cached) return network;
@@ -209,7 +218,8 @@ self.addEventListener('push', (e) => {
 // tapping a notification opens the app on the right page
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || '#home';
+  const target = e.notification.data?.url;
+  const url = typeof target === 'string' && /^#[a-z]+$/.test(target) ? target : '#home';
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const app = wins.find((w) => new URL(w.url).pathname.startsWith(new URL(self.registration.scope).pathname));

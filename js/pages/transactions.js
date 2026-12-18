@@ -82,12 +82,12 @@ export function renderTx(page) {
   const searching = state.txSearch || f.q;
   const grp = state.txView === 'group';
   page.innerHTML = `
-    <div class="tx-tools">${sortSelectMarkup('tx-sort', 'transactions', TX_SORTS, 'date-desc')}</div>
+    <div class="tx-tools"><a class="link" href="#wallets">${tr('Dompet')}</a>${sortSelectMarkup('tx-sort', 'transactions', TX_SORTS, 'date-desc')}</div>
     <div class="txbar">
       ${bar.html}
       <button class="icon-btn ${searching ? 'on' : ''}" id="search-btn" aria-label="${tr('Cari')}">${ic('search')}</button>
       <button class="icon-btn ${grp ? 'on' : ''}" id="view-btn" aria-label="${tr(grp ? 'Tampilan daftar' : 'Tampilan per kategori')}">${ic(grp ? 'list' : 'grid')}</button>
-      <button class="icon-btn ${advanced ? 'badge-dot' : ''}" id="filter-btn" aria-label="${tr('Filter')}">${ic('filter')}</button>
+      <button class="icon-btn ${advanced ? 'badge-dot' : ''}" id="filter-btn" aria-label="${tr('Filter')} ${chips.length}">${ic('filter')}${chips.length ? `<small>${chips.length}</small>` : ''}</button>
     </div>
     ${searching ? `<label class="search">${ic('search')}<span class="sr">${tr('Cari')}</span><input id="q" type="search" placeholder="${tr('Cari catatan, kategori, dompet…')}" value="${esc(f.q)}"></label>` : ''}
     ${chips.length ? `<div class="chips">${chips.map(([k, v]) => `<button class="chip x" data-clear="${k}">${esc(v)}${ic('close')}</button>`).join('')}</div>` : ''}

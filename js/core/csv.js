@@ -1,7 +1,7 @@
-export function parseCsvRows(text) {
+export function parseCsvRows(text, delimiter = '') {
   let source = String(text ?? '').replace(/^\uFEFF/, '');
   const directive = source.match(/^sep=([,;|])(?:\r\n|\n|\r|$)/i);
-  let separator = directive?.[1] || '';
+  let separator = delimiter || directive?.[1] || '';
   if (directive) source = source.slice(directive[0].length);
 
   if (!separator) {

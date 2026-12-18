@@ -18,11 +18,7 @@ export function renderFamily(page) {
       <div><p class="eyebrow">${tr('Family Hub')}</p><h2>${tr('Rencana keluarga hari ini')}</h2>
         <p class="muted small">${events.length ? esc(dayLabel(events[0].date)) + ' · ' + esc(events[0].title) : tr('Mulai dari kalender untuk menjadwalkan kegiatan keluarga.')}</p></div>
     </section>
-    <section class="family-quick-grid">
-      <a class="family-quick-card" href="#calendar"><span>${ic('calendar')}</span><b>${tr('Kalender & Agenda')}</b><small>${tr('{n} agenda mendatang', { n: events.length })}</small></a>
-      <a class="family-quick-card" href="#maintenance"><span>${ic('refresh')}</span><b>${tr('Perawatan Rumah')}</b><small>${tr(overdue ? '{n} tugas terlambat' : '{n} tugas terbuka', { n: overdue || tasks.length })}</small></a>
-      <a class="family-quick-card" href="#couple"><span>${ic('heart')}</span><b>${tr('Berdua & Jurnal')}</b><small>${tr('Momen, jurnal, dan tautan penting')}</small></a>
-    </section>
+
     <div class="family-overview">
     <section class="card family-section">
       <div class="card-head"><h2>${tr('Agenda berikutnya')}</h2><a class="link" href="#calendar">${tr('Lihat kalender')}</a></div>
@@ -32,5 +28,10 @@ export function renderFamily(page) {
       <div class="card-head"><h2>${tr('Perawatan yang perlu diperhatikan')}</h2><a class="link" href="#maintenance">${tr('Kelola tugas')}</a></div>
       ${tasks.length ? tasks.slice(0, 3).map((x) => dateCard(dayLabel(x.dueDate), x.title, x.dueDate < td ? tr('Terlambat') : '', 'refresh')).join('') : `<p class="muted small">${tr('Tidak ada tugas perawatan terbuka.')}</p>`}
     </section></div>
+    <section class="family-quick-grid">
+      <a class="family-quick-card" href="#calendar"><span>${ic('calendar')}</span><b>${tr('Kalender & Agenda')}</b><small>${tr('{n} agenda mendatang', { n: events.length })}</small></a>
+      <a class="family-quick-card" href="#maintenance"><span>${ic('refresh')}</span><b>${tr('Perawatan Rumah')}</b><small>${tr(overdue ? '{n} tugas terlambat' : '{n} tugas terbuka', { n: overdue || tasks.length })}</small></a>
+      <a class="family-quick-card" href="#couple"><span>${ic('heart')}</span><b>${tr('Berdua & Jurnal')}</b><small>${tr('Momen, jurnal, dan tautan penting')}</small></a>
+    </section>
     <p class="family-privacy-note">${ic('lock')}<span>${tr(cloud.isFamilyWorkspace() ? 'Data Family Hub ini dibagikan kepada anggota workspace keluarga.' : !cloud.currentUser() ? 'Catatan keluarga tersimpan di perangkat ini.' : 'Data Family Hub ini tersimpan di ruang pribadi akun Google Anda.')}</span></p>`;
 }

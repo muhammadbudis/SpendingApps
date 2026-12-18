@@ -9,10 +9,12 @@ import { emergencyWallets } from '../features/health.js';
 
 export const DEFAULT_TAG_GROUP = 'Detail Harian Lupa Di Catat';
 
+const defaultSettings = () => ({ hide: false, theme: 'system', autoHide: true, autoHideSec: 30, budgetAlerts: true, alertAt: 80, notify: false, emergencyWallets: null });
+
 // ---------- state ----------
 export const state = {
   items: [],
-  settings: { hide: false, theme: 'system', autoHide: true, autoHideSec: 30, budgetAlerts: true, alertAt: 80, notify: false, emergencyWallets: null },
+  settings: defaultSettings(),
   revealed: false,
   goals: [],
   assets: [],
@@ -42,8 +44,10 @@ export function sortItems() {
   state.items.sort((a, b) => (a.date === b.date ? (b.time || '').localeCompare(a.time || '') || (b.createdAt || 0) - (a.createdAt || 0) : a.date < b.date ? 1 : -1));
 }
 export async function load() {
+  const workspace = db.workspaceKey();
   const [items, settings, budgets, wallets, goals, notified, storedTagGroups, zakatConfig, familyData, privateWallets] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified'), db.getKV('tagGroups'), db.getKV('zakatConfig'), db.getKV('familyData'), db.getKV('privateWallets')]);
   const meta = cleanMeta({ budgets, mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), tagGroups: storedTagGroups, cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets'), zakatConfig, familyData });
+  if (workspace !== db.workspaceKey()) return;
   state.tagGroups = Array.isArray(storedTagGroups) ? meta.tagGroups : [{ name: DEFAULT_TAG_GROUP, tags: [] }];
   state.goals = meta.goals;
   state.assets = meta.assets;
@@ -51,7 +55,7 @@ export async function load() {
   state.familyData = meta.familyData;
   state.notified = notified && typeof notified === 'object' ? notified : {};
   state.items = cleanItems(items);
-  Object.assign(state.settings, settings || {});
+  state.settings = { ...defaultSettings(), ...settings };
   if (!state.settings.v42) { state.settings.autoHide = true; state.settings.autoHideSec = 30; state.settings.v42 = true; saveSettings(); }
   state.budgets = meta.budgets;
   state.mbudgets = meta.mbudgets;
@@ -60,6 +64,7 @@ export async function load() {
   if (!Object.keys(state.mbudgets).length && Object.keys(state.budgets).length) {
     state.mbudgets[today().slice(0, 7)] = { ...state.budgets };
     await db.setKV('mbudgets', state.mbudgets);
+    if (workspace !== db.workspaceKey()) return;
   }
   state.extraWallets = meta.wallets;
   state.privateWallets = Array.isArray(privateWallets) ? [...new Set(privateWallets.filter((w) => typeof w === 'string').map((w) => w.trim()).filter(Boolean))] : [];
@@ -77,6 +82,11 @@ export const isIncome = (t) => t.type === 'income' && t.category !== 'Saldo Awal
 export const isExpense = (t) => t.type === 'expense' && !isAdjustment(t);
 export const inMonth = (ym) => state.items.filter((t) => t.date.startsWith(ym));
 export const latestMonth = () => months()[0] || today().slice(0, 7);
+export function privateEntry(item) {
+  return item?.privacy === 'private' || state.privateWallets.includes(item?.wallet) ||
+    state.privateWallets.includes(item?.toWallet);
+}
+
 export function allWallets() {
   const bal = new Map(walletBalances(state.items));
   const wallets = state.sharedWorkspace ? state.extraWallets : [...state.extraWallets, ...state.privateWallets];

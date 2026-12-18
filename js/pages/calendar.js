@@ -29,9 +29,14 @@ export function renderCalendar(page) {
   const events = data.events.slice().sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
   const days = monthDays(visibleMonth);
   const weekdayNames = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, i + 1)).toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }));
-  const forDay = events.filter((x) => x.date === selectedDate);
+  const list = localStorage.getItem('ragad-calendar-view') === 'list';
+  const forDay = events.filter(x => list ? x.date >= today() : x.date === selectedDate);
   page.innerHTML = `
-    <section class="family-calendar card">
+    <div class="seg section-picker" id="agenda-view">
+      <button data-mode="month" aria-pressed="${!list}">${tr('Kalender')}</button>
+      <button data-mode="list" aria-pressed="${list}">${tr('Agenda berikutnya')}</button>
+    </div>
+    <section class="family-calendar card" ${list ? 'hidden' : ''}>
       <div class="family-month-head"><button class="icon-btn flat" type="button" data-month-step="-1" aria-label="${tr('Bulan sebelumnya')}">${ic('left')}</button>
         <h2>${new Date(`${visibleMonth}-01T00:00:00`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</h2>
         <button class="icon-btn flat" type="button" data-month-step="1" aria-label="${tr('Bulan berikutnya')}">${ic('right')}</button></div>
@@ -42,13 +47,13 @@ export function renderCalendar(page) {
       <button class="btn soft family-today" type="button" id="calendar-today">${ic('calendar')}${tr('Hari ini')}</button>
     </section>
     <section class="card family-section">
-      <div class="card-head"><h2>${esc(dayLabel(selectedDate))}</h2><span class="muted small">${tr('{n} agenda', { n: forDay.length })}</span></div>
+      <div class="card-head"><h2>${list ? tr('Agenda berikutnya') : esc(dayLabel(selectedDate))}</h2><span class="muted small">${tr('{n} agenda', { n: forDay.length })}</span></div>
       ${forDay.length ? forDay.map((x) => `<article class="family-list-item">
         <span class="family-list-icon">${ic(x.kind === 'appointment' ? 'clock' : x.kind === 'school' ? 'file' : 'calendar')}</span>
-        <div class="family-list-copy"><b>${esc(x.title)}</b><small>${x.time ? `${esc(x.time)} · ` : ''}${tr(x.kind === 'appointment' ? 'Janji' : x.kind === 'school' ? 'Sekolah' : x.kind === 'other' ? 'Lainnya' : 'Keluarga')}${x.note ? ` · ${esc(x.note)}` : ''}</small></div>
+        <div class="family-list-copy"><b>${esc(x.title)}</b><small>${list ? esc(dayLabel(x.date)) + ' · ' : ''}${x.time ? `${esc(x.time)} · ` : ''}${tr(x.kind === 'appointment' ? 'Janji' : x.kind === 'school' ? 'Sekolah' : x.kind === 'other' ? 'Lainnya' : 'Keluarga')}${x.note ? ` · ${esc(x.note)}` : ''}</small></div>
         <button class="icon-btn flat" type="button" data-edit-event="${esc(x.id)}" aria-label="${tr('Ubah agenda')}">${ic('edit')}</button>
         <button class="icon-btn flat" type="button" data-delete-event="${esc(x.id)}" aria-label="${tr('Hapus agenda')}">${ic('trash')}</button>
-      </article>`).join('') : `<p class="muted small">${tr('Belum ada agenda untuk tanggal ini.')}</p>`}
+      </article>`).join('') : `<p class="muted small">${tr(list ? 'Belum ada agenda mendatang.' : 'Belum ada agenda untuk tanggal ini.')}</p>`}
     </section>
     <section class="card family-form-card">
       <h2 id="event-form-title">${tr('Tambah agenda')}</h2>
@@ -68,6 +73,16 @@ export function renderCalendar(page) {
       </form>
     </section>`;
 
+  $$('#agenda-view button', page).forEach(button => {
+    button.onclick = () => {
+      const mode = button.dataset.mode;
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      const draft = $('.family-form-card', page);
+      localStorage.setItem('ragad-calendar-view', mode);
+      render();
+      $('.family-form-card', page).replaceWith(draft);
+    };
+  });
   $$('[data-day]', page).forEach((button) => button.addEventListener('click', () => {
     selectedDate = button.dataset.day;
     render();

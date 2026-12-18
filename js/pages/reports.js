@@ -5,7 +5,7 @@ import { colorOf, dayLabel, initials, isHidden, money, monthName, monthShort, nf
 import { toCsv } from '../core/model.js';
 import { inPeriod, monthsIn, periodFor, periodLabel, periodStats, previousPeriod } from '../core/periods.js';
 import { periodBar } from '../ui/period-bar.js';
-import { isExpense, latestMonth, months, monthStats, state, sum } from '../core/state.js';
+import { privateEntry, isExpense, latestMonth, months, monthStats, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { adjustCard } from '../features/account.js';
 import { healthCard } from '../features/health.js';
@@ -61,7 +61,8 @@ export function ensurePeriod() {
   if (!state.period) state.period = periodFor('month', latestMonth());
 }
 export function exportPeriod() {
-  const list = route === 'reports' && state.period ? inPeriod(state.period) : state.items;
+  const entries = route === 'reports' && state.period ? inPeriod(state.period) : state.items;
+  const list = state.sharedWorkspace ? entries.filter(item => !privateEntry(item)) : entries;
   const a = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(new Blob([toCsv(list)], { type: 'text/csv;charset=utf-8' })),
     download: `catatan-belanja-${state.period?.from || ''}_${state.period?.to || today()}.csv`,
@@ -152,7 +153,6 @@ export function renderReports(page) {
   const bar = periodBar({ id: 'rpbar', month: p.preset === 'month' ? p.month : '', label: periodLabel(p), canPrev, canNext, arrows: p.preset === 'month' });
   page.innerHTML = `
     ${bar.html}
-    ${healthCard(p)}
     <div class="stats four big-stats">
       <div class="stat"><span>${tr('Yang ditabung')}</span><b class="pos">${money(s.saved)}</b>${delta(s.saved, prev.saved, false)}</div>
       <div class="stat"><span>${tr('Rasio menabung')}</span><b class="pos">${s.income ? (s.ratio * 100).toFixed(1).replace('.', lang === 'en' ? '.' : ',') : 0}%</b><span class="delta muted">${tr('dari pemasukan')}</span></div>
@@ -163,14 +163,16 @@ export function renderReports(page) {
     ${s.expense ? `<div class="insight"><span class="mi">${ic('spark')}</span><p>${tr('Rata-rata {avg} per hari selama {n} hari. Selisih pemasukan dan pengeluaran {net}.', {
       avg: `<b>${money(s.expense / Math.max(1, activeDays))}</b>`, n: activeDays, net: `<b class="${s.net < 0 ? 'neg' : 'pos'}">${money(s.net, { sign: true })}</b>`,
     })}</p></div>` : ''}
-    ${perfCard(p)}
+    <a class="card review-link" href="#advisor">${ic('spark')}${tr('Saran AI')} <span class="tag">Premium</span>${ic('right')}</a>
     <div class="grid-2"><div class="col">
       ${donutCard(exps, 'Komposisi pengeluaran', 'subcategory', p)}
       ${chart}
       ${top.length ? `<div class="card"><div class="card-head"><h2>${tr('Pengeluaran terbesar')}</h2></div><div class="tx-list" style="box-shadow:none;margin:0 -18px -18px;border-radius:0 0 var(--r-lg) var(--r-lg)">${top.map(txRow).join('')}</div></div>` : ''}
     </div><div class="col">
       ${groupHtml || `<div class="card"><p class="muted">${tr('Tidak ada pengeluaran pada periode ini.')}</p></div>`}
-    </div></div>`;
+    </div></div>
+    <details class="home-detail"><summary>${tr('Skor kesehatan')}</summary>${healthCard(p)}</details>
+    ${perfCard(p)}`;
   bindTxRows(page);
   bar.bind(page, {
     onPick: openPeriodSheet,

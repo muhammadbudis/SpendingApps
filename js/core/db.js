@@ -19,10 +19,16 @@ function open(name = activeName) {
       if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
     };
     req.onsuccess = () => {
-      req.result.onversionchange = () => req.result.close();
+      req.result.onversionchange = () => {
+        req.result.close();
+        connections.delete(name);
+      };
       resolve(req.result);
     };
-    req.onerror = () => reject(req.error);
+    req.onerror = () => {
+      connections.delete(name);
+      reject(req.error);
+    };
   }));
   return connections.get(name);
 }
@@ -33,7 +39,14 @@ async function runIn(name, store, mode, fn) {
     const t = db.transaction(store, mode);
     const s = t.objectStore(store);
     let result;
-    const r = fn(s);
+    let r;
+    try {
+      r = fn(s);
+    } catch (error) {
+      t.abort();
+      reject(error);
+      return;
+    }
     if (r && 'onsuccess' in r) r.onsuccess = () => { result = r.result; };
     t.oncomplete = () => resolve(result);
     t.onerror = () => reject(t.error);
@@ -44,6 +57,31 @@ const run = (store, mode, fn) => runIn(activeName, store, mode, fn);
 
 export function useNamespace(namespace = '') {
   activeName = namespaceName(namespace);
+}
+
+// A synchronous cloning error must also roll back earlier requests, including clear().
+export async function commitLedger(items, { replace = false, meta = {}, insertOnly = false } = {}) {
+  const name = activeName;
+  const db = await open(name);
+  if (name !== activeName) throw new Error('Ruang data berubah.');
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([TX, KV], 'readwrite');
+    const ledger = tx.objectStore(TX);
+    const settings = tx.objectStore(KV);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error || new Error('Penyimpanan dibatalkan.'));
+    try {
+      if (replace) ledger.clear();
+      for (const item of items) {
+        if (insertOnly) ledger.add(item);
+        else ledger.put(item);
+      }
+      for (const [key, value] of Object.entries(meta)) settings.put(value, key);
+    } catch (error) {
+      tx.abort();
+      reject(error);
+    }
+  });
 }
 
 export const getAll = () => run(TX, 'readonly', (s) => s.getAll());
@@ -83,4 +121,31 @@ export async function claimKVInNamespace(namespace, key, value) {
 /** Ask the browser not to evict our data under storage pressure. */
 export async function persist() {
   try { return await navigator.storage?.persist?.(); } catch { return false; }
+}
+
+// Commit the schedule cursor and its expenses together, including across tabs.
+export const workspaceKey = () => activeName;
+export async function updateAutomation(change, shouldRun) {
+  const name = activeName;
+  const db = await open(name);
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([KV, TX], 'readwrite');
+    const kv = tx.objectStore(KV);
+    const ledger = tx.objectStore(TX);
+    const request = kv.get('automation');
+    let result;
+    request.onsuccess = () => {
+      const rules = request.result || [];
+      if (!shouldRun(rules)) return;
+      const items = ledger.getAll();
+      items.onsuccess = () => {
+        if (activeName !== name) return tx.abort();
+        result = change(rules, items.result);
+        for (const item of result.added) ledger.add(item);
+        if (result.changed) kv.put(rules, 'automation');
+      };
+    };
+    tx.oncomplete = () => resolve(name === activeName && result);
+    tx.onabort = () => reject(tx.error || new Error('Ruang berubah'));
+  });
 }

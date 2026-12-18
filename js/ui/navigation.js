@@ -21,11 +21,12 @@ export function initSlider(el) {
   };
   $$('[data-sl]', wrap).forEach((b) => b.onclick = () => el.scrollBy({ left: Number(b.dataset.sl) * el.clientWidth * 0.8, behavior: 'smooth' }));
   el.addEventListener('scroll', sync, { passive: true });
+  el.closest('details')?.addEventListener('toggle', sync);
   sync();
 }
 
 // ---------- slide-out menu & swipe between pages ----------
-export const MENU = [['home', 'home', 'Beranda'], ['tx', 'list', 'Transaksi'], ['reports', 'chart', 'Laporan'], ['assets', 'wallet', 'Aset'], ['budgets', 'target', 'Anggaran'], ['goals', 'flag', 'Target Tabungan'], ['zakat', 'gift', 'Zakat & Kebaikan']];
+export const MENU = [['home', 'home', 'Beranda'], ['tx', 'list', 'Transaksi'], ['reports', 'chart', 'Laporan'], ['assets', 'wallet', 'Aset'], ['automation', 'clock', 'Otomasi'], ['budgets', 'target', 'Anggaran'], ['goals', 'flag', 'Target Tabungan'], ['zakat', 'gift', 'Zakat & Kebaikan']];
 export const MAIN = MENU.map(([r]) => r);
 export function openDrawer() {
   const d = $('#drawer');
@@ -35,8 +36,13 @@ export function openDrawer() {
   d.innerHTML = `<div class="scrim" data-x></div><aside class="panel" role="dialog" aria-modal="true" aria-label="${tr('Menu')}">
     <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${APP_NAME}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <a href="#assets" class="dw-nw"><span>${tr('Kekayaan bersih')}</span><b>${money(netWorth().total)}</b></a>
-    <nav class="dw-list">${MENU.map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
-    <div class="dw-bottom"><div class="side-label">${tr('Lainnya')}</div>${a(['advisor', 'spark', 'Saran AI'])}${a(['categories', 'grid', 'Kelola kategori'])}${a(['zakat', 'gift', 'Zakat & Kebaikan'])}${a(['family', 'home', 'Family Hub'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}${accountChip()}
+    <nav class="dw-list"><div class="side-label">${tr('Keuangan')}</div>${MENU.filter(([key]) => key !== 'zakat').map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
+    <div class="dw-bottom">
+      ${a(['advisor', 'spark', 'Saran AI'])}
+      <div class="side-label">${tr('Keluarga')}</div>
+      ${a(['family', 'home', 'Family Hub'])}${a(['zakat', 'gift', 'Zakat & Kebaikan'])}
+      <div class="side-label">${tr('Pengaturan')}</div>
+      ${a(['categories', 'grid', 'Kelola kategori'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}${accountChip()}
       <p class="muted small" style="padding:10px 14px 0">${tr('Tips: geser layar ke kiri/kanan untuk pindah menu.')}</p></div></aside>`;
   d.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('open')));

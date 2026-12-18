@@ -2,7 +2,9 @@
 import { cleanItems, cleanMeta } from './core/sanitize.js';
 import * as db from './core/db.js';
 import * as cloud from './services/cloud.js';
+import { initReleaseNotes } from './ui/release-notes.js';
 import { checkUpdate } from './services/update.js';
+import { initAutomation } from './pages/automation.js';
 import { initWelcome } from './features/welcome.js';
 import { today } from './core/format.js';
 import { load, sortItems, state } from './core/state.js';
@@ -32,32 +34,34 @@ export async function main() {
   await cloud.init({
     getItems: () => state.items,
     async switchWorkspace({ family, shared, uid, localUid }) {
+      const session = cloud.sessionId();
+      document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
       const personalNamespace = (id) => id ? `personal-${id}` : '';
       if (uid) {
         let owner = await db.getKVInNamespace('', 'cloudOwnerUid');
         if (!owner) owner = await db.claimKVInNamespace('', 'cloudOwnerUid', uid);
-        if (!owner || owner === uid) {
+        if (owner === uid) {
           const personal = personalNamespace(uid);
-          const [localItems, personalItems] = await Promise.all([db.getAllInNamespace(''), db.getAllInNamespace(personal)]);
-          const present = new Set(personalItems.map((item) => item.id));
-          const newItems = localItems.filter((item) => !present.has(item.id));
-          if (newItems.length) await db.putManyInNamespace(personal, newItems);
-          if (!owner) {
-            const keys = ['settings', 'budgets', 'mbudgets', 'budgetSubs', 'wallets', 'goals', 'notified', 'tagGroups', 'zakatConfig', 'familyData', 'cats', 'assets', 'privateWallets'];
+          if (!(await db.getKVInNamespace(personal, 'localMetaMigrated'))) {
+            const [localItems, personalItems] = await Promise.all([db.getAllInNamespace(''), db.getAllInNamespace(personal)]);
+            const present = new Set(personalItems.map((item) => item.id));
+            const newItems = localItems.filter((item) => !present.has(item.id));
+            if (newItems.length) await db.putManyInNamespace(personal, newItems);
+            const keys = ['automation', 'settings', 'budgets', 'mbudgets', 'budgetSubs', 'wallets', 'goals', 'notified', 'tagGroups', 'zakatConfig', 'familyData', 'cats', 'assets', 'privateWallets'];
             for (const key of keys) {
               const [localValue, personalValue] = await Promise.all([db.getKVInNamespace('', key), db.getKVInNamespace(personal, key)]);
               if (localValue !== undefined && personalValue === undefined) await db.setKVInNamespace(personal, key, localValue);
             }
+            await db.setKVInNamespace(personal, 'localMetaMigrated', true);
           }
         }
       }
-      state.sharedWorkspace = !!shared;
       const namespace = shared && family && uid ? `family-${family.id}-${uid}` : personalNamespace(uid || localUid);
       if (shared && family && uid) {
         const personal = personalNamespace(uid);
         const familyNamespace = namespace;
         const legacyNamespace = `family-${family.id}`;
-        if (legacyNamespace !== familyNamespace) {
+        if (!(await db.getKVInNamespace(familyNamespace, 'familyMigrated'))) {
           const [legacyItems, familyItems, privateWallets] = await Promise.all([
             db.getAllInNamespace(legacyNamespace),
             db.getAllInNamespace(familyNamespace),
@@ -76,12 +80,20 @@ export async function main() {
             const [legacyValue, familyValue] = await Promise.all([db.getKVInNamespace(legacyNamespace, key), db.getKVInNamespace(familyNamespace, key)]);
             if (legacyValue !== undefined && familyValue === undefined) await db.setKVInNamespace(familyNamespace, key, legacyValue);
           }
+          await db.setKVInNamespace(familyNamespace, 'familyMigrated', true);
         }
         const [personalSettings, familySettings] = await Promise.all([db.getKVInNamespace(personal, 'settings'), db.getKVInNamespace(familyNamespace, 'settings')]);
         if (personalSettings !== undefined && familySettings === undefined) await db.setKVInNamespace(familyNamespace, 'settings', personalSettings);
       }
+      if (session !== cloud.sessionId()) return;
+      state.revealed = false;
+      state.filter = { month: '', type: '', cat: '', sub: '', wallet: '', tagGroup: '', from: '', to: '', q: '' };
+      state.txSearch = false;
+      state.txMonthInit = false;
+      state.sharedWorkspace = !!shared;
       db.useNamespace(namespace);
       await load();
+      if (session !== cloud.sessionId()) return;
       render();
     },
     async setPrivateWallets(wallets) {
@@ -90,11 +102,13 @@ export async function main() {
       render();
     },
     async setItems(items) {
-      state.items = cleanItems(items);
-      items = state.items;
+      const workspace = db.workspaceKey();
+      const cleaned = cleanItems(items);
+      if (cleaned.length !== items.length) throw new Error('Data sinkronisasi tidak valid atau duplikat.');
+      await db.commitLedger(cleaned, { replace: true });
+      if (workspace !== db.workspaceKey()) return;
+      state.items = cleaned;
       sortItems();
-      await db.clear();
-      await db.putMany(items);
       ensureCats();
       render();
     },
@@ -135,6 +149,8 @@ export async function main() {
   checkUpdate();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   initNotifications();
+  initAutomation();
+  initReleaseNotes(state.items.length > 0 || !!cloud.currentUser());
 }
 
 // Debug helper: in the browser console type app.state, app.render(), or app.db.getAll()

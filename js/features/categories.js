@@ -168,6 +168,10 @@ export function renderCategories(page) {
   page.innerHTML = `
     <div class="seg type" id="ctab">${['expense', 'transfer', 'income'].map((x) => `<button type="button" data-v="${x}" aria-pressed="${tab === x}">${tr(x === 'transfer' ? 'Tabungan' : TYPES[x])}</button>`).join('')}</div>
     <p class="muted small">${tr('Kategori di sini dipakai di Tambah transaksi, Transaksi, dan Anggaran. Yang disembunyikan tidak muncul di pilihan, tapi transaksi lamanya tetap ada.')}</p>
+    <div class="quick-actions category-tools">
+      <input type="search" id="category-search" placeholder="${tr('Cari kategori')}" aria-label="${tr('Cari kategori')}">
+      <label><input type="checkbox" id="hidden-only"> ${tr('Disembunyikan')}</label>
+    </div>
     ${sortSelectMarkup('category-sort', 'categories', sortOptions, 'default')}
     ${tab === 'expense' ? suggestCard() : ''}
     ${groups.map((g) => `<section class="card cgroup ${g.hidden ? 'is-hidden' : ''}">
@@ -176,6 +180,24 @@ export function renderCategories(page) {
       <div class="sub-list">${subsOf(g).map((s) => subRow(g, s)).join('') || `<p class="muted small">${tr('Belum ada sub kategori.')}</p>`}</div>
       <button class="btn ghost block" data-addsubc="${esc(g.name)}">${ic('plus')}${tr('Tambah sub kategori')}</button></section>`).join('') || `<p class="muted small">${tr('Belum ada kategori.')}</p>`}
     <button class="btn primary block" id="addgroup">${ic('plus')}${tr('Tambah kategori')}</button>`;
+  const search = $('#category-search', page);
+  const hiddenOnly = $('#hidden-only', page);
+  function filterCategories() {
+    const term = search.value.trim().toLowerCase();
+    for (const group of $$('.cgroup', page)) {
+      const match = $('h2', group).textContent.toLowerCase().includes(term);
+      const visible = !hiddenOnly.checked || group.classList.contains('is-hidden');
+      let hasSub = false;
+      for (const row of $$('.sub-row', group)) {
+        row.hidden = !(visible || row.classList.contains('is-hidden')) ||
+          !(match || row.textContent.toLowerCase().includes(term));
+        if (!row.hidden) hasSub = true;
+      }
+      group.hidden = !hasSub && !(match && visible);
+    }
+  }
+  search.oninput = filterCategories;
+  hiddenOnly.onchange = filterCategories;
   $$('#ctab button', page).forEach((b) => b.onclick = () => { state.catTab = b.dataset.v; render(); });
   bindSortSelect(page, 'category-sort', 'categories', () => render());
   $$('[data-hidesub]', page).forEach((b) => b.onclick = async () => {

@@ -1,5 +1,7 @@
 // Target Tabungan (savings goals) page: summary, "dorong tabungan" boosts, goal cards.
 // The numbers (plan, streak, boosts) live in js/features/goals-model.js.
+import { openTxSheet } from './transaction-form.js';
+import { catGroups, catSubs } from '../features/categories.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr } from '../core/i18n.js';
@@ -48,11 +50,11 @@ function goalCard(g) {
     : g.deadline ? tr('Sisa {x}', { x: money(remaining(g)) }) : tr('Sisa {x}. Isi setoran per bulan supaya ada rencana.', { x: money(remaining(g)) });
   return `<div class="card goal"><div class="goal-top">${ring(pct, c, 64)}
       <div class="main"><h3>${esc(g.name)}</h3><p class="muted small">${money(g.saved)} / ${money(g.target)}</p></div>
-      <button class="icon-btn flat" data-edit="${g.id}" aria-label="${tr('Ubah')}">${ic('edit')}</button></div>
+      <button class="icon-btn flat" data-edit="${esc(g.id)}" aria-label="${tr('Ubah')}">${ic('edit')}</button></div>
     ${chips ? `<div class="gchips">${chips}</div>` : ''}
     ${plan > 0 ? `<div class="gmonth"><div class="gm-row"><span>${tr('Setoran bulan ini')}</span><b>${money(Math.max(0, got))} / ${money(plan)}</b></div>
       <div class="progress"><i style="width:${clamp01(got / plan) * 100}%;background:${c}"></i></div></div>` : ''}
-    <div class="gfoot"><span class="small muted">${foot}</span><button class="btn soft sm" data-add="${g.id}">${ic('plus')}${tr('Setor')}</button></div></div>`;
+    <div class="gfoot"><span class="small muted">${foot}</span><button class="btn soft sm" data-add="${esc(g.id)}">${ic('plus')}${tr('Setor')}</button></div></div>`;
 }
 
 export function renderGoals(page) {
@@ -89,7 +91,7 @@ export function renderGoals(page) {
     ${sortSelectMarkup('goal-sort', 'goals', GOAL_SORTS, 'default')}
     ${open.length ? `<div class="section-title">${tr('Sedang berjalan')}</div><div class="goal-grid">${open.map(goalCard).join('')}</div>` : ''}
     ${done.length ? `<details class="card goals-done" ${open.length ? '' : 'open'}><summary><span>${ic('check')}${tr('Sudah tercapai ({n})', { n: done.length })}</span>${ic('chev')}</summary>
-      <div class="gdone-list">${done.map((g) => `<button class="gdone" data-edit="${g.id}"><span class="dot" style="background:${colorOf(g.name)}"></span><span class="nm">${esc(g.name)}</span><b>${money(g.target)}</b></button>`).join('')}</div></details>` : ''}
+      <div class="gdone-list">${done.map((g) => `<button class="gdone" data-edit="${esc(g.id)}"><span class="dot" style="background:${colorOf(g.name)}"></span><span class="nm">${esc(g.name)}</span><b>${money(g.target)}</b></button>`).join('')}</div></details>` : ''}
   ` : `<div class="card empty"><div class="art">${ic('flag')}</div><h3>${tr('Belum ada target')}</h3><p class="small">${tr('Buat target tabungan, misalnya dana darurat, kurban, atau sekolah anak, lalu pantau progresnya.')}</p>
       <button class="btn primary" id="add-goal" style="margin-top:12px">${ic('plus')}${tr('Buat target')}</button></div>`;
   if (goals.length) bindSortSelect(page, 'goal-sort', 'goals', () => render());
@@ -154,14 +156,25 @@ export function openGoalFundSheet(g, preset = {}) {
   sheet.innerHTML = `<form class="sheet-in" id="gff"><div class="grab"></div>
     <div class="sheet-head"><h2>${esc(g ? g.name : preset.label || tr('Setor ke target'))}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     ${g ? `<div class="seg" id="gmode"><button type="button" data-v="1" aria-pressed="true">${tr('Tambah dana')}</button><button type="button" data-v="-1" aria-pressed="false">${tr('Ambil dana')}</button></div>`
-      : `<div class="field"><span>${tr('Masuk ke target')}</span><div class="pick" id="gpick">${open.map((x) => `<button type="button" data-v="${x.id}" aria-pressed="${x === pick}">${esc(x.name)}</button>`).join('')}</div></div>`}
+      : `<div class="field"><span>${tr('Masuk ke target')}</span><div class="pick" id="gpick">${open.map((x) => `<button type="button" data-v="${esc(x.id)}" aria-pressed="${x === pick}">${esc(x.name)}</button>`).join('')}</div></div>`}
     <label class="amount-in"><span>Rp</span><input id="gamt" inputmode="numeric" placeholder="0" value="${preset.amount ? num(preset.amount) : ''}" aria-label="${tr('Jumlah')}"></label>
+    <button class="btn soft" id="goal-transfer" type="button">${tr('Catat transfer antar dompet')}</button>
     <p class="small muted" style="text-align:center">${tr('Jangan lupa pindahkan uangnya juga ke rekening tabungan.')}</p>
     <button class="btn primary block" type="submit">${tr('Simpan')}</button></form>`;
   $('[data-close]', sheet).onclick = () => sheet.close();
   moneyInput($('#gamt', sheet));
   $$('#gmode button', sheet).forEach((b) => b.onclick = () => { dir = Number(b.dataset.v); $$('#gmode button', sheet).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
   $$('#gpick button', sheet).forEach((b) => b.onclick = () => { pick = state.goals.find((x) => x.id === b.dataset.v); $$('#gpick button', sheet).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+  const transfer = $('#goal-transfer', sheet);
+  $('#gmode', sheet)?.addEventListener('click', () => { transfer.hidden = dir < 0; });
+  transfer.onclick = () => {
+    if (!pick) return;
+    const groups = catGroups('transfer');
+    const group = groups.find(g => catSubs(g.name).includes(pick.name)) || groups[0];
+    const amount = readMoney($('#gamt', sheet));
+    sheet.close();
+    openTxSheet(null, { mode: 'saving', category: group?.name || 'Tabungan', subcategory: pick.name, amount });
+  };
   $('#gff', sheet).onsubmit = async (e) => {
     e.preventDefault();
     const v = readMoney($('#gamt', sheet));

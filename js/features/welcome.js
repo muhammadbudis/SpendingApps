@@ -102,7 +102,8 @@ function screen() {
       : `<button class="btn google wl-main" id="wl-setup">${googleLogo()}${tr('Sambungkan ke Google')}</button>
          <p class="wl-note">${tr('Pertama kali: sambungkan aplikasi ke Firebase (gratis, sekitar 5 menit, cukup sekali). Perangkat lain tinggal buka link sambungan.')}</p>`}
     ${st.status === 'error' ? `<p class="wl-err">${esc(st.error)}</p>` : ''}
-    <button class="link wl-skip" id="wl-skip">${tr('Lanjut tanpa login')}</button>
+    <button class="btn soft" id="wl-skip">${tr('Mulai di perangkat ini')}</button>
+    <button class="link wl-skip" id="wl-import">${tr('Impor data')}</button>
     <p class="wl-note">${tr('Tanpa login, data hanya tersimpan di perangkat ini. Bisa login kapan saja di Pengaturan.')}</p>
   </div>`;
 }
@@ -123,6 +124,7 @@ function show() {
     if (el) { const b = $('#wl-google', el); if (b) b.disabled = false; }
   });
   $('#wl-setup', el)?.addEventListener('click', () => openCloudSetup());
+  $('#wl-import', el).onclick = () => { setSkip(true); hide(); location.hash = 'data'; };
   $('#wl-skip', el).addEventListener('click', () => { setSkip(true); hide(); });
 }
 

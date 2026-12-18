@@ -1,3 +1,4 @@
+import { openTxSheet } from './transaction-form.js';
 import { t as tr } from '../core/i18n.js';
 import { dayLabel, money, today } from '../core/format.js';
 import { familyData, familyId, nextMaintenanceDate, saveFamilyData } from '../features/family-data.js';
@@ -94,6 +95,9 @@ export function renderMaintenance(page) {
       await saveFamilyData({ ...data, maintenance: data.maintenance.map((x) => x.id === item.id ? updated : x) });
       toast(tr(item.repeat === 'none' ? 'Tugas ditandai selesai' : 'Jadwal berikutnya diperbarui'));
       render();
+      if (confirm(tr('Catat biaya perawatan sekarang?'))) {
+        openTxSheet(null, { note: item.title, amount: item.cost || 0, date: today() });
+      }
     } catch (error) { toast(tr('Gagal menyimpan: {error}', { error: error.message || String(error) })); }
   }));
   $('#maintenance-form', page).addEventListener('submit', async (event) => {

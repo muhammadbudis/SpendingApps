@@ -1,3 +1,4 @@
+import { sectionPicker } from '../ui/widgets.js';
 import { t as tr } from '../core/i18n.js';
 import { dayLabel, today } from '../core/format.js';
 import { familyData, familyId, saveFamilyData } from '../features/family-data.js';
@@ -29,7 +30,7 @@ export function renderCouple(page) {
       <div><p class="eyebrow">${tr('Berdua')}</p><h2>${tr('Rawat kedekatan lewat momen kecil')}</h2>
         <p class="muted small">${tr('Catat kenangan, refleksi harian, dan simpan tautan yang sering dibutuhkan.')}</p></div>
     </section>
-    <p class="family-privacy-note">${ic('lock')}<span>${tr(cloud.isFamilyWorkspace() ? 'Data Family Hub ini dibagikan kepada anggota workspace keluarga.' : 'Data Family Hub ini tersimpan di ruang pribadi akun Google Anda.')}</span></p>
+    <p class="family-privacy-note">${ic('lock')}<span>${tr(cloud.isFamilyWorkspace() ? 'Data Family Hub ini dibagikan kepada anggota workspace keluarga.' : !cloud.currentUser() ? 'Catatan keluarga tersimpan di perangkat ini.' : 'Data Family Hub ini tersimpan di ruang pribadi akun Google Anda.')}</span></p>
     <section class="card family-form-card">
       <div class="card-head"><h2>${tr('Momen berdua')}</h2><span class="muted small">${tr('{n} kenangan', { n: moments.length })}</span></div>
       ${moments.length ? `<div class="family-timeline">${moments.map((x) => `<article class="family-timeline-item">
@@ -86,6 +87,8 @@ export function renderCouple(page) {
       </details>
     </section>`;
 
+  sectionPicker('journalSection', ['Momen', 'Jurnal', 'Tautan'],
+    $$('.family-form-card', page).map(panel => [panel]));
   const bindTextForm = (kind, collection, fields) => {
     const form = $(`#${kind}-form`, page);
     $$(`[data-edit-${kind}]`, page).forEach((button) => button.addEventListener('click', () => {

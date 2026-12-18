@@ -45,6 +45,7 @@ export function takeConfigFromLink() {
   try { cfg = parseConfig(JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))); } catch {}
   history.replaceState(null, '', location.pathname + location.search);
   if (!cfg || configSource() === 'file') return false;
+  if (!confirm(`Hubungkan Ragad ke proyek Firebase “${cfg.projectId}”? Setelah login, data lokal dapat tersinkron ke proyek ini.`)) return false;
   saveConfig(cfg);
   return true;
 }
@@ -108,10 +109,7 @@ export async function init(appHooks) {
     // Resolve the redirect before declaring initial auth complete. Some browsers restore the
     // redirect result after onAuthStateChanged has already reported a signed-out user.
     const redirectResult = authMod.getRedirectResult(auth).then((result) => {
-      if (result?.user) {
-        user = result.user;
-        lastError = '';
-      }
+      if (result?.user) lastError = '';
       return result;
     }).catch((e) => {
       setStatus('error', e.message || String(e));
@@ -119,11 +117,10 @@ export async function init(appHooks) {
     });
     authMod.onAuthStateChanged(auth, async (u) => {
       try {
-        await redirectResult;
-        // The redirect result is authoritative if the auth observer fired before it resolved.
-        u = u || user;
+        const redirect = await redirectResult;
+        if (!initialized && !u) u = redirect?.user || null;
         user = u;
-        gen++;
+        const session = ++gen;
         unsub.forEach((f) => f());
         unsub = [];
         if (!u) {
@@ -135,8 +132,8 @@ export async function init(appHooks) {
         }
         const uid = u.uid;
         localStorage.setItem(lastUserKey, uid);
-        await restoreFamily(u);
-        if (user?.uid !== uid) return;
+        await restoreFamily(u, session);
+        if (session !== gen) return;
         const inviteId = new URLSearchParams(location.search).get('familyInvite');
         if (inviteId) {
           await acceptInvite(inviteId);
@@ -144,9 +141,9 @@ export async function init(appHooks) {
           return;
         }
         await hooks?.switchWorkspace?.({ family, shared: workspace === 'family', uid, localUid: uid });
-        if (user?.uid !== uid) return;
+        if (session !== gen) return;
         await loadPrivateWallets();
-        startSync();
+        if (session === gen) startSync();
       } catch (e) {
         setStatus('error', e.message || String(e));
       } finally {
@@ -155,6 +152,10 @@ export async function init(appHooks) {
     });
     await ready;
   } catch (e) {
+    // Use the same local workspace as signed-out startup if the Firebase SDK is offline.
+    if (!initialized && !user) {
+      await hooks.switchWorkspace({ family: null, shared: false, uid: null, localUid: localStorage.getItem(lastUserKey) || '' });
+    }
     setStatus('error', e.message || String(e));
     finishInitialAuth();
   }
@@ -168,8 +169,7 @@ export async function signIn() {
     // GitHub Pages cannot proxy Firebase's /__/auth helpers. Redirect sign-in therefore
     // loses its cross-domain storage state in browsers that partition third-party storage.
     // A popup keeps the Firebase helper in a first-party browsing context.
-    const result = await authMod.signInWithPopup(auth, provider);
-    user = result.user;
+    await authMod.signInWithPopup(auth, provider);
     lastError = '';
   } catch (e) {
     setStatus('error', e.message || String(e));
@@ -195,25 +195,28 @@ const familyProfileDoc = (uid = user.uid) => fb.fs.doc(fb.db, 'users', uid, 'met
 const privateMetaDoc = (uid = user.uid) => fb.fs.doc(fb.db, 'users', uid, 'meta', 'private');
 const memberDoc = (id, uid = user.uid) => fb.fs.doc(fb.db, 'families', id, 'members', uid);
 
-async function restoreFamily(u) {
+async function restoreFamily(u, session) {
   const { fs } = fb;
   const profile = await fs.getDoc(familyProfileDoc(u.uid));
-  family = null;
+  let found = null;
   if (profile.exists() && typeof profile.data().familyId === 'string') {
     const id = profile.data().familyId;
     const member = await fs.getDoc(memberDoc(id, u.uid));
     if (member.exists()) {
       const familySnap = await fs.getDoc(fs.doc(fb.db, 'families', id));
-      if (familySnap.exists()) family = { id, name: familySnap.data().name || 'Keluarga', role: member.data().role || 'member' };
+      if (familySnap.exists()) found = { id, name: familySnap.data().name || 'Keluarga', role: member.data().role || 'member' };
     }
   }
+  if (session !== gen) return;
+  family = found;
   workspace = family && localStorage.getItem(workspaceKey(u.uid)) === 'family' ? 'family' : 'personal';
   if (!family) localStorage.removeItem(workspaceKey(u.uid));
 }
 
 async function loadPrivateWallets() {
+  const session = gen;
   const snap = await fb.fs.getDoc(privateMetaDoc());
-  if (snap.exists()) await hooks?.setPrivateWallets?.(snap.data().wallets || []);
+  if (session === gen && snap.exists()) await hooks?.setPrivateWallets?.(snap.data().wallets || []);
 }
 
 async function switchWorkspace(shared) {
@@ -221,12 +224,13 @@ async function switchWorkspace(shared) {
   workspace = shared ? 'family' : 'personal';
   if (shared) localStorage.setItem(workspaceKey(user.uid), 'family');
   else localStorage.removeItem(workspaceKey(user.uid));
-  gen++;
+  const session = ++gen;
   unsub.forEach((f) => f());
   unsub = [];
   await hooks?.switchWorkspace?.({ family, shared, uid: user.uid, localUid: user.uid });
+  if (session !== gen) return;
   await loadPrivateWallets();
-  if (user) startSync();
+  if (user && session === gen) startSync();
 }
 
 export const getFamily = () => family ? { ...family } : null;
@@ -306,12 +310,13 @@ export async function leaveFamily() {
   family = null;
   workspace = 'personal';
   localStorage.removeItem(workspaceKey(user.uid));
-  gen++;
+  const session = ++gen;
   unsub.forEach((f) => f());
   unsub = [];
   await hooks?.switchWorkspace?.({ family: null, shared: false, uid: user.uid, localUid: user.uid });
+  if (session !== gen) return;
   await loadPrivateWallets();
-  startSync();
+  if (session === gen) startSync();
 }
 
 export async function savePrivateWallets(wallets) {
@@ -349,6 +354,7 @@ function knownIds(uid) {
 }
 function saveKnownIds(uid, ids) { try { localStorage.setItem(idsKey(uid), JSON.stringify(ids)); } catch {} }
 
+export const sessionId = () => gen;
 let gen = 0; // bumps on every sign-in / sign-out, so callbacks of an old session do nothing
 
 async function startSync() {
@@ -384,7 +390,9 @@ async function startSync() {
       !remoteIds.has(t.id) &&
       !(known && known.has(t.id)) &&
       (!resetAt || (Number.isFinite(t.createdAt) && t.createdAt > resetAt)));
-    const upload = newOnly(remote, localOnly);
+    // Recurring and bulk entries have stable IDs. Identical amounts and notes can be intentional.
+    const explicit = t => t.id.startsWith('auto-') || t.source === 'bulk';
+    const upload = [...localOnly.filter(explicit), ...newOnly(remote, localOnly.filter(t => !explicit(t)))];
     // writes go into Firestore's offline queue at once; don't wait for the server here, or a slow / blocked
     // connection keeps the app on "Menyinkronkan…" with no live updates
     if (familyWorkspace) {
@@ -491,8 +499,9 @@ export async function putMany(items) {
     else {
       const shared = items.filter((t) => t.privacy !== 'private');
       const privateItems = items.filter((t) => t.privacy === 'private');
+      const personal = userTxCol();
       if (shared.length) await writeBatched(shared.map((t) => ['set', t.id, { ...t, privacy: 'shared' }]), familyTxCol());
-      if (privateItems.length) await writeBatched(privateItems.map((t) => ['set', t.id, t]), userTxCol());
+      if (privateItems.length) await writeBatched(privateItems.map((t) => ['set', t.id, t]), personal);
     }
     return true;
   }
@@ -506,32 +515,21 @@ export async function remove(id, existing = null) {
 export async function replaceAll(items) {
   if (!live()) return false;
   try {
-    if (isFamilyWorkspace()) {
-      const [sharedSnap, privateSnap] = await Promise.all([fb.fs.getDocs(familyTxCol()), fb.fs.getDocs(userTxCol())]);
-      const sharedItems = items.filter((t) => t.privacy !== 'private').map((t) => ({ ...t, privacy: 'shared' }));
-      const privateItems = items.filter((t) => t.privacy === 'private');
-      const sharedIds = new Set(sharedItems.map((t) => t.id));
-      const privateIds = new Set(privateItems.map((t) => t.id));
-      await Promise.all([
-        writeBatched([
-          ...sharedSnap.docs.filter((d) => !sharedIds.has(d.id)).map((d) => ['del', d.id]),
-          ...sharedItems.map((t) => ['set', t.id, t]),
-        ], familyTxCol()),
-        writeBatched([
-          ...privateSnap.docs.filter((d) => d.data().privacy === 'private' && !privateIds.has(d.id)).map((d) => ['del', d.id]),
-          ...privateItems.map((t) => ['set', t.id, t]),
-        ], userTxCol()),
-      ]);
-      saveKnownIds(user.uid, [...sharedIds, ...privateIds]);
-    } else {
-      const snap = await fb.fs.getDocs(txCol());
-      const keep = new Set(items.map((t) => t.id));
-      await writeBatched([
-        ...snap.docs.filter((d) => !keep.has(d.id)).map((d) => ['del', d.id]),
-        ...items.map((t) => ['set', t.id, t]),
-      ]);
-      if (!items.length) saveKnownIds(user.uid, []);
-    }
+    const session = gen;
+    const shared = isFamilyWorkspace();
+    const collection = txCol();
+    const uid = user.uid;
+    const snap = await fb.fs.getDocs(collection);
+    if (session !== gen) return false;
+    // Family replacement never touches users/{uid}/transactions.
+    const entries = shared ? items.filter(t => t.privacy !== 'private').map(t => ({ ...t, privacy: 'shared' })) : items;
+    const keep = new Set(entries.map(t => t.id));
+    await writeBatched([
+      ...entries.map(t => ['set', t.id, t]),
+      ...snap.docs.filter(d => !keep.has(d.id)).map(d => ['del', d.id])
+    ], collection);
+    if (session !== gen) return false;
+    saveKnownIds(uid, [...keep]);
     return true;
   } catch (e) { setStatus('error', e.message); return false; }
 }
@@ -539,10 +537,12 @@ export async function resetAll() {
   if (!live()) return false;
   const emptyMeta = { budgets: {}, mbudgets: {}, budgetSubs: {}, tagGroups: [], cats: [], wallets: [], goals: [], assets: [], zakatConfig: { goldPricePerGram: 0, deductibleDebt: 0, otherZakatableAssets: 0, haulStart: '', fitrahPeople: 1, fitrahRiceKg: 2.5, fitrahRate: 0, fitrahEidDate: '', fitrahPrayerTime: '', fitrahReminderEnabled: true }, familyData: { events: [], maintenance: [], moments: [], journal: [], links: [] }, updatedAt: Date.now() };
   try {
+    const session = gen;
     clearTimeout(metaTimer);
     await fb.fs.setDoc(syncDoc(), { resetAt: Date.now() }, { merge: true });
-    if (!(await replaceAll([]))) return false;
+    if (session !== gen || !(await replaceAll([])) || session !== gen) return false;
     await fb.fs.setDoc(metaDoc(), emptyMeta);
+    if (session !== gen) return false;
     await hooks.setMeta(emptyMeta, true);
     return true;
   } catch (e) { setStatus('error', e.message); return false; }
@@ -551,7 +551,14 @@ let metaTimer;
 export function saveMeta() {
   if (!live()) return;
   clearTimeout(metaTimer);
-  metaTimer = setTimeout(() => fb.fs.setDoc(metaDoc(), hooks.getMeta()).catch((e) => setStatus('error', e.message)), 400);
+  const session = gen;
+  const doc = metaDoc();
+  metaTimer = setTimeout(() => {
+    if (session !== gen || !live()) return;
+    fb.fs.setDoc(doc, hooks.getMeta()).catch(e => {
+      if (session === gen) setStatus('error', e.message);
+    });
+  }, 400);
 }
 
 // ----- push notifications (Firebase Cloud Messaging) -----

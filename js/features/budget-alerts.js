@@ -12,7 +12,11 @@ import { runChecks } from './notifications.js';
 // ---------- budget alerts ----------
 export const alertMonth = () => today().slice(0, 7);
 // every sub category plus each group total, savings targets excluded
-export const alertRows = (ym) => [...budgetRows(ym).filter((b) => !b.saving), ...groupRows(ym)];
+export function alertRows(ym) {
+  const rows = budgetRows(ym).filter(b => !b.saving);
+  const whole = new Set(rows.filter(b => !b.sub).map(b => b.cat));
+  return [...rows, ...groupRows(ym).filter(group => !whole.has(group.cat))];
+}
 export const rowName = (b) => (b.group ? tr('{x} (total)', { x: tr(b.cat) }) : b.sub || tr(b.cat));
 export function overBudgetCount() {
   if (!state.settings.budgetAlerts) return 0;

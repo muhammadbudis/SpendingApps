@@ -99,7 +99,7 @@ export function renderAssets(page) {
     const sm = gold
       ? `${x.goldType === 'dinar' ? tr('{n} keping dinar', { n: dec(x.coins || x.grams / 4.25) }) : `${dec(x.grams)} g · ${x.goldType === 'perhiasan' ? (x.karat || 24) + 'K' : tr('batangan')}`} · ${x.follow === false ? tr('nilai manual') : antamPrice() && (x.goldType || 'batangan') === 'batangan' && (x.karat || 24) === 24 ? tr(x.basis === 'buyback' ? 'harga buyback Antam' : 'harga jual Antam') : tr('harga harian')}`
       : `${kindLabel(x.kind)}${x.updatedAt ? ' · ' + tr('diperbarui {d}', { d: new Date(x.updatedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}`;
-    return `<button class="wallet-card" data-asset="${x.id}"><span class="av" style="background:${c}22;color:${c}">${ic(assetIcon[x.kind] || 'box')}</span>
+    return `<button class="wallet-card" data-asset="${esc(x.id)}"><span class="av" style="background:${c}22;color:${c}">${ic(assetIcon[x.kind] || 'box')}</span>
       <span class="main"><span class="nm">${esc(x.name)}</span><span class="sm">${sm}</span></span>
       <span class="val"><b>${money(x.value)}</b>${ch ? `<small class="${ch >= 0 ? 'pos' : 'neg'}">${fmtPct(ch)}</small>` : ''}</span></button>`;
   };
@@ -112,7 +112,7 @@ export function renderAssets(page) {
     const debt = x.kind === 'utang';
     const overdue = x.value > 0 && x.due && x.due < today();
     const p = x.original ? clamp01(1 - x.value / x.original) : 0;
-    return `<button class="wallet-card loan" data-loan="${x.id}"><span class="av" style="background:var(--${debt ? 'expense' : 'income'}-soft);color:var(--${debt ? 'expense' : 'income'})">${ic(debt ? 'up' : 'down')}</span>
+    return `<button class="wallet-card loan" data-loan="${esc(x.id)}"><span class="av" style="background:var(--${debt ? 'expense' : 'income'}-soft);color:var(--${debt ? 'expense' : 'income'})">${ic(debt ? 'up' : 'down')}</span>
       <span class="main"><span class="nm">${esc(x.name)}</span>
         <span class="sm"><span class="tagx ${debt ? 'neg' : 'pos'}">${tr(debt ? 'Utang' : 'Piutang')}</span>${x.value <= 0 ? ' · ' + tr('Lunas') : x.due ? ` · <span class="${overdue ? 'neg' : ''}">${tr(overdue ? 'Lewat tempo {d}' : 'Jatuh tempo {d}', { d: new Date(x.due + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>` : ''}</span>
         ${x.original && x.value > 0 && p > 0 ? `<span class="progress" style="display:block;margin-top:6px"><i style="width:${p * 100}%;background:var(--${debt ? 'expense' : 'income'})"></i></span>` : ''}</span>
@@ -157,6 +157,11 @@ export function renderAssets(page) {
   $$('[data-newloan]', page).forEach((b) => b.onclick = () => openLoanSheet(null));
   $$('[data-asset]', page).forEach((b) => b.onclick = () => openAssetSheet(state.assets.find((x) => x.id === b.dataset.asset)));
   $$('[data-loan]', page).forEach((b) => b.onclick = () => openLoanSheet(state.assets.find((x) => x.id === b.dataset.loan)));
+  if (location.hash === '#wallets') {
+    const cash = $('[data-grp="likuid"]', page);
+    cash.open = true;
+    requestAnimationFrame(() => cash.scrollIntoView({ block: 'start' }));
+  }
   bindSortSelect(page, 'asset-sort', 'assets', () => render());
   $('#gold-refresh', page)?.addEventListener('click', async (e) => {
     e.currentTarget.classList.add('spin');
