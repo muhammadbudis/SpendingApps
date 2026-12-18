@@ -48,8 +48,8 @@
       <div class="lp-wrap lp-hero-grid">
         <div class="lp-hero-copy">
           <p class="lp-eyebrow"><span></span> Keuangan keluarga Indonesia</p>
-          <h1>Tahu jatah belanja hari ini.<br><em>Punya ruang untuk berbagi.</em></h1>
-          <p class="lp-lead">Dari uang dapur sampai zakat keluarga, lihat apa yang sudah terpakai dan berapa yang masih bisa disisihkan.</p>
+          <h1>Belanja hari ini,<br><em>tetap bisa berbagi.</em></h1>
+          <p class="lp-lead">Pantau sisa anggaran harian dan catat banyak transaksi sekaligus di web. Dengan Premium, jadwalkan tagihan rutin dan hitung zakat keluarga.</p>
           <div class="lp-actions">
             <a class="lp-button" href="#demo">Coba demo gratis <span aria-hidden="true">→</span></a>
             <a class="lp-button lp-button-quiet" href="#paket">Lihat paket mulai Rp39.000</a>
@@ -57,15 +57,24 @@
           <p class="lp-hero-note">Demo tanpa akun · Bisa dicoba di ponsel dan laptop</p>
         </div>
 
-        <div class="lp-preview" aria-label="Ringkasan dompet demo">
-          <div class="lp-preview-top"><div class="lp-preview-brand"><img src="./assets/icons/icon.svg" alt="" width="30" height="30">Dompet keluarga</div><span class="lp-preview-month">Data demo</span></div>
-          <div class="lp-balance-card"><span>Saldo tersedia</span><strong data-wallet>Rp1.000.000</strong>
-            <div class="lp-balance-split"><span>Saldo awal <b>Rp1.000.000</b></span><span>Pengeluaran <b data-expense>Rp0</b></span></div>
-          </div>
-          <div class="lp-mini-card lp-live-budget"><span>Anggaran belanja contoh</span><b data-budget>Sisa Rp500.000</b>
-            <progress aria-label="Pemakaian anggaran belanja" value="0" max="500000"></progress></div>
-          <a class="lp-text-link" href="#demo">Coba catat belanja pertama →</a>
-        </div>
+        <figure class="lp-film">
+          <video controls muted playsinline preload="none" width="1280" height="800"
+            poster="./assets/ragad-3d.jpg" src="./assets/ragad-3d.mp4"
+            aria-label="Video 3D Ragad dalam bahasa Indonesia">
+            <a href="./assets/ragad-3d.mp4">Video 3D Ragad dalam bahasa Indonesia</a>
+          </video>
+          <figcaption>
+            <details><summary>Fitur dalam video</summary>
+              <ol>
+                <li>Sisa Rp450.000 untuk 7 hari memberi patokan belanja Rp64.285 per hari.</li>
+                <li>Di web, tempel transaksi dari Excel atau CSV dan periksa total sebelum menyimpan.</li>
+                <li>Premium mencatat tagihan terjadwal saat aplikasi aktif atau dibuka kembali.</li>
+                <li>Hitung zakat fitrah per anggota keluarga dan simpan riwayat pembayaran dengan Premium.</li>
+              </ol>
+            </details>
+            <span>Video 3D · 20 detik</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
@@ -80,17 +89,19 @@
     <section class="lp-section" id="demo">
       <div class="lp-wrap">
         <div class="lp-section-heading"><p class="lp-eyebrow">Demo interaktif</p>
-          <h2>Siapkan fitrah sekeluarga. Lihat sisa uang belanjanya.</h2>
-          <p>Mulai dengan saldo contoh Rp1.000.000. Catat belanja, lalu ubah jumlah anggota keluarga untuk melihat pengaruh fitrah pada saldo. Demo direset saat halaman dimuat ulang.</p>
+          <h2>Hitung zakat fitrah dan lihat sisa saldo keluarga.</h2>
+          <p>Mulai dengan saldo contoh Rp1.000.000. Catat belanja, lalu ubah jumlah anggota keluarga untuk melihat pengaruh fitrah pada saldo. Data demo kembali ke kondisi awal saat halaman dimuat ulang.</p>
         </div>
         <div class="trial-grid">
           <article class="trial-panel">
             <header><h3>Dompet harian</h3><p>Saldo tersedia</p><strong id="trial-balance" aria-live="polite">Rp1.000.000</strong></header>
             <div class="trial-body">
+              <div class="trial-totals"><span>Saldo awal <b>Rp1.000.000</b></span><span>Pengeluaran <b data-expense>Rp0</b></span></div>
               <div class="trial-budget"><span>Anggaran belanja Rp500.000</span><b data-budget>Sisa Rp500.000</b></div>
+              <div class="lp-live-budget"><progress aria-label="Pemakaian anggaran belanja" value="0" max="500000"></progress></div>
               <p class="trial-pace">Jika tersisa 7 hari, jatah belanja per hari <b id="trial-pace">Rp71.428</b></p>
               <form id="trial-form"><div class="trial-fields">
-                <label>Jenis transaksi<select id="trial-kind"><option value="Belanja">Belanja</option><option value="Infaq">Infaq</option><option value="Sedekah">Sedekah</option></select></label>
+                <label>Jenis transaksi<select id="trial-kind"><option value="Belanja">Belanja</option><option value="Infak">Infak</option><option value="Sedekah">Sedekah</option></select></label>
                 <label>Jumlah (Rp)<input id="trial-amount" type="number" min="1" max="1000000000" required value="50000"></label>
               </div><button class="lp-button">Catat transaksi</button></form>
               <ul id="trial-history" aria-label="Riwayat percobaan"></ul><button type="button" id="trial-reset">Ulangi demo</button>
@@ -114,13 +125,13 @@
         <div class="lp-section-heading">
           <p class="lp-eyebrow">Paket sekali bayar</p>
           <h2>Satu kali bayar. Pilih sesuai kebutuhan keluarga.</h2>
-          <p>Mulai gratis untuk mencatat pengeluaran. Premium menambahkan otomasi, zakat keluarga dan saran AI. Paket yang dibeli berlaku tanpa batas waktu untuk versi tersebut.</p>
+          <p>Mulai gratis untuk mencatat pengeluaran. Premium menambahkan otomasi, zakat keluarga, dan saran AI. Paket yang dibeli berlaku tanpa batas waktu untuk versi tersebut.</p>
         </div>
         <div class="lp-plan-grid">
           <article class="lp-plan">
             <p class="lp-plan-label">Gratis</p><h3>Mulai mencatat</h3>
             <p class="lp-plan-price" data-price="free">Rp0</p>
-            <ul><li>Transaksi manual tanpa batas</li><li>Dompet, kategori dan anggaran</li><li>Riwayat, laporan dasar dan cadangan</li><li>Otomasi hanya pratinjau</li></ul>
+            <ul><li>Transaksi manual tanpa batas</li><li>Dompet, kategori, dan anggaran</li><li>Riwayat, laporan dasar, dan cadangan</li><li>Otomasi hanya pratinjau</li></ul>
             <a href="./index.html" class="lp-button">Mulai gratis</a>
           </article>
           <article class="lp-plan">
@@ -134,7 +145,7 @@
             <p class="lp-plan-label">Premium</p><h3>Otomasi dan zakat keluarga</h3>
             <p class="lp-plan-price" data-price="premium">Rp59.000</p>
             <p>Tambah Rp20.000 untuk merencanakan zakat keluarga dan melihat peluang hemat.</p>
-            <ul><li>Semua fitur Basic</li><li>Aturan tanpa batas untuk tagihan rutin, pengingat dan pencatatan otomatis saat aplikasi aktif</li><li>Saran anggaran AI berdasarkan ringkasan bulanan dengan kunci API Anthropic pribadi. Biaya API terpisah.</li><li>Kalkulator zakat mal dengan nisab dan haul</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li><li>Pencatatan pembayaran zakat, infaq, dan sedekah beserta riwayatnya</li><li>Bandingkan tiga skenario penghematan dan dampaknya pada arus kas</li></ul>
+            <ul><li>Semua fitur Basic</li><li>Aturan tanpa batas untuk tagihan rutin, pengingat, dan pencatatan otomatis saat aplikasi aktif</li><li>Saran anggaran AI berdasarkan ringkasan bulanan dengan kunci API Anthropic pribadi. Biaya API terpisah.</li><li>Kalkulator zakat mal dengan nisab dan haul</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li><li>Pencatatan pembayaran zakat, infak, dan sedekah beserta riwayatnya</li><li>Bandingkan tiga skenario penghematan dan dampaknya pada arus kas</li></ul>
           <a class="lp-text-link" href="./index.html#advisor">Coba contoh saran anggaran →</a>
             <button type="button" class="lp-button" data-order="Premium">Lihat detail Premium</button>
           </article>
@@ -150,10 +161,10 @@
         </div>
         <div class="lp-faq-grid">
           <details><summary>Apakah Ragad bisa dipakai di ponsel?</summary><p>Ya. Ragad berjalan di browser dan tampil menyesuaikan layar ponsel maupun komputer. Browser yang mendukung instalasi web app juga dapat menambahkannya ke layar utama.</p></details>
-          <details><summary>Bisakah saya mulai tanpa login?</summary><p>Ya. Pilih Lanjut tanpa login; data akan tersimpan di perangkat yang digunakan. Gunakan fitur ekspor dan impor untuk mengelola atau memindahkan catatan.</p></details>
+          <details><summary>Bisakah saya mulai tanpa login?</summary><p>Ya. Pilih “Mulai di perangkat ini” untuk menyimpan data di perangkat Anda. Gunakan fitur ekspor dan impor untuk mengelola atau memindahkan catatan.</p></details>
           <details><summary>Bagaimana memakai data di perangkat lain?</summary><p>Gunakan ekspor cadangan dan impor kembali pada perangkat tujuan.</p></details>
           <details><summary>Apakah Ragad terhubung langsung ke rekening bank?</summary><p>Tidak. Catat transaksi sendiri atau impor file yang didukung. Ragad tidak meminta ID maupun kata sandi rekening bank.</p></details>
-          <details><summary>Apakah transaksi lama bisa diimpor?</summary><p>Ya. Ragad menerima file Excel atau CSV. Siapkan kolom tanggal, tipe transaksi, dan jumlah; kolom lainnya bersifat opsional.</p></details>
+          <details><summary>Apakah transaksi lama bisa diimpor?</summary><p>Ya. Ragad menerima file Excel atau CSV. Siapkan kolom tanggal, tipe transaksi, dan jumlah. Kolom lainnya opsional.</p></details>
           <details><summary>Apakah biaya Saran AI sudah termasuk?</summary><p>Saran AI di Premium memakai kunci API Anthropic pribadi. Biaya pemakaian API ditagihkan melalui akun Anthropic Anda.</p></details>
         </div>
       </div>
@@ -167,7 +178,7 @@
       <div class="order-switch" role="group" aria-label="Paket pilihan"><button type="button" data-plan="Basic">Basic</button><button type="button" data-plan="Premium">Premium</button></div>
       <div class="order-price" aria-live="polite"><b id="order-name"></b><strong id="order-price"></strong><p>Sekali bayar untuk versi yang dibeli.</p></div>
       <p id="order-description"></p>
-    </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi dan anggaran</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan, target tabungan dan ekspor</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>0</td><td>∞</td></tr><tr><th scope="row">Zakat mal dan fitrah keluarga</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Riwayat zakat, infaq dan sedekah</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Simulasi penghematan</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Saran AI dengan API pribadi</th><td>—</td><td>Ya</td></tr></tbody></table></div>
+    </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan, target tabungan, dan ekspor</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>0</td><td>∞</td></tr><tr><th scope="row">Zakat mal dan fitrah keluarga</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Riwayat zakat, infak, dan sedekah</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Simulasi penghematan</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Saran AI dengan API pribadi</th><td>—</td><td>Ya</td></tr></tbody></table></div>
     <p>Anda menerima aplikasi web dalam file ZIP. Ekstrak dan jalankan melalui hosting HTTPS atau server lokal di komputer. Di ponsel, buka alamat hosting melalui browser.</p>
     <p>Pembelian belum dibuka. Anda dapat menyimpan rincian paket untuk referensi.</p>
     <a class="lp-button" id="order-save" download>Simpan rincian paket (.txt)</a>

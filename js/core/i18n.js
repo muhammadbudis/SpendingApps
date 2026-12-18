@@ -1,5 +1,15 @@
 // Indonesian / English UI text. Indonesian is the source text; EN maps it to English.
 const EN = {
+  "Terlama": "Oldest",
+  "Terbesar": "Largest",
+  "Terkecil": "Smallest",
+  "Contoh jadwal": "Sample schedule",
+  "Setiap tanggal 5": "On the 5th of each month",
+  "Ringkasan": "Overview",
+  "Analisis": "Analysis",
+  "Kebiasaan": "Habits",
+  "Kesehatan": "Health",
+  "{n}% terpakai": "{n}% used",
   "Riwayat pembaruan": "Update history",
   "Fitur baru dan perbaikan tiap versi": "New features and fixes in each version",
   "Gagal memeriksa versi. Periksa koneksi internet.": "Could not check for updates. Check your internet connection.",

@@ -149,5 +149,6 @@ export function sectionPicker(key, labels, panels) {
     });
   }
   panels[0][0].before(picker);
-  select(state[key] || 0);
+  select(buttons[state[key]] ? state[key] : 0);
+  return picker;
 }

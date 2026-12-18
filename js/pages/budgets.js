@@ -6,7 +6,7 @@ import { t as tr } from '../core/i18n.js';
 import { colorOf, initials, money, monthName, monthShort, num, shiftMonth, today, avText, iconOf } from '../core/format.js';
 import { inMonth, months, saveSettings, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
-import { alertRows, checkBudgets, notifyPermission } from '../features/budget-alerts.js';
+import { alertRows, checkBudgets, notifyPermission, rowName } from '../features/budget-alerts.js';
 import { budgetRowHtml, budgetRows, groupItems, groupSummary, groupType, hasBudget, isSavingGroup, monthBudget, prevBudgetMonth } from '../features/budget-model.js';
 import { downloadBudgetTemplate, pickBudgetFile } from '../features/budget-import.js';
 import { catOf, catSubs, GROUP_DESC, needsSuggestions, saveCats, TYPE_LABEL } from '../features/categories.js';
@@ -183,18 +183,19 @@ export function renderBudgets(page) {
   const body = `<div class="budget-workspace"><section class="hero"><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
       <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
     <div class="progress" style="background:rgb(255 255 255 / .2);margin-top:10px"><i style="width:${Math.min(100, (ts / Math.max(1, tb)) * 100)}%;background:#fff"></i></div>
-    <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div>${dailyBudgetHint(ym, tb, ts)}</section><div class="budget-register">
-    ${r.length ? `<div class="bsum">${o ? `<span class="neg">● ${tr('{n} lewat batas', { n: o })}</span>` : ''}${r.length - o ? `<span class="warnc">● ${tr('{n} hampir habis', { n: r.length - o })}</span>` : ''}</div>` : ''}
+    <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div>${dailyBudgetHint(ym, tb, ts)}</section>
+    ${o ? `<details class="card expense-group"><summary>${ic('chev')}<span class="neg">${tr('{n} lewat batas', { n: o })}</span></summary><div class="spending-links expense-grid">
+      ${r.filter(b => b.pct > 1).map(b => `<button data-spending="${esc(b.cat)}" data-sub="${esc(b.sub || '')}">
+        <span>${esc(rowName(b))}</span><b class="neg">${money(b.spent - b.amount)}</b>${ic('right')}</button>`).join('')}</div></details>` : ''}
+    <div class="budget-register">
+    ${r.length > o ? `<div class="bsum"><span class="warnc">${tr('{n} hampir habis', { n: r.length - o })}</span></div>` : ''}
     ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
+    ${rows.length ? sortSelectMarkup('budget-sort', 'budgets', BUDGET_SORTS, 'default') : ''}
     <div class="bgrid overview-cards">${groups.map((g) => groupCard(ym, g.cat, budgetSort)).join('')}</div></div></div>`;
   const nav = budgetMonthNav();
   page.innerHTML = `${nav.html}
-    ${rows.length ? sortSelectMarkup('budget-sort', 'budgets', BUDGET_SORTS, 'default') : ''}
-    ${notifOff ? `<button class="alert warn" id="bnotif"><span class="mi">${ic('bell')}</span><span class="txt"><b>${tr('Aktifkan notifikasi anggaran')}</b><small>${tr('Dapat pemberitahuan di HP saat sub kategori hampir habis atau lewat batas, dan saat bulan baru dimulai.')}</small></span><span class="chev">${ic('right')}</span></button>` : ''}
-    ${o ? `<section class="card spending-links"><h2>${tr('Anggaran terlampaui')}</h2>
-      ${r.filter(b => b.pct > 1).map(b => `<button data-spending="${esc(b.cat)}" data-sub="${esc(b.sub || '')}">
-        <span>${esc(b.sub || b.cat)}</span><b class="neg">${money(b.spent - b.amount)}</b>${ic('right')}</button>`).join('')}</section>` : ''}
     ${body}
+    ${notifOff ? `<button class="alert warn" id="bnotif"><span class="mi">${ic('bell')}</span><span class="txt"><b>${tr('Aktifkan notifikasi anggaran')}</b><small>${tr('Dapat pemberitahuan di HP saat sub kategori hampir habis atau lewat batas, dan saat bulan baru dimulai.')}</small></span><span class="chev">${ic('right')}</span></button>` : ''}
     ${rows.length ? '' : setupCard(ym)}
     <div class="bimport-row"><button type="button" class="btn ghost" id="bimport">${ic('upload')}${tr('Impor anggaran')}</button><button type="button" class="btn ghost" id="btpl">${ic('download')}${tr('Unduh template')}</button></div>
     <p class="small muted bimport-note">${tr('Impor dari Excel / CSV dengan kolom Kategori, Sub Kategori, Anggaran. Hanya anggaran {m} yang diisi, transaksi tidak berubah.', { m: monthName(ym) })}</p>

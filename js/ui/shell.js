@@ -95,6 +95,7 @@ export function renderTop(extra = '') {
   if (route === 'home') {
     title = greetingTitle();
     sub = greetingLine();
+    if (state.items.length) extra = `<button class="btn primary desktop-entry" id="tb-add">${ic('plus')}${tr('Transaksi baru')}</button>`;
   }
   if (route === 'reports') sub = tr('Analisa kebiasaan keuanganmu.');
   const eye = `<button class="icon-btn" id="hide-btn" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;

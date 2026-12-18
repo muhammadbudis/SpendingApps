@@ -10,6 +10,7 @@ import { catGroups, catSubs, ensureCats, SYSTEM_CATS } from '../features/categor
 import { budgetRows } from '../features/budget-model.js';
 import { checkBudgets } from '../features/budget-alerts.js';
 import * as cloud from '../services/cloud.js';
+import { ic } from '../ui/icons.js';
 import { render, route, toast } from '../ui/shell.js';
 
 function advance(rule) {
@@ -136,12 +137,18 @@ export async function renderAutomation(page) {
   root.className = 'automation';
   page.replaceChildren(root);
   if (!hasAutomation) {
-    root.innerHTML = `<section class="card"><span class="tag">Premium</span>
+    root.innerHTML = `<section class="card automation-preview"><div><span class="tag">Premium</span>
       <h2>${tr('Catat tagihan rutin secara otomatis')}</h2>
-      <p>${tr('Listrik · Rp350.000 · Setiap tanggal 5')}</p>
+
       <p class="muted">${tr('Dapatkan pengingat sehari sebelumnya. Pengeluaran masuk ke riwayat dan mengurangi anggaran kategori.')}</p>
       <p>${tr('Gratis & Basic · 0 aturan · Premium · Tanpa batas')}</p>
-      <a class="btn primary" href="./landing.html#premium">${tr('Lihat Premium')}</a></section>`;
+      <a class="btn primary" href="./landing.html#premium">${tr('Lihat Premium')}</a></div>
+      <div class="auto-sample">
+        <span>${ic('clock')} ${tr('Contoh jadwal')}</span>
+        <strong>${tr('Listrik')}</strong>
+        <b>${money(350000)}</b>
+        <span>${ic('calendar')} ${tr('Setiap tanggal 5')}</span>
+      </div></section>`;
     return;
   }
   const workspace = workspaceKey();

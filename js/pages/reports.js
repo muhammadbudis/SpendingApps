@@ -12,7 +12,7 @@ import { healthCard } from '../features/health.js';
 import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
 import { emptyState, importBtn, render, route, toast } from '../ui/shell.js';
-import { bindTxRows, donutCard, txRow } from '../ui/widgets.js';
+import { bindTxRows, donutCard, sectionPicker, txRow } from '../ui/widgets.js';
 import { budgetRows, statusClass } from '../features/budget-model.js';
 
 // ---------- budget performance: allocation vs actual per budgeted category ----------
@@ -113,20 +113,26 @@ export function renderReports(page) {
     const g = t.category || tr('Tanpa kategori');
     if (!groups.has(g)) groups.set(g, new Map());
     const sub = t.subcategory || g;
-    groups.get(g).set(sub, (groups.get(g).get(sub) || 0) + t.amount);
+    const record = groups.get(g).get(sub) || { name: sub, val: 0, n: 0 };
+    record.val += t.amount;
+    record.n++;
+    groups.get(g).set(sub, record);
   }
   const groupHtml = [...groups.entries()]
-    .map(([g, subs]) => ({ g, subs: [...subs.entries()].sort((a, b) => b[1] - a[1]), total: [...subs.values()].reduce((a, b) => a + b, 0) }))
+    .map(([g, entries]) => {
+      const subs = [...entries.values()].sort((a, b) => b.val - a.val);
+      return { g, subs, total: subs.reduce((a, b) => a + b.val, 0) };
+    })
     .sort((a, b) => b.total - a.total)
-    .map(({ g, subs, total }) => `<div class="card"><div class="card-head"><h2>${esc(tr(g))}</h2><b>${money(total)}</b></div>
-      ${subs.map(([name, val]) => {
+    .map(({ g, subs, total }, index) => `<details class="card expense-group" ${index === 0 ? 'open' : ''}>
+      <summary>${ic('chev')}<span>${esc(tr(g))}</span><b>${money(total)}</b></summary>
+      <div class="expense-grid">${subs.map(({ name, val, n }) => {
         const c = colorOf(name);
-        const n = exps.filter((t) => (t.subcategory || g) === name && (t.category || tr('Tanpa kategori')) === g).length;
         return `<button class="cat-row" data-sub="${esc(name)}" data-cat="${esc(g)}"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>
         <span class="main"><span class="top"><span class="nm">${esc(name)}</span><b>${money(val)}</b></span>
-        <span class="progress" style="display:block"><i style="width:${(val / subs[0][1]) * 100}%;background:${c}"></i></span>
+        <span class="progress" style="display:block"><i style="width:${(val / subs[0].val) * 100}%;background:${c}"></i></span>
         <span class="meta"><span>${Math.round((val / s.expense) * 100)}% ${tr('dari total')}</span><span>${tr('{n} transaksi', { n })}</span></span></span></button>`;
-      }).join('')}</div>`).join('');
+      }).join('')}</div></details>`).join('');
 
   // time chart: daily if ≤ 62 days, otherwise monthly
   const days = Math.round((new Date(p.to) - new Date(p.from)) / 86400000) + 1;
@@ -153,6 +159,7 @@ export function renderReports(page) {
   const bar = periodBar({ id: 'rpbar', month: p.preset === 'month' ? p.month : '', label: periodLabel(p), canPrev, canNext, arrows: p.preset === 'month' });
   page.innerHTML = `
     ${bar.html}
+    <div class="view-content report-overview">
     <div class="stats four big-stats">
       <div class="stat"><span>${tr('Yang ditabung')}</span><b class="pos">${money(s.saved)}</b>${delta(s.saved, prev.saved, false)}</div>
       <div class="stat"><span>${tr('Rasio menabung')}</span><b class="pos">${s.income ? (s.ratio * 100).toFixed(1).replace('.', lang === 'en' ? '.' : ',') : 0}%</b><span class="delta muted">${tr('dari pemasukan')}</span></div>
@@ -163,16 +170,21 @@ export function renderReports(page) {
     ${s.expense ? `<div class="insight"><span class="mi">${ic('spark')}</span><p>${tr('Rata-rata {avg} per hari selama {n} hari. Selisih pemasukan dan pengeluaran {net}.', {
       avg: `<b>${money(s.expense / Math.max(1, activeDays))}</b>`, n: activeDays, net: `<b class="${s.net < 0 ? 'neg' : 'pos'}">${money(s.net, { sign: true })}</b>`,
     })}</p></div>` : ''}
-    <a class="card review-link" href="#advisor">${ic('spark')}${tr('Saran AI')} <span class="tag">Premium</span>${ic('right')}</a>
-    <div class="grid-2"><div class="col">
-      ${donutCard(exps, 'Komposisi pengeluaran', 'subcategory', p)}
+    <div class="chart-pair">
       ${chart}
-      ${top.length ? `<div class="card"><div class="card-head"><h2>${tr('Pengeluaran terbesar')}</h2></div><div class="tx-list" style="box-shadow:none;margin:0 -18px -18px;border-radius:0 0 var(--r-lg) var(--r-lg)">${top.map(txRow).join('')}</div></div>` : ''}
-    </div><div class="col">
+      ${donutCard(exps, 'Komposisi pengeluaran', 'subcategory', p)}
+    </div>
+    ${top.length ? `<section class="card top-expenses"><div class="card-head"><h2>${tr('Pengeluaran terbesar')}</h2></div>
+      <div class="tx-list">${top.map(txRow).join('')}</div></section>` : ''}
+    <a class="card review-link" href="#advisor">${ic('spark')}${tr('Saran AI')} <span class="tag">Premium</span>${ic('right')}</a>
+    </div>
+    <div class="view-content report-groups">
       ${groupHtml || `<div class="card"><p class="muted">${tr('Tidak ada pengeluaran pada periode ini.')}</p></div>`}
-    </div></div>
-    <details class="home-detail"><summary>${tr('Skor kesehatan')}</summary>${healthCard(p)}</details>
-    ${perfCard(p)}`;
+    </div>
+    <div class="view-content">${perfCard(p) || `<a class="card review-link" href="#budgets">${ic('target')}${tr('Atur anggaran')}${ic('right')}</a>`}</div>
+    <div class="view-content">${healthCard(p)}</div>`;
+  sectionPicker('reportView', ['Ringkasan', 'Kategori', 'Anggaran', 'Kesehatan'],
+    $$('.view-content', page).map(panel => [panel])).classList.add('view-switch');
   bindTxRows(page);
   bar.bind(page, {
     onPick: openPeriodSheet,

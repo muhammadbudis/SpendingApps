@@ -1,6 +1,35 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.6.1',
+    id: {
+      features: [
+        'Video 3D di halaman perkenalan menampilkan empat fitur Ragad dalam 20 detik.',
+        'Di Beranda, pilih Ringkasan, Dompet, Analisis, atau Kebiasaan tanpa kehilangan informasi saldo dan anggaran.',
+        'Di Laporan, buka Kategori untuk membandingkan pengeluaran dan ketuk kategori untuk melihat transaksinya.',
+        'Pratinjau Otomasi menampilkan contoh jadwal tagihan Premium.'
+      ],
+      fixes: [
+        'Daftar kategori panjang di Laporan kini memakai kedua kolom di layar lebar.',
+        'Ringkasan Anggaran tampil sebelum daftar pelampauan yang bisa dibuka sesuai kebutuhan.',
+        'Pemilih bulan di Transaksi mendapat ruang sendiri di ponsel. Nominal dan nama panjang menyesuaikan lebar kartu.'
+      ]
+    },
+    en: {
+      features: [
+        'Watch a 20-second 3D tour of four Ragad features on the landing page.',
+        'Switch between Overview, Wallets, Analysis and Habits on Home while keeping your balance and budget in view.',
+        'Open Categories in Reports to compare spending and tap a category to see its transactions.',
+        'The Automation preview shows a sample Premium bill schedule.'
+      ],
+      fixes: [
+        'Long report categories now use both columns on wide screens.',
+        'Budgets shows the summary before the expandable list of overruns.',
+        'The transaction month picker has its own row on phones. Amounts and long names adapt to the card width.'
+      ]
+    }
+  },
+  {
     version: '6.6.0',
     id: {
       features: [

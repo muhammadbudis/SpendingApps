@@ -1,18 +1,21 @@
 import { plans } from './config/edition.js';
 
-for (const price of document.querySelectorAll('[data-price]')) {
-  price.textContent = 'Rp' + plans[price.dataset.price].price.toLocaleString('id-ID');
-}
-
 const field = id => document.getElementById('trial-' + id);
 const rupiah = value => 'Rp' + value.toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'id-ID');
 const entries = [];
+
+function renderPrices() {
+  for (const price of document.querySelectorAll('[data-price]')) {
+    price.textContent = rupiah(plans[price.dataset.price].price);
+  }
+}
+renderPrices();
 
 function renderWallet() {
   const expense = entries.reduce((total, item) => total + item.amount, 0);
   const groceries = entries.filter(item => item.kind === 'Belanja').reduce((total, item) => total + item.amount, 0);
   const remaining = 500000 - groceries;
-  for (const el of document.querySelectorAll('[data-wallet], #trial-balance')) el.textContent = rupiah(1000000 - expense);
+  field('balance').textContent = rupiah(1000000 - expense);
   document.querySelector('[data-expense]').textContent = rupiah(expense);
   for (const el of document.querySelectorAll('[data-budget]')) {
     el.textContent = document.documentElement.lang === 'en' ? rupiah(Math.abs(remaining)) + (remaining < 0 ? ' over budget' : ' left') : (remaining < 0 ? 'Melebihi anggaran ' : 'Sisa ') + rupiah(Math.abs(remaining));
@@ -85,6 +88,7 @@ for (const button of dialog.querySelectorAll('[data-plan]')) {
 dialog.addEventListener('close', () => { URL.revokeObjectURL(save.href); save.removeAttribute('href'); });
 
 document.addEventListener('landing-language-change', () => {
+  renderPrices();
   const rows = field('history').children;
   entries.forEach(({kind, amount}, i) => {
     rows[entries.length - 1 - i].textContent = landingText(kind) + ' · ' + rupiah(amount);
@@ -93,3 +97,19 @@ document.addEventListener('landing-language-change', () => {
   if (dialog.open) selectPlan(dialog.dataset.selected);
 });
 renderWallet();
+
+// Play once in view. Respect data saving, reduced motion and manual pauses.
+const film = document.querySelector('.lp-film video');
+if (film && 'IntersectionObserver' in window && !navigator.connection?.saveData &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let started = false;
+  film.addEventListener('play', () => { started = true; });
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) film.pause();
+    else if (!started && entry.intersectionRatio >= 0.6) {
+      started = true;
+      film.play().catch(() => { /* Native controls remain available. */ });
+    }
+  }, { threshold: [0, 0.6] });
+  observer.observe(film);
+}

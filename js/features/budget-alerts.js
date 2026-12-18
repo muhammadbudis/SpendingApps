@@ -20,7 +20,7 @@ export function alertRows(ym) {
 export const rowName = (b) => (b.group ? tr('{x} (total)', { x: tr(b.cat) }) : b.sub || tr(b.cat));
 export function overBudgetCount() {
   if (!state.settings.budgetAlerts) return 0;
-  return budgetRows(alertMonth()).filter((b) => !b.saving && b.pct > 1).length;
+  return alertRows(alertMonth()).filter((b) => b.pct > 1).length;
 }
 export function budgetAlertHtml(ym) {
   if (!state.settings.budgetAlerts || ym !== alertMonth()) return '';
