@@ -307,10 +307,7 @@
 /* Keep period selection readable even on narrow screens. */
 .transaction-controls { display:grid; gap:14px; align-items:center; }
 .transaction-controls .txbar { min-width:0; gap:6px; }
-.transaction-controls .sort-select { flex:1; min-width:0; margin:0; }
 .transaction-controls select { width:100%; min-width:0; text-overflow:ellipsis; }
-.transaction-controls .sort-select span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
-.page .sort-select { margin-bottom:0; }
 .page .budget-register .bg-rows { margin-inline:0; }
 .page .spending-links button { padding-block:14px; }
 .page .automation-preview { display:grid; align-items:center; gap:var(--gap); padding:var(--panel-space); }
@@ -375,4 +372,95 @@
 @media(max-width:360px) {
   .page .overview-body .home-modules-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
   .page .pb-mid svg:first-child { display:none; }
+}
+
+/* Shared category colours for the overview, ledger, reports and budget. */
+.page [data-g="Kebutuhan"] { --group-color:#168574; }
+.page [data-g="Keinginan"] { --group-color:#d58a31; }
+.page [data-g="Tabungan"] { --group-color:#6575cf; }
+.page .allocation { display:grid; gap:14px; container-type:inline-size; }
+.allocation h2 { font-size:16px; margin:0; }
+.allocation-track { display:flex; height:9px; border-radius:10px; overflow:hidden; background:var(--surface-2); }
+.allocation-track i,.allocation dt::before { background:var(--group-color); }
+.allocation dl,.allocation dd { margin:0; }
+.allocation dl { display:grid; gap:12px; }
+.allocation dl div { display:grid; grid-template-columns:1fr auto 42px; gap:8px; align-items:center; min-width:0; }
+.allocation dt { display:flex; align-items:center; gap:8px; font-size:14px; }
+.allocation dt::before { content:""; width:9px; height:9px; border-radius:50%; }
+.allocation dd { font-weight:650; font-variant-numeric:tabular-nums; text-align:right; overflow-wrap:anywhere; }
+.allocation dd:last-child { color:var(--muted); font-size:13px; font-weight:500; }
+@container (min-width:600px) {
+  .allocation dl { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+  .allocation dl div { grid-template-columns:1fr auto; gap:5px; }
+  .allocation dl div + div { padding-left:18px; border-left:1px solid var(--line); }
+  .allocation dd:first-of-type { grid-column:1/-1; grid-row:2; text-align:left; font-size:clamp(17px,2.2cqi,23px); }
+}
+@container (max-width:285px) {
+  .allocation dl div { grid-template-columns:1fr auto; gap:3px; }
+  .allocation dd:first-of-type { grid-column:1/-1; grid-row:2; text-align:left; padding-left:17px; }
+}
+.page .transaction-controls { grid-template-columns:minmax(0,1fr) auto; gap:12px; }
+.page .transaction-controls .txbar { background:var(--surface); border:1px solid var(--line); padding:4px; border-radius:18px; justify-content:space-around; }
+.transaction-controls .txbar .icon-btn { width:44px; height:44px; box-shadow:none; }
+#tx-body .allocation { margin-block:var(--gap); }
+.page .bgrid .bgroup { border-top:4px solid var(--group-color,var(--line)); }
+.page .bgrid .bgroup[open] { grid-column:1/-1; }
+.page .report-overview .big-stats .stat { border:1px solid var(--line); box-shadow:none; }
+.page .report-overview .big-stats .stat:nth-child(-n+2) { background:var(--primary-soft); }
+.giving-head { display:grid; gap:var(--gap); }
+.page .giving-head > .card { margin:0; justify-content:center; }
+.page .giving-head .zakat-intro { align-items:center; justify-content:flex-start; }
+.page .zakat-calc { border-top:4px solid var(--primary); }
+.page .zakat-calc + .zakat-calc { border-color:var(--accent); }
+.page .zakat-actions .btn { min-height:46px; }
+@media(min-width:1000px) {
+  .giving-head { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .page .bgrid.overview-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:899px) {
+  .page .transaction-controls { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .page .overview-body .home-modules-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .page .giving-head .zakat-giving { gap:10px; }
+}
+.page .overview-body > .allocation { grid-column:1/-1; }
+#tx-body .sumline b { white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:420px) {
+  #tx-body .sumline { grid-template-columns:minmax(0,1fr); }
+  #tx-body .sumline > div { flex-direction:row; justify-content:space-between; align-items:center; gap:8px; }
+}
+.page .bgrid .bg-head .gt small { display:block; white-space:normal; overflow-wrap:anywhere; }
+
+/* One visible focus indicator per currency field, including keyboard focus. */
+#sheet :is(.amt-box,.amount-in,.bulk-amount), #bulk-txf .bulk-amount,
+#bbf .brow input[inputmode="numeric"], .rule-dialog .rule-amount {
+  border:0; border-bottom:2px solid var(--line); border-radius:0;
+  background:transparent; box-shadow:none; padding-inline:3px; min-width:0;
+}
+#sheet :is(.amt-box,.amount-in,.bulk-amount):focus-within,
+#bbf .brow input[inputmode="numeric"]:focus,.rule-dialog .rule-amount:focus-within {
+  border-bottom-color:var(--primary); box-shadow:0 1px var(--primary);
+}
+#sheet :is(.amt-box,.amount-in,.bulk-amount) input,
+#bbf .brow input[inputmode="numeric"], .rule-dialog .rule-amount input {
+  outline:none; min-width:0; font-variant-numeric:tabular-nums;
+}
+#sheet .amount-in input { font-size:clamp(20px,6vw,30px); text-align:right; }
+#sheet .bulk-amount input { text-align:right; font-size:16px !important; }
+#sheet .amount-in:has([aria-invalid="true"]),#bbf .brow input[aria-invalid="true"] { border-bottom-color:var(--expense); box-shadow:none; }
+.rule-dialog { margin:auto; width:min(540px,96vw); overflow:auto; }
+.rule-dialog .rule-amount { display:flex; gap:10px; align-items:center; min-height:48px; }
+.rule-dialog .rule-amount input { border:0; background:none; color:var(--text); padding:0; font-size:22px; font-weight:600; width:100%; }
+.rule-dialog .automation > *, .rule-dialog .field, .rule-dialog .field :is(select,input) { min-width:0; max-width:100%; }
+.rule-dialog output,.automation .schedule-info { background:var(--primary-soft); color:var(--text); padding:12px; border-radius:14px; font-size:14px; line-height:1.55; }
+.rule-dialog output:empty { display:none; }
+.rule-dialog .automation > button[type=submit] { position:sticky; bottom:0; }
+.automation .rule-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.automation .rule-actions button { flex:1 0 auto; min-height:44px; }
+.automation .card-head { flex-wrap:wrap; overflow-wrap:anywhere; }
+.automation .rule-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:var(--gap); }
+.automation .rule-list .card { min-width:0; margin:0; }
+.automation .auto-sample input { max-width:100%; min-width:0; }
+.automation .auto-sample output { font-weight:600; }
+@media(forced-colors:active) {
+  #sheet :is(.amt-box,.amount-in,.bulk-amount):focus-within,#bbf .brow:focus-within,.rule-amount:focus-within { outline:2px solid Highlight; }
 }

@@ -161,7 +161,7 @@ export function renderData(page) {
     const data = {
       app: 'catatan-belanja', version: 3, exportedAt: new Date().toISOString(),
       scope: cloud.isFamilyWorkspace() ? 'family' : 'personal',
-      transactions: exportItems(), automation, budgets: state.budgets, mbudgets: state.mbudgets,
+      transactions: exportItems(), automation, budgets: state.budgets, mbudgets: state.mbudgets, budgetCaps: state.budgetCaps,
       budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats,
       wallets: state.extraWallets.filter(name => !cloud.isFamilyWorkspace() || !state.privateWallets.includes(name)),
       goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData

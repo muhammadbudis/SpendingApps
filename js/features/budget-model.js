@@ -12,6 +12,11 @@ export const BGROUPS_OLD = [['Kebutuhan', 'expense', 'Kebutuhan pokok: makan, ta
 export const groupType = (g) => catOf(g)?.type || groupTypeGuess(g);
 export const isSavingGroup = (g) => groupType(g) === 'transfer';
 export const monthBudget = (ym) => state.mbudgets[ym] || {};
+export const groupCap = (ym, group) => state.budgetCaps[ym]?.[group] || 0;
+export function allocatedTo(entries, group, except) {
+  return Object.entries(entries).reduce((total, [key, value]) =>
+    key !== except && key.split('::')[0] === group ? total + value : total, 0);
+}
 export const hasBudget = (ym) => Object.keys(monthBudget(ym)).length > 0;
 export function groupItems(items, cat) {
   return isSavingGroup(cat)

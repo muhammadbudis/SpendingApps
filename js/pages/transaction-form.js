@@ -1,3 +1,4 @@
+import { formatInput as fmtAmount } from '../core/format.js';
 // Add / edit transaction sheet: type tabs, quick date chips, amount with calculator,
 // wallet and category chips (most used first, "Semua" for the rest), note and tags.
 import { addToGoal } from '../features/goals-model.js';
@@ -260,7 +261,6 @@ export function openTxSheet(existing, preset = {}) {
     if (tg) { if (!v.tags.includes(tg)) v.tags = [...v.tags, tg]; }
   };
   const redraw = (focus) => { read(); draw(); if (focus) $(focus, sheet)?.focus(); };
-  const fmtAmount = (el) => { const d = el.value.replace(/\D/g, ''); el.value = d ? num(Number(d)) : ''; };
 
   function bind() {
     const on = (sel, fn, ev = 'click') => $$(sel, sheet).forEach((el) => el.addEventListener(ev, (e) => fn(el, e)));
@@ -565,6 +565,11 @@ export function openBulkTxSheet() {
     return rows.lastElementChild;
   };
   rows.addEventListener('input', event => {
+    const input = event.target;
+    if (input.matches('[data-amount]') && !event.isComposing) {
+      const typed = event.inputType === 'insertText' && /^\d$/.test(event.data);
+      if (/^\d+$/.test(input.value) || ((typed || event.inputType?.startsWith('delete')) && /^[\d.,]+$/.test(input.value))) fmtAmount(input);
+    }
     if (event.target.matches('[data-type]')) updateRowMode(event.target.closest('.bulk-row'));
     collect();
   });

@@ -1,3 +1,4 @@
+import { allocation } from '../ui/allocation.js';
 // Laporan (reports) page.
 import { t as tr, lang } from '../core/i18n.js';
 import { main } from '../app.js';
@@ -166,6 +167,7 @@ export function renderReports(page) {
       <div class="stat"><span>${ic('down')}${tr('Pemasukan')}</span><b>${money(s.income)}</b>${delta(s.income, prev.income, false)}</div>
       <div class="stat"><span>${ic('up')}${tr('Pengeluaran')}</span><b>${money(s.expense)}</b>${delta(s.expense, prev.expense, true)}</div>
     </div>
+    ${allocation(s.items)}
     ${adjustCard(s.items)}
     ${s.expense ? `<div class="insight"><span class="mi">${ic('spark')}</span><p>${tr('Rata-rata {avg} per hari selama {n} hari. Selisih pemasukan dan pengeluaran {net}.', {
       avg: `<b>${money(s.expense / Math.max(1, activeDays))}</b>`, n: activeDays, net: `<b class="${s.net < 0 ? 'neg' : 'pos'}">${money(s.net, { sign: true })}</b>`,

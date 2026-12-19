@@ -1,17 +1,17 @@
 // Anggaran (monthly budgets) page, the month editor, and the single-row sheet.
 // Numbers come from js/features/budget-model.js, the same functions the Transaksi page uses.
+import { LIMITS, safeKey } from '../core/sanitize.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr } from '../core/i18n.js';
-import { colorOf, initials, money, monthName, monthShort, num, shiftMonth, today, avText, iconOf } from '../core/format.js';
+import { formatInput, colorOf, initials, money, monthName, monthShort, num, shiftMonth, today, avText, iconOf } from '../core/format.js';
 import { inMonth, months, saveSettings, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { alertRows, checkBudgets, notifyPermission, rowName } from '../features/budget-alerts.js';
-import { budgetRowHtml, budgetRows, groupItems, groupSummary, groupType, hasBudget, isSavingGroup, monthBudget, prevBudgetMonth } from '../features/budget-model.js';
+import { allocatedTo, groupCap, budgetRowHtml, budgetRows, groupItems, groupSummary, groupType, hasBudget, isSavingGroup, monthBudget, prevBudgetMonth } from '../features/budget-model.js';
 import { downloadBudgetTemplate, pickBudgetFile } from '../features/budget-import.js';
 import { catOf, catSubs, GROUP_DESC, needsSuggestions, saveCats, TYPE_LABEL } from '../features/categories.js';
 import { ic } from '../ui/icons.js';
-import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
 import { monthOptions, periodBar } from '../ui/period-bar.js';
 import { enableNotifications } from '../features/notifications.js';
 import { render, toast } from '../ui/shell.js';
@@ -21,7 +21,7 @@ export { prevBudgetMonth };
 // ---------- data helpers ----------
 export const saveBudgets = async () => {
   for (const [ym, m] of Object.entries(state.mbudgets)) if (!Object.keys(m).length) delete state.mbudgets[ym];
-  await Promise.all([db.setKV('mbudgets', state.mbudgets), db.setKV('budgetSubs', state.budgetSubs)]);
+  await Promise.all([db.setKV('mbudgets', state.mbudgets), db.setKV('budgetCaps', state.budgetCaps), db.setKV('budgetSubs', state.budgetSubs)]);
   cloud.saveMeta();
 };
 export const budgetTotal = (ym, saving = false) => budgetRows(ym).filter((b) => b.saving === saving).reduce((a, b) => a + b.amount, 0);
@@ -66,6 +66,9 @@ export async function autoCopyBudget() {
   if (!state.settings.budgetAutoCopy || hasBudget(ym)) return false;
   const prev = prevBudgetMonth(ym);
   if (!prev) return false;
+  const caps = { ...state.budgetCaps[prev], ...state.budgetCaps[ym] };
+  if (Object.entries(caps).some(([g, limit]) => allocatedTo(monthBudget(prev), g) > limit)) return false;
+  state.budgetCaps[ym] = caps;
   state.mbudgets[ym] = { ...monthBudget(prev) };
   await saveBudgets();
   toast(tr('Anggaran {m} otomatis disalin dari {p}', { m: monthName(ym), p: monthName(prev) }));
@@ -101,10 +104,10 @@ function setupCard(ym) {
     ${autoSwitch()}</div>`;
 }
 
-function groupCard(ym, g, sort) {
+function groupCard(ym, g) {
   const s = groupSummary(ym, g);
-  const detailRows = sortBudgetItems(s.list, sort);
-  const unbudgeted = sortBudgetItems(s.unbudgeted, sort === 'default' ? 'spending-desc' : sort);
+  const detailRows = s.list;
+  const unbudgeted = s.unbudgeted;
   const desc = GROUP_DESC[g] || tr(TYPE_LABEL[groupType(g)]);
   const unb = unbudgeted.map((u) => {
     const name = u.sub || tr('Tanpa sub kategori');
@@ -129,6 +132,7 @@ function groupCard(ym, g, sort) {
     ${s.amount ? `<span class="progress ${s.cls}" style="display:block"><i style="width:${Math.min(100, s.pct * 100)}%"></i></span>
     <div class="meta small"><span>${tr(s.saving ? 'Terkumpul {a} dari {b}' : 'Terpakai {a} dari {b}', { a: money(s.spent), b: money(s.amount) })}</span></div>
     <div class="bg-balance ${s.amount - s.spent < 0 ? 'neg' : 'pos'}"><span>${tr(s.saving ? (s.amount - s.spent > 0 ? 'Kurang {x}' : 'Target tercapai') : (s.amount - s.spent < 0 ? 'Melebihi alokasi {x}' : 'Sisa alokasi {x}'), { x: money(Math.abs(s.amount - s.spent)) })}</span></div>` : ''}
+    ${groupCap(ym, g) ? `<div class="small muted">${tr('Maksimum kategori')} · ${money(groupCap(ym, g))}</div>` : ''}
     <div class="bg-chips small">${chips}</div></summary>
     <div class="bg-body"><div class="bg-rows">${rowsHtml(detailRows, g)}${unb ? (detailRows.length ? `<details class="unb-box" ${state.bUnbOpen?.[g] ? 'open' : ''} data-unb="${esc(g)}"><summary><span>${tr('{n} sub kategori belum dianggarkan', { n: unbudgeted.length })}</span><b>${money(unbudgeted.reduce((a, u) => a + u.spent, 0))}</b></summary>${unb}</details>` : unb) : ''}${!detailRows.length && !unb ? `<p class="muted small">${tr('Belum ada pos anggaran di grup ini.')}</p>` : ''}</div>
     <button class="link small addsub" data-addsub="${esc(g)}">${ic('plus')}${tr('Tambah pos anggaran')}</button></div>
@@ -136,16 +140,7 @@ function groupCard(ym, g, sort) {
 }
 // the 5 rows that need attention first (list is sorted fullest first), the rest behind "Tampilkan n lainnya"
 const SHOW = 5;
-const BUDGET_SORTS = [['default', 'Bawaan'], ['name-asc', 'Nama A–Z'], ['usage-desc', 'Persentase terpakai tertinggi'], ['budget-desc', 'Anggaran terbesar'], ['spending-desc', 'Pengeluaran terbesar']];
-const budgetItemName = (item) => item.sub || item.cat || '';
-const sortBudgetItems = (items, order) => order === 'default' ? items : [...items].sort((a, b) => {
-  const byName = () => budgetItemName(a).localeCompare(budgetItemName(b), 'id');
-  if (order === 'name-asc') return byName();
-  if (order === 'usage-desc') return (b.pct || 0) - (a.pct || 0) || byName();
-  if (order === 'budget-desc') return (b.amount || 0) - (a.amount || 0) || byName();
-  if (order === 'spending-desc') return (b.spent || 0) - (a.spent || 0) || byName();
-  return 0;
-});
+
 function rowsHtml(list, g) {
   if (list.length <= SHOW + 1) return list.map(budgetRowHtml).join('');
   return list.slice(0, SHOW).map(budgetRowHtml).join('') + `<details class="more-rows" data-more="${esc(g)}" ${state.bMoreOpen?.[g] ? 'open' : ''}>
@@ -153,7 +148,7 @@ function rowsHtml(list, g) {
 }
 // open / closed per group, remembered on this device (closed by default: the page starts as a short overview)
 const OPEN_KEY = 'budgetOpen';
-function groupOpen(g) { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '{}')[g] ?? matchMedia('(min-width: 900px)').matches; } catch { return false; } }
+function groupOpen(g) { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '{}')[g] ?? false; } catch { return false; } }
 function setGroupOpen(g, open) {
   try { const o = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}'); o[g] = open; localStorage.setItem(OPEN_KEY, JSON.stringify(o)); } catch {}
 }
@@ -171,10 +166,8 @@ export function renderBudgets(page) {
   state.bmonth ||= today().slice(0, 7);
   const ym = state.bmonth;
   const rows = budgetRows(ym);
-  const budgetSort = currentSortOrder('budgets', BUDGET_SORTS, 'default');
   const notifOff = state.settings.budgetAlerts && !(state.settings.notify && notifyPermission() === 'granted') && notifyPermission() !== 'unsupported';
-  const groups = sortBudgetItems(budgetGroups(ym).map((g) => groupSummary(ym, g)), budgetSort);
-  if (budgetSort === 'default') groups.sort((a, b) => b.pct - a.pct);
+  const groups = budgetGroups(ym).map((g) => groupSummary(ym, g));
   const exp = groups.filter((g) => !g.saving && g.amount), sav = groups.filter((g) => g.saving && g.amount);
   const tb = exp.reduce((a, g) => a + g.amount, 0), ts = exp.reduce((a, g) => a + g.spent, 0);
   const sb = sav.reduce((a, g) => a + g.amount, 0), ss = sav.reduce((a, g) => a + g.spent, 0);
@@ -190,8 +183,7 @@ export function renderBudgets(page) {
     <div class="budget-register">
     ${r.length > o ? `<div class="bsum"><span class="warnc">${tr('{n} hampir habis', { n: r.length - o })}</span></div>` : ''}
     ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
-    ${rows.length ? sortSelectMarkup('budget-sort', 'budgets', BUDGET_SORTS, 'default') : ''}
-    <div class="bgrid overview-cards">${groups.map((g) => groupCard(ym, g.cat, budgetSort)).join('')}</div></div></div>`;
+    <div class="bgrid overview-cards">${groups.map((g) => groupCard(ym, g.cat)).join('')}</div></div></div>`;
   const nav = budgetMonthNav();
   page.innerHTML = `${nav.html}
     ${body}
@@ -205,7 +197,6 @@ export function renderBudgets(page) {
     onNext: () => { state.bmonth = shiftMonth(state.bmonth, 1); render(); },
     onSelect: (v) => { state.bmonth = v; render(); },
   });
-  if (rows.length) bindSortSelect(page, 'budget-sort', 'budgets', () => render());
   $$('[data-spending]', page).forEach(button => {
     button.onclick = () => showTx(ym, button.dataset.spending, button.dataset.sub);
   });
@@ -230,6 +221,9 @@ export function showTx(ym, cat, sub) {
   $('#sheet').open && $('#sheet').close();
   location.hash = 'tx';
 }
+
+const displayAmount = value => money(value, { force: true });
+const capError = () => tr('Maksimum per nominal {x}', { x: displayAmount(LIMITS.amount) });
 
 // ---------- one budget row: add / edit / delete ----------
 export function openBudgetSheet(ym, key, group = 'Kebutuhan', presetSub = '') {
@@ -264,7 +258,8 @@ export function openBudgetSheet(ym, key, group = 'Kebutuhan', presetSub = '') {
       <label class="amount-in ${saving ? 'income' : 'expense'}"><span>Rp</span><input id="bamt" inputmode="numeric" placeholder="0" value="${amount ? num(amount) : ''}" aria-label="${tr(saving ? 'Target bulan ini' : 'Batas bulan ini')}"></label>
       <p class="muted small" style="text-align:center">${tr(saving ? 'Target menabung bulan ini' : 'Batas belanja bulan ini')}${key ? ' · ' + tr('terpakai {x}', { x: money(spentNow) }) : ''}</p>
       ${hints.length ? `<div class="quickfill"><span class="small muted">${tr('Isi cepat')}</span>${hints.map(([l, v]) => `<button type="button" class="qf" data-v="${v}"><small>${esc(l)}</small><b>${money(v, { force: true })}</b></button>`).join('')}</div>` : ''}
-      <p class="error" id="berr"></p>
+      <p class="small cap-note" id="remaining" aria-live="polite"></p>
+      <p class="error" id="berr" role="alert"></p>
       <div class="actions">${key ? `<button type="button" class="btn danger" id="bdel">${ic('trash')}${tr('Hapus')}</button>` : ''}<button class="btn primary" type="submit">${tr('Simpan')}</button></div>
       ${key ? `<button type="button" class="link small inline-ic" id="btx" style="align-self:center">${ic('list')}${tr('Lihat transaksinya')}</button>` : ''}</form>`;
     const readAmt = () => (amount = Number($('#bamt', sheet).value.replace(/\D/g, '')) || 0);
@@ -272,8 +267,22 @@ export function openBudgetSheet(ym, key, group = 'Kebutuhan', presetSub = '') {
     $('[data-close]', sheet).onclick = () => sheet.close();
     $('#bcat', sheet).onchange = (e) => { readAmt(); cat = e.target.value; sub = ''; fresh = false; draw(); };
     $('#bsub', sheet).onchange = (e) => { readAmt(); fresh = e.target.value === '__new'; sub = fresh ? '' : e.target.value; draw(); if (fresh) $('#bsubnew', sheet).focus(); };
-    $('#bamt', sheet).oninput = (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? num(Number(d)) : ''; };
-    $$('.qf', sheet).forEach((b) => b.onclick = () => { amount = Number(b.dataset.v); $('#bamt', sheet).value = num(amount); });
+    const input = $('#bamt', sheet);
+    const update = () => {
+      const cap = groupCap(ym, cat);
+      const available = cap - allocatedTo(monthBudget(ym), cat, key);
+      const over = readAmt() > LIMITS.amount || (cap && amount > available);
+      const hint = $('#remaining', sheet);
+      hint.hidden = !cap && !over;
+      hint.textContent = amount > LIMITS.amount ? capError() : tr('Maksimum pos ini {x}', { x: displayAmount(Math.max(0, available)) });
+      hint.classList.toggle('neg', !!over);
+      input.setAttribute('aria-invalid', String(!!over));
+      $('#berr', sheet).textContent = '';
+      return !over;
+    };
+    input.oninput = () => { formatInput(input); update(); };
+    $$('.qf', sheet).forEach(b => b.onclick = () => { input.value = num(Number(b.dataset.v)); update(); });
+    update();
     $('#btx', sheet)?.addEventListener('click', () => showTx(ym, cat, sub));
     $('#bdel', sheet)?.addEventListener('click', async () => {
       delete state.mbudgets[ym][key];
@@ -281,9 +290,12 @@ export function openBudgetSheet(ym, key, group = 'Kebutuhan', presetSub = '') {
     });
     $('#bf', sheet).onsubmit = async (e) => {
       e.preventDefault();
-      readAmt(); readSub();
+      if (!update()) return input.focus();
+      readSub();
+      if (sub.includes('::')) return void ($('#berr', sheet).textContent = tr('Nama tidak boleh mengandung ::'));
       if (fresh && !sub) return void ($('#berr', sheet).textContent = tr('Nama sub kategori wajib diisi.'));
       if (!amount) return void ($('#berr', sheet).textContent = tr('Jumlah harus lebih dari 0.'));
+      if (!safeKey(sub ? `${cat}::${sub}` : cat)) return void ($('#berr', sheet).textContent = tr('Nama sub kategori tidak valid.'));
       const nk = sub ? `${cat}::${sub}` : cat;
       if (nk !== key && monthBudget(ym)[nk] != null) return void ($('#berr', sheet).textContent = tr('Sub kategori ini sudah punya anggaran bulan ini.'));
       if (sub && !groupSubs(cat).includes(sub)) { addSub(cat, sub); await saveCats(); }
@@ -305,6 +317,7 @@ export function openBudgetEditor(ym, startSource) {
   const groups = budgetGroups(ym);
   const prev = prevBudgetMonth(ym);
   const last = shiftMonth(ym, -1);
+  const caps = { ...(startSource === 'copy' ? state.budgetCaps[prev] : {}), ...state.budgetCaps[ym] };
   const prevB = prev ? monthBudget(prev) : {};
   const lastSpend = (g, s) => round1k(spendIn(last, g, s));
   // start values: what is saved, or the chosen source for an empty month
@@ -319,11 +332,22 @@ export function openBudgetEditor(ym, startSource) {
       <input data-k="${esc(k)}" inputmode="numeric" placeholder="0" value="${values[k] ? num(values[k]) : ''}" autocomplete="off"></label>`;
   };
   const groupHtml = (g) => {
-    const subs = subsOf(g);
+    const subs = subsOf(g).filter(Boolean);
     const main = subs.filter((s) => { const k = `${g}::${s}`; return values[k] || prevB[k] || lastSpend(g, s) || avgSpend(g, s, ym); });
+    if (!main.length) main.push(...subs.slice(0, 3));
     const rest = subs.filter((s) => !main.includes(s));
-    return `<details class="bulk-g" ${isSavingGroup(g) && !main.some((s) => values[`${g}::${s}`]) ? '' : 'open'}><summary><span class="gname"><b>${esc(tr(g))}</b><small class="muted">${tr(isSavingGroup(g) ? 'Target menabung' : 'Batas belanja')}</small></span><b class="gsum" data-gt="${esc(g)}"></b></summary>
-      <div class="bulk-rows">${main.map((s) => fieldHtml(g, s)).join('')}
+    return `<details class="bulk-g" data-group="${esc(g)}" open><summary>
+      <span class="gname"><b>${esc(tr(g))}</b><small data-status></small></span>
+      <b class="gsum" data-gt="${esc(g)}"></b>${ic('chev')}</summary>
+      <div class="cap-panel">
+        <label class="brow"><span>${tr('Maksimum kategori')}<small>Rp</small></span>
+          <input data-cap inputmode="numeric" autocomplete="off" placeholder="${tr('Tanpa batas')}" value="${caps[g] ? num(caps[g]) : ''}"></label>
+        <progress max="1" value="0" aria-label="${esc(tr(g))}"></progress>
+        <small data-balance aria-live="polite"></small>
+      </div>
+      <div class="bulk-rows">
+      ${cur[g] || prevB[g] ? `<label class="brow"><span>${tr('Semua (total grup)')}</span><input inputmode="numeric" data-k="${esc(g)}" value="${values[g] ? num(values[g]) : ''}" placeholder="0"></label>` : ''}
+      ${main.map((s) => fieldHtml(g, s)).join('')}
       ${rest.length ? `<details class="more-subs"><summary>${tr('{n} sub kategori lain', { n: rest.length })}</summary>${rest.map((s) => fieldHtml(g, s)).join('')}</details>` : ''}
       ${!subs.length ? `<p class="muted small">${tr('Belum ada sub kategori.')}</p>` : ''}
       <div class="newsubs" data-newg="${esc(g)}"></div>
@@ -335,29 +359,73 @@ export function openBudgetEditor(ym, startSource) {
     <div class="fillbox"><span class="small muted">${tr('Isi otomatis dari')}</span>
       <div class="pick" id="bfill">${['copy', 'last', 'avg'].map(srcBtn).join('')}<button type="button" data-fill="clear">${tr('Kosongkan')}</button></div>
       <p class="small muted" id="bfillhint">${src ? sourceLabel(ym, src, 'hint') : tr('Isi batas per sub kategori. Kosongkan yang tidak perlu dianggarkan.')}</p></div>
+    <p class="small muted">${tr('Batas berlaku untuk jumlah seluruh pos dalam kategori bulan ini. Kosongkan jika tidak perlu batas.')}</p>
+    <nav class="cap-nav">${groups.map(g => `<button type="button" data-jump="${esc(g)}">${esc(tr(g))}</button>`).join('')}</nav>
     ${groups.map(groupHtml).join('')}
     ${autoSwitch()}
-    ${hasBudget(ym) ? `<button type="button" class="link small" id="bclear" style="align-self:center;color:var(--expense)">${ic('trash')}${tr('Hapus anggaran {m}', { m: monthName(ym) })}</button>` : ''}
+    ${hasBudget(ym) || state.budgetCaps[ym] ? `<button type="button" class="link small" id="bclear" style="align-self:center;color:var(--expense)">${ic('trash')}${tr('Hapus anggaran {m}', { m: monthName(ym) })}</button>` : ''}
     <p class="error" id="bberr"></p>
-    <div class="bfoot"><div class="tot"><span class="small muted">${tr('Total belanja')}</span><b id="btot"></b><span class="small muted" id="bsav"></span></div>
+    <div class="bfoot"><small id="cap-live" aria-live="polite" hidden></small><div class="tot"><span class="small muted">${tr('Total belanja')}</span><b id="btot"></b><span class="small muted" id="bsav"></span></div>
       <button class="btn primary" type="submit">${tr('Simpan')}</button></div></form>`;
+  $$('[data-jump]', sheet).forEach((btn, i) => btn.onclick = () => {
+    const panel = $$('.bulk-g', sheet)[i];
+    panel.open = true;
+    panel.scrollIntoView({ block: 'start' });
+    $('[data-cap]', panel).focus({ preventScroll: true });
+  });
   const val = (el) => Number((el?.value || '').replace(/\D/g, '')) || 0;
-  const fmt = (el) => { const d = el.value.replace(/\D/g, ''); el.value = d ? num(Number(d)) : ''; };
   const totals = () => {
     let tExp = 0, tSav = 0;
-    for (const g of groups) {
-      const t = $$(`input[data-k^="${CSS.escape(g)}::"]`, sheet).reduce((a, el) => a + val(el), 0) + $$(`[data-newg="${CSS.escape(g)}"] input[data-amt]`, sheet).reduce((a, el) => a + val(el), 0);
-      $(`[data-gt="${CSS.escape(g)}"]`, sheet).innerHTML = t ? money(t, { force: true }) : '';
+    const limits = Object.create(null);
+    for (const box of $$('.bulk-g', sheet)) {
+      const g = box.dataset.group;
+      const limit = $('[data-cap]', box);
+      const cap = val(limit);
+      if (cap) limits[g] = cap;
+      const rows = $$('input[data-k], input[data-amt]', box);
+      const t = rows.reduce((a, el) => a + val(el), 0);
+      const invalid = [limit, ...rows].find(el => val(el) > LIMITS.amount || el.value.replace(/\D/g, '').length > 14);
+      const over = cap > 0 && t > cap;
+      const error = limit.value && !cap ? tr('Jumlah harus lebih dari 0.') : invalid ? capError() : over ? tr('Melebihi batas {x}', { x: displayAmount(t - cap) }) : '';
+      box.classList.toggle('over-cap', !!error);
+      $('[data-gt]', box).textContent = invalid ? '—' : displayAmount(t);
+      $('[data-status]', box).textContent = error || tr(isSavingGroup(g) ? 'Target menabung' : 'Batas belanja');
+      $('[data-balance]', box).textContent = error || (cap ? tr('Sisa alokasi {x}', { x: displayAmount(cap - t) }) : tr('Tanpa batas'));
+      const meter = $('progress', box);
+      meter.hidden = !cap;
+      meter.value = cap ? Math.min(1, t / cap) : 0;
+      for (const el of [limit, ...rows]) el.setAttribute('aria-invalid', String(el === invalid || !!over || (el === limit && !!error)));
       if (isSavingGroup(g)) tSav += t; else tExp += t;
     }
-    $('#btot', sheet).innerHTML = money(tExp, { force: true });
+    $('#btot', sheet).textContent = Number.isSafeInteger(tExp) ? displayAmount(tExp) : '—';
     $('#bsav', sheet).innerHTML = tSav ? tr('Tabungan {x}', { x: money(tSav, { force: true }) }) : '';
+    const active = document.activeElement;
+    const panel = active?.closest('.bulk-g');
+    const live = $('#cap-live', sheet);
+    live.hidden = !panel || !active.matches('[data-k], [data-amt]') || !limits[panel.dataset.group];
+    if (!live.hidden) {
+      const fields = $$('input[data-k], input[data-amt]', panel);
+      const max = limits[panel.dataset.group] - fields.reduce((sum, el) => sum + (el === active ? 0 : val(el)), 0);
+      live.classList.toggle('neg', panel.classList.contains('over-cap'));
+      live.textContent = panel.classList.contains('over-cap') ? $('[data-status]', panel).textContent :
+        tr('Maksimum pos ini {x}', { x: displayAmount(max) });
+    }
+    return limits;
   };
-  $('#bbf', sheet).addEventListener('input', (e) => { if (e.target.matches('input[inputmode="numeric"]')) { fmt(e.target); totals(); } });
+  $('#bbf', sheet).addEventListener('focusin', totals);
+  $('#bbf', sheet).addEventListener('input', (e) => { if (e.target.matches('input[inputmode="numeric"]')) { formatInput(e.target); totals(); $('#bberr', sheet).textContent = ''; } });
   $$('[data-fill]', sheet).forEach((b) => b.onclick = () => {
     src = b.dataset.fill === 'clear' ? '' : b.dataset.fill;
     const v = src ? sourceValues(ym, src) : {};
     $$('input[data-k]', sheet).forEach((el) => { el.value = v[el.dataset.k] ? num(v[el.dataset.k]) : ''; });
+    if (src === 'copy') {
+      for (const box of $$('.bulk-g', sheet)) {
+        const limit = $('[data-cap]', box);
+        const previous = groupCap(prev, box.dataset.group);
+        if (!limit.value && previous) limit.value = num(previous);
+      }
+    }
+    if (!src) $$('[data-amt]', sheet).forEach(el => { el.value = ''; });
     // show hidden rows that just got a value
     $$('.more-subs', sheet).forEach((d) => { if ($$('input[data-k]', d).some((el) => el.value)) d.open = true; });
     $$('[data-fill]', sheet).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.fill === src)));
@@ -367,24 +435,32 @@ export function openBudgetEditor(ym, startSource) {
   });
   $$('[data-addnew]', sheet).forEach((b) => b.onclick = () => {
     const box = $(`[data-newg="${CSS.escape(b.dataset.addnew)}"]`, sheet);
-    box.insertAdjacentHTML('beforeend', `<div class="brow newrow"><input class="input" data-name placeholder="${tr('Nama sub kategori')}" autocomplete="off"><input data-amt inputmode="numeric" placeholder="0" autocomplete="off"></div>`);
+    box.insertAdjacentHTML('beforeend', `<div class="brow newrow"><input class="input" data-name placeholder="${tr('Nama sub kategori')}" autocomplete="off"><input data-amt aria-label="${tr('Anggaran')}" inputmode="numeric" placeholder="0" autocomplete="off"></div>`);
     box.lastElementChild.querySelector('[data-name]').focus();
   });
   $('[data-close]', sheet).onclick = () => sheet.close();
   $('#bauto', sheet).onchange = async (e) => { state.settings.budgetAutoCopy = e.target.checked; await saveSettings(); };
   $('#bclear', sheet)?.addEventListener('click', async () => {
     if (!confirm(tr('Hapus semua anggaran {m}?', { m: monthName(ym) }))) return;
-    delete state.mbudgets[ym]; await saveBudgets(); sheet.close(); render();
+    delete state.mbudgets[ym]; delete state.budgetCaps[ym]; await saveBudgets(); sheet.close(); render();
   });
   totals();
   $('#bbf', sheet).onsubmit = async (e) => {
     e.preventDefault();
     const next = {};
-    // keep group-level budgets (no sub category); they are edited in the single-row sheet
-    const base = src === 'copy' ? prevB : cur;
-    for (const [k, v] of Object.entries(base)) if (!k.includes('::')) next[k] = v;
+    const limits = totals();
+    const problem = $('.over-cap', sheet);
+    if (problem) {
+      problem.open = true;
+      problem.scrollIntoView({ block: 'start' });
+      const field = $('[aria-invalid="true"]', problem);
+      const more = field.closest('details.more-subs');
+      if (more) more.open = true;
+      field.focus();
+      return;
+    }
     $$('input[data-k]', sheet).forEach((el) => { const v = val(el); if (v) next[el.dataset.k] = v; });
-    let addedSub = false;
+    const additions = [];
     for (const row of $$('.newrow', sheet)) {
       const g = row.closest('[data-newg]').dataset.newg;
       const name = row.querySelector('[data-name]').value.trim();
@@ -392,11 +468,18 @@ export function openBudgetEditor(ym, startSource) {
       if (!name && !v) continue;
       if (!name) return void ($('#bberr', sheet).textContent = tr('Nama sub kategori wajib diisi.'));
       if (!v) return void ($('#bberr', sheet).textContent = tr('Isi jumlah untuk sub kategori baru "{x}".', { x: name }));
-      next[`${g}::${name}`] = v; addSub(g, name); addedSub = true;
+      const key = `${g}::${name}`;
+      if (name.includes('::') || !safeKey(key)) return void ($('#bberr', sheet).textContent = tr('Nama sub kategori tidak valid.'));
+      if (next[key]) return void ($('#bberr', sheet).textContent = tr('Sub kategori ini sudah punya anggaran bulan ini.'));
+      next[key] = v;
+      additions.push([g, name]);
     }
-    if (!Object.keys(next).length) return void ($('#bberr', sheet).textContent = tr('Isi minimal satu anggaran.'));
+    if (!Object.keys(next).length && !Object.keys(limits).length) return void ($('#bberr', sheet).textContent = tr('Isi minimal satu anggaran.'));
     state.mbudgets[ym] = next;
-    if (addedSub) await saveCats();
+    if (Object.keys(limits).length) state.budgetCaps[ym] = limits;
+    else delete state.budgetCaps[ym];
+    for (const [g, name] of additions) addSub(g, name);
+    if (additions.length) await saveCats();
     await saveBudgets(); sheet.close(); toast(tr('Anggaran {m} disimpan', { m: monthName(ym) })); render();
     if (ym === today().slice(0, 7)) checkBudgets(ym);
   };

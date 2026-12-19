@@ -1,13 +1,13 @@
-import { t as tr } from '../core/i18n.js';
+import { t as tr, locale } from '../core/i18n.js';
 import { LIMITS, validRule } from '../core/sanitize.js';
 import { hasAutomation } from '../config/edition.js';
 import { getKV, updateAutomation, workspaceKey } from '../core/db.js';
 import { newId, walletBalances } from '../core/model.js';
 import { allWallets, sortItems, state } from '../core/state.js';
-import { daysInMonth, isHidden, money, num, shiftDay, shiftMonth, today } from '../core/format.js';
+import { formatInput, daysInMonth, isHidden, money, num, shiftDay, shiftMonth, today } from '../core/format.js';
 import { esc } from '../core/utils.js';
 import { catGroups, catSubs, ensureCats, SYSTEM_CATS } from '../features/categories.js';
-import { budgetRows } from '../features/budget-model.js';
+import { budgetRows, groupCap, groupItems } from '../features/budget-model.js';
 import { checkBudgets } from '../features/budget-alerts.js';
 import * as cloud from '../services/cloud.js';
 import { ic } from '../ui/icons.js';
@@ -24,8 +24,25 @@ function align(rule, start) {
   while (rule.next < start) rule.next = advance(rule);
 }
 
+const dateText = iso => new Date(iso + 'T00:00:00').toLocaleDateString(locale(), { day:'numeric', month:'short', year:'numeric' });
+function upcoming(rule) {
+  const dates = [];
+  const cursor = { ...rule };
+  while (dates.length < 3 && (!cursor.end || cursor.next <= cursor.end)) {
+    dates.push(dateText(cursor.next));
+    cursor.next = advance(cursor);
+  }
+  return dates.join(' / ');
+}
+
 function warning(rule, pending = []) {
   const month = rule.next.slice(0, 7);
+  const cap = groupCap(month, rule.category);
+  if (cap) {
+    const spent = groupItems([...state.items, ...pending], rule.category)
+      .reduce((sum, t) => sum + (t.date.startsWith(month) ? t.amount : 0), 0);
+    if (spent + rule.amount > cap) return tr('Anggaran akan terlampaui.');
+  }
   const row = budgetRows(month).find(b => b.cat === rule.category && (!b.sub || b.sub === rule.subcategory));
   if (!row) return '';
   const extra = pending.filter(t => t.date.startsWith(month) && t.category === row.cat &&
@@ -105,7 +122,7 @@ async function run(edit) {
     }
     if (added.length || route === 'automation') render();
     if (messages.length) {
-      const text = messages.join(' • ');
+      const text = messages.length > 3 ? tr('{n} pembaruan jadwal', { n: messages.length }) : messages.join(' • ');
       toast(text);
       if (state.settings.notify && window.Notification?.permission === 'granted') {
         const body = isHidden() ? tr('Periksa jadwal di menu Otomasi.') : text;
@@ -146,9 +163,18 @@ export async function renderAutomation(page) {
       <div class="auto-sample">
         <span>${ic('clock')} ${tr('Contoh jadwal')}</span>
         <strong>${tr('Listrik')}</strong>
-        <b>${money(350000)}</b>
-        <span>${ic('calendar')} ${tr('Setiap tanggal 5')}</span>
+        <b>${money(350000, { force:true })}</b>
+        <label>${tr('Tanggal pertama')}<input type="date" min="${today()}" max="9998-12-31" value="${today()}"></label>
+        <span>${ic('calendar')} ${tr('Bulanan')}</span><output aria-live="polite"></output>
+        <small>${tr('Simulasi saja. Tidak ada transaksi yang disimpan.')}</small>
       </div></section>`;
+    const first = root.querySelector('input');
+    const sample = () => {
+      root.querySelector('output').textContent = first.value && first.validity.valid ?
+        upcoming({ first:first.value, next:first.value, frequency:'monthly' }) : '';
+    };
+    first.oninput = sample;
+    sample();
     return;
   }
   const workspace = workspaceKey();
@@ -159,18 +185,21 @@ export async function renderAutomation(page) {
     <button class="btn primary" id="new-rule">${tr('+ Aturan')}</button></div>
     <p class="small muted">${tr('Premium · Tanpa batas. Aturan berjalan di perangkat ini saat Ragad aktif. Buka aplikasi untuk pengingat H−1 dan pencatatan jadwal yang terlewat.')}</p></section>
     ${!Array.isArray(stored) || rules.length !== stored.length ? '<p class="neg">Jadwal tidak valid dilewati. Periksa cadangan.</p>' : ''}
-    ${rules.map((r,i) => `<section class="card"><div class="card-head"><h2>${esc(r.name)}</h2><b>${money(r.amount)}</b></div>
+    ${rules.length ? '' : `<p class="schedule-info">${tr('Belum ada jadwal. Tambahkan tagihan pertama untuk melihat tanggal pencatatan.')}</p>`}
+    <div class="rule-list">${rules.map((r,i) => `<section class="card"><div class="card-head"><h2>${esc(r.name)}</h2><b>${money(r.amount)}</b></div>
       <p>${esc([r.category,r.subcategory,r.wallet].filter(Boolean).join(' · '))}</p>
-      <p>${frequencyLabel(r)} · ${r.estimate ? tr('Estimasi') : tr('Tetap')} · ${!r.active ? tr('Dijeda') : r.end && r.next > r.end ? tr('Selesai') : tr('Berikutnya') + ' ' + r.next}</p>
-      ${r.last ? `<p class="muted">${tr('Terakhir tercatat')} ${r.last}</p>` : ''}
+      <p>${frequencyLabel(r)} · ${r.estimate ? tr('Estimasi') : tr('Tetap')} · ${!r.active ? tr('Dijeda') : r.end && r.next > r.end ? tr('Selesai') : tr('Berikutnya') + ' ' + dateText(r.next)}</p>
+      ${r.last ? `<p class="muted">${tr('Terakhir tercatat')} ${dateText(r.last)}</p>` : ''}
       <p class="neg">${esc(r.active ? r.message || '' : '')}</p>
       ${r.active && r.next <= today() && (!r.end || r.next <= r.end) ? `<a class="btn soft" href="#wallets">${tr('Periksa saldo')}</a>` : ''}
-      <button class="btn soft" data-toggle="${i}">${r.active ? tr('Jeda') : tr('Lanjutkan')}</button>
-      <button class="btn soft" data-remove="${i}">${tr('Hapus aturan')}</button></section>`).join('')}`;
+      <div class="rule-actions"><button class="btn soft" data-edit="${i}">${tr('Ubah')}</button>
+      ${r.end && r.next > r.end ? '' : `<button class="btn soft" data-toggle="${i}">${r.active ? tr('Jeda') : tr('Lanjutkan')}</button>`}
+      <button class="btn soft" data-remove="${i}">${tr('Hapus aturan')}</button></div></section>`).join('')}</div>`;
   root.onclick = e => {
     if (workspace !== workspaceKey()) return;
     if (e.target.id === 'new-rule') return createRule(workspace);
-    const { toggle, remove } = e.target.dataset;
+    const { toggle, remove, edit } = e.target.dataset;
+    if (edit != null) return createRule(workspace, rules[edit]);
     const selected = rules[toggle ?? remove];
     if (!selected || (remove != null && !confirm(tr('Hapus aturan ini? Transaksi lama tetap tersimpan.')))) return;
     run(list => {
@@ -185,7 +214,7 @@ export async function renderAutomation(page) {
   };
 }
 
-function createRule(workspace) {
+function createRule(workspace, existing) {
   const dialog = document.createElement('dialog');
   dialog.className = 'rule-dialog';
   const wallets = allWallets().filter(([w]) => !state.sharedWorkspace || !state.privateWallets.includes(w));
@@ -193,9 +222,9 @@ function createRule(workspace) {
   const pairs = catGroups('expense').filter(g => !SYSTEM_CATS.has(g.name))
     .flatMap(g => ['', ...catSubs(g.name)].map(sub => [g.name, sub]));
   dialog.innerHTML = `<form class="automation">
-    <div class="card-head"><h2>${tr('Aturan baru')}</h2><button type="button" class="btn soft">${tr('Batal')}</button></div>
+    <div class="card-head"><h2>${tr(existing ? 'Ubah aturan' : 'Aturan baru')}</h2><button type="button" class="btn soft">${tr('Batal')}</button></div>
     <label class="field">${tr('Nama')}<input name="title" pattern=".*\\S.*" maxlength="100" required placeholder="${tr('Listrik')}"></label>
-    <label class="field">${tr('Nominal (Rp)')}<input name="amount" type="number" min="1" max="10000000000000" required></label>
+    <label class="rule-amount"><span>Rp</span><input name="amount" inputmode="numeric" aria-label="${tr('Nominal (Rp)')}" autocomplete="off" placeholder="0" required></label>
     <label><input type="checkbox" name="estimate"> ${tr('Estimasi · sesuaikan nanti di riwayat')}</label>
     <label class="field">${tr('Kategori')}<select name="pair" required>${pairs.map(([c,s],i) => `<option value="${i}">${esc(s ? c + ' · ' + s : c)}</option>`).join('')}</select></label>
     ${pairs.length ? '' : `<a href="#categories">${tr('Buat kategori pengeluaran terlebih dahulu')}</a>`}
@@ -203,7 +232,7 @@ function createRule(workspace) {
     ${wallets.length ? '' : `<p>${tr('Tambahkan dompet melalui menu Aset terlebih dahulu.')}</p>`}
     <label class="field">${tr('Frekuensi')}<select name="frequency"><option value="monthly">${tr('Bulanan')}</option><option value="weekly">${tr('Mingguan')}</option><option value="custom">${tr('Kustom')}</option></select></label>
     <label class="field" hidden>${tr('Setiap berapa hari')}<input name="interval" type="number" min="1" max="3650" value="14" required></label>
-    <label class="field">${tr('Tanggal eksekusi acuan')}<input name="first" min="1900-01-01" max="9998-12-31" type="date" required value="${today()}"></label>
+    <label class="field">${tr('Tanggal pertama')}<input name="first" min="1900-01-01" max="9998-12-31" type="date" required value="${today()}"></label>
     <label class="field">${tr('Mulai (opsional, paling awal hari ini)')}<input name="start" max="9998-12-31" type="date" min="${today()}"></label>
     <label class="field">${tr('Berakhir (opsional)')}<input name="end" type="date"></label>
     <label><input type="checkbox" name="active" checked> ${tr('Aktif')}</label>
@@ -214,7 +243,23 @@ function createRule(workspace) {
   form.querySelector('a')?.addEventListener('click', () => dialog.close());
   form.querySelector('button').onclick = () => dialog.close();
   const fields = form.elements;
+  if (existing) {
+    fields.title.value = existing.name;
+    fields.amount.value = num(existing.amount);
+    fields.wallet.value = existing.wallet;
+    fields.pair.value = String(pairs.findIndex(([g,s]) => g === existing.category && s === existing.subcategory));
+    fields.frequency.value = existing.frequency;
+    fields.interval.value = existing.interval;
+    fields.first.value = existing.first;
+    fields.start.value = existing.start > today() ? existing.start : '';
+    fields.end.value = existing.end || '';
+    fields.estimate.checked = existing.estimate;
+    fields.active.checked = existing.active;
+  }
   function preview() {
+    form.querySelector('output').textContent = '';
+    const amount = Number(fields.amount.value.replace(/\D/g, ''));
+    fields.amount.setCustomValidity(amount > LIMITS.amount ? tr('Nominal melebihi batas.') : !amount ? tr('Jumlah harus lebih dari 0.') : '');
     fields.interval.disabled = fields.frequency.value !== 'custom';
     fields.interval.parentElement.hidden = fields.interval.disabled;
     fields.end.setCustomValidity('');
@@ -222,16 +267,28 @@ function createRule(workspace) {
     const [category, subcategory] = pairs[data.pair] || [];
     const { first, start, end, frequency, wallet } = data;
     const rule = { first, start, end, frequency, wallet, category, subcategory,
-      name: data.title.trim(), amount: Number(data.amount),
+      name: data.title.trim(), amount,
       estimate: !!data.estimate, active: !!data.active, next: data.first,
       interval: data.frequency === 'weekly' ? 7 : Number(data.interval || 1) };
     if (!fields.first.validity.valid || !fields.start.validity.valid || !rule.first || !fields.interval.validity.valid || !category) return;
-    align(rule, rule.start || today());
+    const unchanged = existing && existing.frequency === frequency && existing.interval === rule.interval &&
+      existing.first === first && (existing.start > today() ? existing.start : '') === start;
+    if (existing?.last) rule.last = existing.last;
+    if (unchanged) rule.next = existing.next;
+    if (!unchanged || (!existing.active && rule.active)) align(rule, rule.start || today());
+    if (rule.last && rule.next <= rule.last) align(rule, shiftDay(rule.last, 1));
     if (rule.end && rule.end < rule.next) fields.end.setCustomValidity(tr('Berakhir sebelum eksekusi pertama.'));
-    form.querySelector('output').textContent = [tr('Eksekusi pertama'), rule.next, warning(rule)].filter(Boolean).join(' · ');
+    form.querySelector('output').textContent = !rule.active ? tr('Dijeda') :
+      fields.end.validationMessage || [tr('Berikutnya'), upcoming(rule),
+        rule.next <= today() ? tr('Jadwal jatuh tempo akan diproses saat disimpan.') : '',
+        amount && wallet && (wallets.find(([name]) => name === wallet)?.[1] || 0) < amount ? tr('Periksa saldo dan akses dompet.') : '',
+        warning(rule)].filter(Boolean).join(' / ');
     return rule;
   }
-  form.oninput = preview;
+  form.oninput = e => {
+    if (e.target === fields.amount) formatInput(e.target);
+    preview();
+  };
   preview();
   form.onsubmit = async e => {
     e.preventDefault();
@@ -239,10 +296,21 @@ function createRule(workspace) {
     if (!rule?.name || !form.reportValidity() || workspace !== workspaceKey()) return;
     const button = form.querySelector('[type=submit]');
     if (button.disabled) return;
-    rule.id = newId();
+    rule.id = existing?.id || newId();
     if (!validRule(rule)) return toast(tr('Periksa nama, nominal dan tanggal aturan.'));
     button.disabled = true;
-    if (await run(list => list.push(rule))) dialog.close();
+    let saved = false;
+    const success = await run(list => {
+      if (!existing) list.push(rule);
+      else {
+        const index = list.findIndex(item => item.id === existing.id);
+        if (index < 0 || JSON.stringify(list[index]) !== JSON.stringify(existing)) return;
+        list[index] = rule;
+      }
+      saved = true;
+    });
+    if (success && saved) dialog.close();
+    else if (success) toast(tr('Jadwal sudah berubah. Tutup dan buka kembali aturan ini.'));
     button.disabled = false;
   };
   dialog.showModal();

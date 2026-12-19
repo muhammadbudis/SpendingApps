@@ -114,3 +114,13 @@ export function avatar(t) {
   const c = colorOf(name);
   return `<span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>`;
 }
+
+// Preserve the caret when thousands separators change.
+export function formatInput(el) {
+  const digits = el.value.replace(/\D/g, '');
+  const after = el.value.slice(el.selectionStart).replace(/\D/g, '').length;
+  el.value = digits && digits.length <= 14 ? num(Number(digits)) : digits;
+  let caret = el.value.length;
+  for (let n = after; n && caret; ) if (/\d/.test(el.value[--caret])) n--;
+  el.setSelectionRange(caret, caret);
+}

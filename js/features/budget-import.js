@@ -9,6 +9,7 @@ import { amount, checkFile, cleanBudget, csvSafe, safeKey, str } from '../core/s
 import { readXlsx } from '../lib/xlsx-reader.js';
 import { catGroups, catOf, catSubs, saveCats, SYSTEM_CATS } from './categories.js';
 import { ic } from '../ui/icons.js';
+import { allocatedTo } from './budget-model.js';
 import { render, toast } from '../ui/shell.js';
 
 const H = { cat: /^(kategori|category|grup|group)$/i, sub: /^(sub ?kategori|subcategory|sub category|pos)$/i, amt: /^(anggaran|alokasi|jumlah|budget|amount|nominal|limit)$/i, month: /^(bulan|month|periode)$/i };
@@ -116,16 +117,23 @@ export function openImportSheet(ym, rows, fileName = '') {
     $('#bif', sheet).onsubmit = async (e) => {
       e.preventDefault();
       const { saveBudgets } = await import('../pages/budgets.js');
-      const target = mode === 'replace' ? {} : { ...(state.mbudgets[ym] || {}) };
+      const drafts = new Map([[ym, mode === 'replace' ? {} : { ...state.mbudgets[ym] }]]);
       for (const r of rows) {
         const m = r.month || ym;
-        const dest = m === ym ? target : (state.mbudgets[m] ||= {});
-        const k = r.sub ? `${r.cat}::${r.sub}` : r.cat;
-        dest[k] = r.amount;
+        if (!drafts.has(m)) drafts.set(m, { ...state.mbudgets[m] });
+        drafts.get(m)[r.sub ? `${r.cat}::${r.sub}` : r.cat] = r.amount;
+      }
+      for (const [m, entries] of drafts) {
+        for (const [group, cap] of Object.entries(state.budgetCaps[m] || {})) {
+          const total = allocatedTo(entries, group);
+          if (total > cap) return alert(`${monthName(m)} · ${tr(group)} · ${tr('Melebihi batas {x}', { x: money(total - cap, { force: true }) })}`);
+        }
+      }
+      for (const r of rows) {
         const g = catOf(r.cat);
         if (g && r.sub && !g.subs.some((s) => s.name === r.sub)) g.subs.push({ name: r.sub, hidden: false });
       }
-      state.mbudgets[ym] = target;
+      for (const [m, entries] of drafts) state.mbudgets[m] = entries;
       await Promise.all([saveBudgets(), saveCats()]);
       sheet.close();
       toast(tr('Anggaran {m} diisi ({n} pos)', { m: monthName(ym), n: rows.length }));

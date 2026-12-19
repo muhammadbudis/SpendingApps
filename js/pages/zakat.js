@@ -77,6 +77,7 @@ export function renderZakat(page) {
     .slice(0, 8);
 
   page.innerHTML = `
+    <div class="giving-head">
     <section class="card zakat-intro">
       <div class="zakat-intro-icon">${ic('gift')}</div>
       <div><h2>${tr('Zakat & Kebaikan')}</h2><p class="muted small">${tr('Hitung zakat maal dan fitrah. Catat infaq atau sedekah sebagai transaksi.')}</p></div>
@@ -89,6 +90,7 @@ export function renderZakat(page) {
         <button class="btn soft" type="button" data-charity="sedekah">${ic('plus')}${tr('Catat Sedekah')}</button>
       </div>
     </section>
+    </div>
     <div class="zakat-calculators">
     <section class="card zakat-calc">
       <div class="card-head"><h2>${tr('Zakat Mal')}</h2><span class="tag">${tr('Nisab 85 g')}</span></div>

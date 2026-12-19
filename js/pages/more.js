@@ -8,8 +8,6 @@ import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
 import { hasBudget, monthBudget } from '../features/budget-model.js';
 import { netWorth } from './assets.js';
 import { ic } from '../ui/icons.js';
-import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
-import { render } from '../ui/shell.js';
 
 // ---------- more ----------
 export function renderMore(page) {
@@ -30,19 +28,13 @@ export function renderMore(page) {
     ['Keluarga', ['family','zakat']],
     ['Pengaturan', ['categories','data','settings']]
   ];
-  const menuSorts = [['default', 'Bawaan'], ['name-asc', 'Nama A–Z']];
-  if (currentSortOrder('moreMenu', menuSorts, 'default') === 'name-asc') items.sort((a, b) => tr(a[2]).localeCompare(tr(b[2]), 'id'));
   const mi = ([href, icon, label, small]) => `<a href="#${href}"><span class="mi">${ic(icon)}</span><span class="txt">${tr(label)}<small>${small}</small></span><span class="chev">${ic('right')}</span></a>`;
   page.innerHTML = `
-    ${sortSelectMarkup('more-sort', 'moreMenu', menuSorts, 'default')}
     ${sections.map(([title, keys]) => {
-      const links = currentSortOrder('moreMenu', menuSorts, 'default') === 'default'
-        ? keys.map(key => items.find(item => item[0] === key))
-        : items.filter(item => keys.includes(item[0]));
+      const links = keys.map(key => items.find(item => item[0] === key));
       return `<section><h2 class="section-title">${tr(title)}</h2><div class="menu">${links.map(mi).join('')}</div></section>`;
     }).join('')}
     ${accountCard()}
     <p class="muted small" style="text-align:center">${APP_NAME} v${VERSION}</p>`;
-  bindSortSelect(page, 'more-sort', 'moreMenu', () => render());
   bindAccount(page);
 }

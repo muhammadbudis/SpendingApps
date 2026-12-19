@@ -1,3 +1,4 @@
+import { allocation } from '../ui/allocation.js';
 import { validRule } from '../core/sanitize.js';
 import { getKV } from '../core/db.js';
 import { hasAutomation, hasAdvisor } from '../config/edition.js';
@@ -98,6 +99,7 @@ export function renderHome(page) {
     <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
     <a class="card next-bill" hidden href="#automation"></a>
     <div class="overview-body view-content">
+      ${allocation(s.items)}
       <div class="card"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>
         <div class="tx-list">${state.items.slice(0, 3).map(txRow).join('')}</div></div>
       ${moduleLauncher()}

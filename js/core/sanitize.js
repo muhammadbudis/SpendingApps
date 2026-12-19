@@ -174,6 +174,7 @@ function value(v, depth) {
 export function cleanMeta(m = {}) {
   return {
     budgets: cleanBudget(m.budgets),
+    budgetCaps: cleanMonthBudgets(m.budgetCaps),
     mbudgets: cleanMonthBudgets(m.mbudgets),
     budgetSubs: m.budgetSubs && typeof m.budgetSubs === 'object' && !Array.isArray(m.budgetSubs)
       ? Object.fromEntries(Object.entries(m.budgetSubs).filter(([k]) => safeKey(k)).map(([k, v]) => [str(k), cleanStrings(v)])) : {},

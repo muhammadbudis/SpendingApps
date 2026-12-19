@@ -21,7 +21,7 @@ export const state = {
   notified: {},
   period: null, // { preset, from, to } for reports
   budgets: {}, // legacy (v4.2 and older): same budget every month
-  mbudgets: {}, // 'YYYY-MM' -> { 'Kebutuhan::Listrik': amount }
+  budgetCaps: {}, mbudgets: {}, // 'YYYY-MM' -> { 'Kebutuhan::Listrik': amount }
   budgetSubs: {}, // custom sub categories per group
   tagGroups: [],
   bmonth: '',
@@ -46,7 +46,7 @@ export function sortItems() {
 export async function load() {
   const workspace = db.workspaceKey();
   const [items, settings, budgets, wallets, goals, notified, storedTagGroups, zakatConfig, familyData, privateWallets] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified'), db.getKV('tagGroups'), db.getKV('zakatConfig'), db.getKV('familyData'), db.getKV('privateWallets')]);
-  const meta = cleanMeta({ budgets, mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), tagGroups: storedTagGroups, cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets'), zakatConfig, familyData });
+  const meta = cleanMeta({ budgets, budgetCaps: await db.getKV('budgetCaps'), mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), tagGroups: storedTagGroups, cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets'), zakatConfig, familyData });
   if (workspace !== db.workspaceKey()) return;
   state.tagGroups = Array.isArray(storedTagGroups) ? meta.tagGroups : [{ name: DEFAULT_TAG_GROUP, tags: [] }];
   state.goals = meta.goals;
@@ -59,6 +59,7 @@ export async function load() {
   if (!state.settings.v42) { state.settings.autoHide = true; state.settings.autoHideSec = 30; state.settings.v42 = true; saveSettings(); }
   state.budgets = meta.budgets;
   state.mbudgets = meta.mbudgets;
+  state.budgetCaps = meta.budgetCaps;
   state.budgetSubs = meta.budgetSubs;
   state.cats = meta.cats;
   if (!Object.keys(state.mbudgets).length && Object.keys(state.budgets).length) {

@@ -1,3 +1,4 @@
+import { allocation } from '../ui/allocation.js';
 // Transaksi page: list, per-category view, filter sheet.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
@@ -9,28 +10,11 @@ import { allWallets, isExpense, isIncome, months, state, sum, uniq } from '../co
 import { $, $$, esc } from '../core/utils.js';
 import { txGroupView } from '../features/categories.js';
 import { ic } from '../ui/icons.js';
-import { bindSortSelect, currentSortOrder, sortSelectMarkup } from '../ui/sort-menu.js';
 import { emptyState, importBtn, render, route } from '../ui/shell.js';
 import { bindTxRows, groupedList } from '../ui/widgets.js';
 
 // ---------- transactions ----------
-const TX_SORTS = [
-  ['date-desc', 'Terbaru'],
-  ['date-asc', 'Terlama'],
-  ['amount-desc', 'Terbesar'],
-  ['amount-asc', 'Terkecil'],
-  ['category-asc', 'Kategori A–Z'],
-  ['note-asc', 'Catatan A–Z'],
-];
-const sortTransactions = (list, order) => [...list].sort((a, b) => {
-  const dateOrder = a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || (a.createdAt || 0) - (b.createdAt || 0);
-  if (order === 'date-asc') return dateOrder;
-  if (order === 'amount-desc') return b.amount - a.amount || -dateOrder;
-  if (order === 'amount-asc') return a.amount - b.amount || -dateOrder;
-  if (order === 'category-asc') return (a.category || '').localeCompare(b.category || '', 'id') || -dateOrder;
-  if (order === 'note-asc') return (a.note || '').localeCompare(b.note || '', 'id') || -dateOrder;
-  return -dateOrder;
-});
+
 export function resetFilter() {
   Object.assign(state.filter, { month: '', type: '', cat: '', sub: '', wallet: '', tagGroup: '', from: '', to: '', q: '' });
   state.shown = 120;
@@ -86,7 +70,6 @@ export function renderTx(page) {
       ${bar.html}
       <div class="txbar">
         <a class="icon-btn" href="#wallets" title="${tr('Dompet')}" aria-label="${tr('Dompet')}">${ic('wallet')}</a>
-        ${sortSelectMarkup('tx-sort', 'transactions', TX_SORTS, 'date-desc')}
         <button class="icon-btn ${searching ? 'on' : ''}" id="search-btn" aria-label="${tr('Cari')}">${ic('search')}</button>
         <button class="icon-btn ${grp ? 'on' : ''}" id="view-btn" aria-label="${tr(grp ? 'Tampilan daftar' : 'Tampilan per kategori')}">${ic(grp ? 'list' : 'grid')}</button>
         <button class="icon-btn ${advanced ? 'badge-dot' : ''}" id="filter-btn" aria-label="${tr('Filter')} ${chips.length}">${ic('filter')}${chips.length ? `<small>${chips.length}</small>` : ''}</button>
@@ -97,11 +80,12 @@ export function renderTx(page) {
     <div id="tx-body"></div>`;
   const body = $('#tx-body');
   const draw = () => {
-    const list = sortTransactions(filtered(), currentSortOrder('transactions', TX_SORTS, 'date-desc'));
+    const list = filtered();
     const inc = sum(list.filter(isIncome)), exp = sum(list.filter(isExpense));
     body.innerHTML = list.length
       ? `<div class="sumline"><div><span>${tr('Pengeluaran')}</span><b class="neg">${money(exp)}</b></div><div><span>${tr('Pemasukan')}</span><b class="pos">${money(inc)}</b></div><div><span>${tr('Transaksi')}</span><b>${num(list.length)}</b></div></div>
-         ${grp ? txGroupView(list) : groupedList(list.slice(0, state.shown)) + (list.length > state.shown ? `<button class="btn ghost block" id="more">${tr('Tampilkan lebih banyak')}</button>` : '')}`
+         ${allocation(list)}
+    ${grp ? txGroupView(list) : groupedList(list.slice(0, state.shown)) + (list.length > state.shown ? `<button class="btn ghost block" id="more">${tr('Tampilkan lebih banyak')}</button>` : '')}`
       : `<div class="card empty"><div class="art">${ic('search')}</div><h3>${tr('Tidak ada hasil')}</h3><p class="small">${tr('Coba ubah kata kunci atau filter.')}</p></div>`;
     $('#more', body)?.addEventListener('click', () => { state.shown += 120; draw(); });
     $$('[data-gcat]', body).forEach((b) => b.onclick = () => { f.cat = b.dataset.gcat; f.sub = b.dataset.gsub; state.txView = 'list'; state.shown = 120; render(); });
@@ -127,7 +111,6 @@ export function renderTx(page) {
     render();
   }));
   $('#filter-btn').onclick = openFilterSheet;
-  bindSortSelect(page, 'tx-sort', 'transactions', () => { state.shown = 120; render(); });
 }
 
 export function openFilterSheet() {

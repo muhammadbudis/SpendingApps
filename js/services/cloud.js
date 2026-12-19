@@ -535,7 +535,7 @@ export async function replaceAll(items) {
 }
 export async function resetAll() {
   if (!live()) return false;
-  const emptyMeta = { budgets: {}, mbudgets: {}, budgetSubs: {}, tagGroups: [], cats: [], wallets: [], goals: [], assets: [], zakatConfig: { goldPricePerGram: 0, deductibleDebt: 0, otherZakatableAssets: 0, haulStart: '', fitrahPeople: 1, fitrahRiceKg: 2.5, fitrahRate: 0, fitrahEidDate: '', fitrahPrayerTime: '', fitrahReminderEnabled: true }, familyData: { events: [], maintenance: [], moments: [], journal: [], links: [] }, updatedAt: Date.now() };
+  const emptyMeta = { budgets: {}, budgetCaps: {}, mbudgets: {}, budgetSubs: {}, tagGroups: [], cats: [], wallets: [], goals: [], assets: [], zakatConfig: { goldPricePerGram: 0, deductibleDebt: 0, otherZakatableAssets: 0, haulStart: '', fitrahPeople: 1, fitrahRiceKg: 2.5, fitrahRate: 0, fitrahEidDate: '', fitrahPrayerTime: '', fitrahReminderEnabled: true }, familyData: { events: [], maintenance: [], moments: [], journal: [], links: [] }, updatedAt: Date.now() };
   try {
     const session = gen;
     clearTimeout(metaTimer);
