@@ -1,3 +1,4 @@
+import { trackerData, cleanGiving } from './tracker-data.js';
 // Hardening: everything that comes from outside the app (backup file, cloud sync, imported
 // Excel / CSV, the AI receipt reader) is cleaned here before it is stored or rendered.
 // Rules: right types, bounded lengths and amounts, no control characters, no prototype keys.
@@ -26,10 +27,12 @@ export function cleanTx(t) {
   const type = ['expense', 'income', 'transfer'].includes(t.type) ? t.type : '';
   const id = typeof t.id === 'string' && ID.test(t.id) ? t.id : '';
   if (!type || !id || !isDate(t.date)) return null;
+  const extra=plain(t);
+  for (const key of ['zis','recipient','asnaf','haulRef']) if (t.zis) delete extra[key];
   const amt = amount(t.amount);
   if (!amt && t.amount !== 0) return null;
   return {
-    ...plain(t),
+    ...extra, ...cleanGiving(t),
     id, type, date: t.date, amount: Math.abs(amt),
     time: /^\d{2}:\d{2}$/.test(t.time || '') ? t.time : '',
     category: str(t.category), subcategory: str(t.subcategory),
@@ -95,6 +98,7 @@ export function cleanZakatConfig(value) {
   const fitrahEidDate = isDate(v.fitrahEidDate) && !Number.isNaN(eid.getTime()) && eid.toISOString().slice(0, 10) === v.fitrahEidDate ? v.fitrahEidDate : '';
   const prayer = typeof v.fitrahPrayerTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.fitrahPrayerTime) ? v.fitrahPrayerTime : '';
   return {
+    ...trackerData(v),
     goldPricePerGram: Math.max(0, amount(v.goldPricePerGram)),
     deductibleDebt: Math.max(0, amount(v.deductibleDebt)),
     otherZakatableAssets: Math.max(0, amount(v.otherZakatableAssets)),

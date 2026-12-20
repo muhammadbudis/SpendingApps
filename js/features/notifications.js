@@ -1,3 +1,6 @@
+import { tracking } from './zakat.js';
+import { today } from '../core/format.js';
+import { days } from './haul.js';
 // Notifications: decides what to tell the user (via js/shared/notify-rules.js) and shows it
 //   - in the app as a toast,
 //   - as a phone / desktop notification (service worker),
@@ -32,16 +35,28 @@ export async function notify(title, body, tag, url = '#home') {
 // the settings the push server and the background check need
 export const pushPrefs = () => {
   const s = state.settings;
-  return { notifyDaily: s.notifyDaily !== false, reminderTime: s.reminderTime || '20:00', budgetAlerts: s.budgetAlerts !== false, alertAt: s.alertAt || 80, notifyLoans: s.notifyLoans !== false, budgetAutoCopy: !!s.budgetAutoCopy, zakat: s.zakat !== false, sedekahPct: s.sedekahPct ?? 2.5, zakatNisab: s.zakatNisab || 0, notifyGoals: s.notifyGoals !== false, savePct: s.savePct ?? 10, notify: notifyOn(), lang };
+  return { notifyDaily: s.notifyDaily !== false, reminderTime: s.reminderTime || '20:00', budgetAlerts: s.budgetAlerts !== false, alertAt: s.alertAt || 80, notifyLoans: s.notifyLoans !== false, budgetAutoCopy: !!s.budgetAutoCopy, notifyGoals: s.notifyGoals !== false, savePct: s.savePct ?? 10, notify: notifyOn(), lang };
 };
 
 let running = false;
 export async function runChecks() {
+  if (!state.items.length && !state.zakat.tracker && !state.zakat.fitrahEidDate) return;
   const rules = self.NotifyRules;
   if (!rules || running) return;
   running = true;
   try {
     const list = rules.compute({ items: state.items, settings: state.settings, mbudgets: state.mbudgets, cats: state.cats, assets: state.assets, goals: state.goals, zakatConfig: state.zakat, lang });
+    if (!state.sharedWorkspace && state.zakat.tracker) {
+      const z=tracking();
+      for (const [kind,date,label] of [['haul',z.due,'Haul'],['annual',z.annual,'Tanggal zakat tahunan']]) {
+        if (!date) continue;
+        const left=days(today(),date);
+        if (left===0 || (left>0 && left<=7)) list.unshift({
+          key:kind+'|'+date+'|'+(left?'soon':'today'),kind:'zakat',url:'#zakat',
+          title:label+(left?' dalam '+left+' hari':' hari ini'),body:'Periksa data harta dan estimasi di Ragad.'
+        });
+      }
+    }
     const fresh = list.filter((n) => !state.notified[n.key]);
     if (!fresh.length) return;
     for (const n of fresh) state.notified[n.key] = Date.now();

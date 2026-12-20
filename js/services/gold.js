@@ -12,7 +12,7 @@ const MAX_AGE = 3 * 3600 * 1000; // refresh the spot-only fallback at most every
 const MAX_AGE_LOCAL = 30 * 60 * 1000; // data/gold.json changes hourly
 export const KARAT = { 24: 0.9999, 23: 0.958, 22: 0.917, 20: 0.833, 18: 0.75, 17: 0.708, 16: 0.666 };
 export const DINAR_GRAMS = 4.25; // 1 gold dinar = 4.25 g of 22 karat (91.7%) gold
-export const GOLD_TYPES = [['batangan', 'Antam / LM'], ['dinar', 'Dinar'], ['perhiasan', 'Perhiasan']];
+export const GOLD_TYPES = [['simpanan','Simpanan'], ['batangan', 'Antam / LM'], ['dinar', 'Dinar'], ['perhiasan', 'Perhiasan']];
 
 const urls = (day) => day
   ? [`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${day}/v1/currencies/xau.min.json`, `https://${day}.currency-api.pages.dev/v1/currencies/xau.min.json`]
@@ -25,7 +25,7 @@ async function fetchDay(day) {
       if (!res.ok) continue;
       const j = await res.json();
       const idr = Number(j?.xau?.idr);
-      if (idr > 0) return { date: j.date || day, perGram: idr / OZ };
+      if (okNum(idr/OZ)) return { source:'currency-api', date:okDate(j.date)||day, perGram:okNum(idr/OZ) };
     } catch {}
   }
   return null;
@@ -43,7 +43,7 @@ async function fetchLocal() {
     const sell = okNum(a.sell), buyback = okNum(a.buyback);
     const antam = sell ? { sell, buyback: buyback && buyback <= sell ? buyback : 0, date: okDate(a.date), estimated: !!a.estimated, source: String(a.source || '').slice(0, 40) } : null;
     if (!perGram && !antam) return null;
-    return { perGram, date: okDate(j?.spot?.date) || antam?.date || '', antam };
+    return { perGram, fxDate:okDate(j.spot?.fxDate), usdIdr:okNum(j.spot?.usdIdr,1,1e6), source:String(j?.spot?.source || '').slice(0,60), date:okDate(j?.spot?.date), antam };
   } catch { return null; }
 }
 const dayBefore = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
@@ -62,7 +62,7 @@ export function goldValue(x, perGram = state.gold?.perGram) {
   const unit = antamUnit(x);
   if (unit) return Math.round(x.grams * unit);
   if (!perGram) return null;
-  const purity = KARAT[x.karat || 24] || 1;
+  const purity = x.goldType === "simpanan" ? x.karat / 24 : KARAT[x.karat || 24] || 1;
   return Math.round(x.grams * perGram * purity * (1 + (Number(x.premium) || 0) / 100));
 }
 
@@ -73,7 +73,7 @@ export async function refreshGold(force = false) {
   if (!force && g && Date.now() - g.fetchedAt < (g.antam ? MAX_AGE_LOCAL : MAX_AGE)) return false;
   const local = await fetchLocal();
   let now = local?.perGram ? local : await fetchDay();
-  if (!now && local?.antam) now = { perGram: g?.perGram || 0, date: local.date };
+  if (!now && local?.antam) now = { perGram:g?.perGram || 0, date:g?.date || "", source:g?.source || "" };
   if (!now) return false;
   let prev = g && g.date && g.date < now.date ? { date: g.date, perGram: g.perGram } : null;
   if (g && g.date === now.date && g.prevPerGram) prev = { date: g.prevDate, perGram: g.prevPerGram };
@@ -87,9 +87,9 @@ export async function refreshGold(force = false) {
     if (old && old.date && old.date < antam.date) { antam.prevSell = old.sell; antam.prevBuyback = old.buyback; }
     else if (old && old.date === antam.date) { antam.prevSell = old.prevSell || 0; antam.prevBuyback = old.prevBuyback || 0; }
   }
-  state.gold = { perGram: now.perGram, date: now.date, prevPerGram: prev?.perGram || 0, prevDate: prev?.date || '', antam, fetchedAt: Date.now() };
+  state.gold = { fxDate:now.fxDate || "", usdIdr:now.usdIdr || 0, source:now.source || "", perGram: now.perGram, date: now.date, prevPerGram: prev?.perGram || 0, prevDate: prev?.date || '', antam, fetchedAt: Date.now() };
   await db.setKV('gold', state.gold);
-  return !g || g.perGram !== now.perGram || g.antam?.sell !== antam?.sell || g.antam?.buyback !== antam?.buyback;
+  return !g || g.date !== now.date || g.source !== now.source || g.perGram !== now.perGram || g.antam?.sell !== antam?.sell || g.antam?.buyback !== antam?.buyback;
 }
 
 // put the current price into every gold asset that follows the market; returns true when a value changed

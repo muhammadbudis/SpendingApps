@@ -1,3 +1,4 @@
+import { observe } from '../features/zakat.js';
 // Routes, bottom nav / sidebar, top bar, render() and toast().
 import { t as tr, locale } from '../core/i18n.js';
 import { isHidden, toggleHidden } from '../core/format.js';
@@ -44,7 +45,7 @@ export const ROUTES = {
   categories: { title: 'Kelola kategori', render: renderCategories, nav: 'categories' },
   data: { title: 'Impor & Ekspor', render: renderData, nav: 'data' },
   settings: { title: 'Pengaturan', render: renderSettings, nav: 'settings' },
-  zakat: { title: 'Zakat & Kebaikan', render: renderZakat, nav: 'zakat', back: 'more' },
+  zakat: { title: 'Zakat & Kebaikan', render: renderZakat, nav: 'zakat' },
   family: { title: 'Family Hub', render: renderFamily, nav: 'more', back: 'more' },
   calendar: { title: 'Kalender & Agenda', render: renderCalendar, nav: 'more', back: 'more' },
   maintenance: { title: 'Perawatan Rumah', render: renderMaintenance, nav: 'more', back: 'more' },
@@ -64,9 +65,10 @@ export function renderNav() {
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
     <div class="side-label side-only">${tr('Keuangan')}</div>
     ${item('home', 'home', 'Beranda')}
-    ${item('tx', 'list', 'Transaksi')}
+    ${item('tx', 'list', 'Riwayat')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
-    ${item('reports', 'chart', 'Laporan')}
+    ${item('zakat', 'gift', 'Zakat')}
+    ${item('reports', 'chart', 'Laporan', 'side-only')}
     ${item('assets', 'wallet', 'Aset', 'side-only')}
     ${item('budgets', 'target', 'Anggaran', 'side-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}
     ${item('automation', 'clock', 'Otomasi', 'side-only')}
@@ -74,13 +76,13 @@ export function renderNav() {
     ${item('advisor', 'spark', 'Saran AI', 'side-only')}
     <div class="side-bottom side-only"><div class="side-label">${tr('Keluarga')}</div>
       ${item('family', 'home', 'Family Hub')}
-      ${item('zakat', 'gift', 'Zakat & Kebaikan')}
+
       <div class="side-label">${tr('Pengaturan')}</div>
       ${item('categories', 'grid', 'Kelola kategori')}
       ${item('data', 'data', 'Impor & Ekspor')}
       ${item('settings', 'settings', 'Pengaturan')}
       ${accountChip()}</div>
-    ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
+    ${item('more', 'menu', 'Lainnya', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
   $('#fab').onclick = () => openTxSheet();
   $('#side-toggle').onclick = () => { setSideMini(!sideMini()); renderNav(); };
   $$('#nav a').forEach((a) => { if (!a.title) a.title = a.textContent.trim(); });
@@ -135,6 +137,7 @@ export function render() {
   renderTop();
   const pg = $('#page');
   document.documentElement.dataset.route = route;
+  observe(route==='zakat' && !state.zakat.tracker)?.catch(()=>toast('Gagal menyimpan riwayat haul.'));
   r.render(pg);
   pg.insertAdjacentHTML('afterbegin', pagerDots());
   if (state.slideDir) { pg.classList.remove('slide-left', 'slide-right'); void pg.offsetWidth; pg.classList.add('slide-' + state.slideDir); state.slideDir = ''; }

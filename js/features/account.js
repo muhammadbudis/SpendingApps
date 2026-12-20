@@ -44,7 +44,7 @@ export function accountCard() {
   return `<div class="card account">${st.user.photoURL ? `<img class="avatar" src="${esc(st.user.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="mi">${ic('globe')}</span>`}
     <div class="txt"><b>${esc(st.user.displayName || st.user.email)}</b><small>${esc(st.user.email || '')}</small>
     <small class="${st.status === 'error' ? 'neg' : 'pos'}">● ${tr(label)}${st.status === 'error' ? ': ' + esc(st.error) : ''}</small></div>
-    <button class="btn ghost" id="gout">${tr('Keluar')}</button>${cloudSetupExtras()}</div>${familyCard}`;
+    <button class="btn ghost" id="gout">${tr('Keluar')}</button>${cloudSetupExtras()}</div>${cloud.familyRulesEnabled ? familyCard : ''}`;
 }
 export function accountChip() {
   const st = cloud.getStatus();

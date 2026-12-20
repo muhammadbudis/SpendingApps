@@ -59,6 +59,11 @@ export function useNamespace(namespace = '') {
   activeName = namespaceName(namespace);
 }
 
+// The original local ledger can still contain a copy of the first owner's data.
+export async function signedOutNamespace() {
+  return (await getKVInNamespace('', 'cloudOwnerUid')) ? 'guest' : '';
+}
+
 // A synchronous cloning error must also roll back earlier requests, including clear().
 export async function commitLedger(items, { replace = false, meta = {}, insertOnly = false } = {}) {
   const name = activeName;

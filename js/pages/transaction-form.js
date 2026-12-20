@@ -1,3 +1,8 @@
+import { Z } from '../config/zakat-config.js';
+import { givingFields, incomeResult } from '../features/giving.js';
+import { tracking, observe } from '../features/zakat.js';
+import { cleanGiving } from '../core/tracker-data.js';
+import { eventCount } from '../services/metrics.js';
 import { formatInput as fmtAmount } from '../core/format.js';
 // Add / edit transaction sheet: type tabs, quick date chips, amount with calculator,
 // wallet and category chips (most used first, "Semua" for the rest), note and tags.
@@ -204,7 +209,7 @@ export function openTxSheet(existing, preset = {}) {
           <button type="button" class="calc-btn" id="tcalc" aria-pressed="${ui.calc}" aria-label="${tr('Kalkulator')}" title="${tr('Kalkulator')}">${ic('calc')}</button></div>
         ${ui.calc ? `<p class="calc-prev" id="tprev">${preview}</p><div class="calcpad" id="tpad">${pad.map((k) => `<button type="button" data-k="${k}" class="${/[÷×−+=]/.test(k) ? 'op' : k === 'C' || k === '⌫' ? 'fn' : ''}${k === '=' ? ' eq' : ''}">${k}</button>`).join('')}</div>` : ''}
       </div>
-      ${v.mode === 'expense' ? walletChips('wallet', 'Dari dompet') + categoryBlock() + `<div id="timpact">${impactHtml(v, existing)}</div>` : ''}
+      ${v.mode === 'expense' ? walletChips('wallet', 'Dari dompet') + (v.zis ? '' : categoryBlock()) + givingFields(v) + `<div id="timpact">${impactHtml(v, existing)}</div>` : ''}
       ${v.mode === 'income' ? walletChips('wallet', 'Ke dompet') + `<label class="tnext"><input type="checkbox" id="tnext" ${ui.next ? 'checked' : ''}><span><b>${tr('Terapkan ke periode berikutnya')}</b><small>${tr('Ini akan terhitung di {m}', { m: monthName(nextYm) })}</small></span></label>` + categoryBlock() : ''}
       ${v.mode === 'saving' || v.mode === 'transfer' ? walletChips('wallet', 'Dari dompet') + `<div class="tarrow">${ic('down')}</div>` + walletChips('toWallet', 'Ke dompet') : ''}
       ${v.mode === 'saving' ? savingBlock() : ''}
@@ -236,6 +241,9 @@ export function openTxSheet(existing, preset = {}) {
     v.date = $('#tdate', sheet).value || v.date;
     v.time = $('#ttime', sheet).value || v.time;
     v.note = $('#tnote', sheet).value.trim();
+    if ($('#zis-to',sheet)) v.recipient=$('#zis-to',sheet).value.trim();
+    if ($('#zis-asnaf',sheet)) v.asnaf=$('#zis-asnaf',sheet).value;
+    if ($('#zis-haul',sheet)) v.haulRef=$('#zis-haul',sheet).value;
     if ($('#tprivate', sheet)) v.privacy = $('#tprivate', sheet).checked ? 'private' : 'shared';
     if ($('#tfee', sheet)) ui.fee = $('#tfee', sheet).value;
     if ($('#tnext', sheet)) ui.next = $('#tnext', sheet).checked;
@@ -263,6 +271,14 @@ export function openTxSheet(existing, preset = {}) {
   const redraw = (focus) => { read(); draw(); if (focus) $(focus, sheet)?.focus(); };
 
   function bind() {
+    const kind=$('#zis-kind',sheet);
+    if (kind) kind.onchange=()=>{
+      read();
+      v.zis=kind.value;
+      v.category=v.zis?'Berbagi':'';
+      v.subcategory=Z.kategori[v.zis]||'';
+      draw();
+    };
     const on = (sel, fn, ev = 'click') => $$(sel, sheet).forEach((el) => el.addEventListener(ev, (e) => fn(el, e)));
     const amt = $('#tamount', sheet);
     amt.addEventListener('input', () => {
@@ -276,6 +292,7 @@ export function openTxSheet(existing, preset = {}) {
       read();
       const fromType = typeOf(v.mode);
       v.mode = b.dataset.v;
+      if (v.mode!=='expense') v.zis='';
       if (typeOf(v.mode) !== fromType || v.mode === 'saving' || v.mode === 'transfer') { v.category = ''; v.subcategory = ''; }
       ui.all = false; ui.newSub = '';
       draw();
@@ -385,11 +402,22 @@ export function openTxSheet(existing, preset = {}) {
       wallet: v.wallet, toWallet: type === 'transfer' ? v.toWallet : '', note: v.note, tags: v.tags,
       ...(cloud.isFamilyWorkspace() ? { privacy: v.privacy } : {}),
     };
+    if (type==='expense' && v.zis) {
+      if (!v.recipient) return fail('Isi penerima atau kegiatan.');
+      const giving=cleanGiving({...v,type});
+      if (!giving.zis) return fail('Pilih salah satu dari delapan asnaf.');
+      if (date>today()) return fail('Catat hanya pemberian yang sudah ditunaikan.');
+      if (giving.haulRef && giving.haulRef>date) return fail('Tanggal haul tidak boleh setelah penunaian.');
+      Object.assign(item,giving,{category:'Berbagi',subcategory:Z.kategori[giving.zis]});
+    }
     const fee = v.mode === 'transfer' && !existing ? Number(String(ui.fee).replace(/\D/g, '')) : 0;
     if (state.items.length + (existing ? 0 : 1) + (fee ? 1 : 0) > LIMITS.items) return fail('Terlalu banyak transaksi.');
     if (!Number.isSafeInteger(fee) || fee > LIMITS.amount) return fail('Biaya transfer tidak valid.');
     const goal = v.mode === 'saving' && !existing && !privateEntry(item) &&
       state.goals.find(g => g.name === v.subcategory);
+    const showImpact=!existing && type==='income' && !state.sharedWorkspace && state.settings.zakat!==false;
+    const before=showImpact?tracking().wealth:0;
+    const first=!state.items.length;
     submitting = true;
     try {
       await saveTx(item, existing, { fee, goal });
@@ -404,7 +432,9 @@ export function openTxSheet(existing, preset = {}) {
     toast(goal ? tr('Ditambahkan ke target {g}', { g: goal.name }) : tr(existing ? 'Transaksi diperbarui' : 'Transaksi disimpan'));
     render();
     if (item.privacy !== 'private' && item.type === 'expense') checkBudgets(item.date.slice(0, 7), item);
-    if (item.privacy !== 'private' && item.type === 'income') import('../features/notifications.js').then((m) => m.runChecks()); // payday: zakat / sadaqah reminder
+    if (first) eventCount('first_transaction_created');
+    if (item.zis && !existing) eventCount('zis_recorded');
+    if (showImpact) incomeResult(sheet,openTxSheet,before,item.wallet);
   }
 
   draw();
@@ -754,6 +784,10 @@ export async function saveTx(item, existing, { fee = 0, goal } = {}) {
   if (index >= 0) state.items[index] = item;
   else state.items.push(...items);
   sortItems();
+  if (current() && !family && !state.zakat.tracker && !existing && item.type==='income') {
+    await observe(true).catch(()=>toast('Transaksi tersimpan. Pelacak belum tersimpan.'));
+    if (!current()) return;
+  }
   if (ensureCats() || goal) cloud.saveMeta();
   if (items.length > 1) cloud.putMany(items);
   else cloud.put(item, existing);

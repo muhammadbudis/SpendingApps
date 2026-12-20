@@ -23,10 +23,6 @@
       recvSoonT: 'Piutang dari {x} jatuh tempo {d}',
       recvOverT: 'Piutang dari {x} sudah lewat jatuh tempo',
       loanB: 'Sisa {a}',
-      zakatT: 'Gajian sudah masuk, saatnya zakat',
-      zakatB: 'Penghasilan bulan ini {i} sudah mencapai nisab. Zakat 2,5%: {a}.',
-      sedekahT: 'Sisihkan sedekah bulan ini',
-      sedekahB: 'Pemasukan sudah masuk. Target sedekah {p}%: {a}.',
       fitrahT: 'Jangan lupa zakat fitrah',
       fitrahWeekB: 'Hari Raya tinggal 7 hari. Siapkan zakat fitrah keluarga sebelum salat Id.',
       fitrahEveB: 'Besok salat Id. Tunaikan zakat fitrah sebelum salat.',
@@ -54,10 +50,6 @@
       recvSoonT: '{x} owes you, due {d}',
       recvOverT: '{x} owes you and it is overdue',
       loanB: '{a} remaining',
-      zakatT: 'Payday is here, time for zakat',
-      zakatB: 'This month’s income {i} has reached the nisab. Zakat at 2.5%: {a}.',
-      sedekahT: 'Set aside sadaqah this month',
-      sedekahB: 'Your income is in. Sadaqah goal {p}%: {a}.',
       fitrahT: 'Remember zakat fitrah',
       fitrahWeekB: 'Eid is 7 days away. Prepare your family’s zakat fitrah before the Eid prayer.',
       fitrahEveB: 'Eid prayer is tomorrow. Pay zakat fitrah before the prayer.',
@@ -81,32 +73,11 @@
   }
   const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
 
-  // ---------- zakat & sadaqah ----------
-  // Zakat penghasilan (BAZNAS): nisab = 85 g gold a year, so 85 g ÷ 12 for a month's income; rate 2.5%.
-  // settings.zakatNisab caches 85 g × today's gold price (set by the app when the price updates).
-  const NISAB_GRAMS = 85;
-  const FALLBACK_GOLD = 2200000; // rough rupiah per gram, only until the first price is fetched
   const NOT_INCOME = /pengembalian|refund|kembali|reimburse/i;
-  const ZAKAT_RX = /zakat/i;
-  const OTHER_ZAKAT_RX = /zakat\s*(?:mal|maal|fitrah)|fitrah/i;
-  const SEDEKAH_RX = /sedekah|sedeqah|shodaqoh|infa[qk]|donasi|sosial|wakaf|santunan/i;
-  const text = (t) => `${t.category || ''} ${t.subcategory || ''} ${t.note || ''}`;
-  function zakatStatus(items, s, ym) {
-    s = s || {};
+  function monthlyIncome(items, ym) {
     const month = (items || []).filter((t) => t.date && t.date.startsWith(ym));
     const inc = month.filter((t) => t.type === 'income' && !ADJ.has(t.category) && t.category !== 'Saldo Awal' && !NOT_INCOME.test(t.subcategory || t.category || ''));
-    const income = inc.reduce((a, t) => a + t.amount, 0);
-    const nisabYear = Number(s.zakatNisab) || NISAB_GRAMS * FALLBACK_GOLD;
-    const nisab = nisabYear / 12;
-    const wajib = income > 0 && income >= nisab;
-    const due = wajib ? Math.round(income * 0.025) : 0;
-    const exp = month.filter(isExpense);
-    const paid = exp.filter((t) => ZAKAT_RX.test(text(t)) && !OTHER_ZAKAT_RX.test(text(t))).reduce((a, t) => a + t.amount, 0);
-    const pct = s.sedekahPct == null ? 2.5 : Number(s.sedekahPct) || 0;
-    const sedTarget = !wajib && income > 0 ? Math.round((income * pct) / 100) : 0;
-    const sedPaid = exp.filter((t) => !ZAKAT_RX.test(text(t)) && SEDEKAH_RX.test(text(t))).reduce((a, t) => a + t.amount, 0);
-    const firstIncome = inc.map((t) => t.date).sort()[0] || '';
-    return { ym, income, nisab, nisabYear, estimated: !Number(s.zakatNisab), wajib, due, paid, pct, sedTarget, sedPaid, firstIncome };
+    return inc.reduce((a, t) => a + t.amount, 0);
   }
 
   /**
@@ -130,7 +101,7 @@
     }
 
     // 2 + 3. budgets
-    if (s.budgetAlerts !== false) {
+    if (s.budgetAlerts !== false && (items.length || Object.keys(data.mbudgets || {}).length)) {
       const all = data.mbudgets || {};
       let budget = all[ym] || {};
       // "salin otomatis tiap tanggal 1": the app copies last month's budget when it opens;
@@ -189,16 +160,6 @@
         });
       }
     }
-    // 5. zakat / sadaqah once this month's income (payday) is recorded
-    if (s.zakat !== false) {
-      const z = zakatStatus(items, s, ym);
-      if (z.wajib && z.paid < z.due) {
-        out.push({ key: `zakat|${ym}`, kind: 'zakat', url: '#home', title: L.zakatT, body: fill(L.zakatB, { i: fmt.format(z.income), a: fmt.format(z.due - z.paid) }) });
-      } else if (!z.wajib && z.sedTarget > 0 && z.sedPaid < z.sedTarget) {
-        out.push({ key: `sedekah|${ym}`, kind: 'zakat', url: '#home', title: L.sedekahT, body: fill(L.sedekahB, { p: String(z.pct).replace('.', L.locale === 'id-ID' ? ',' : '.'), a: fmt.format(z.sedTarget - z.sedPaid) }) });
-      }
-    }
-
     // 6. zakat fitrah reminders, scheduled from the user's local Eid date and prayer time
     const fitrah = data.zakatConfig || {};
     if (fitrah.fitrahReminderEnabled !== false
@@ -240,7 +201,7 @@
       }
       const pct = s.savePct == null ? 10 : Number(s.savePct) || 0;
       if (goals.length && pct > 0) {
-        const income = zakatStatus(items, s, ym).income;
+        const income = monthlyIncome(items, ym);
         const want = Math.round((income * pct) / 100 / 1000) * 1000;
         const saved = (data.goals || []).reduce((a, g) => a + Math.max(0, got(g)), 0);
         if (want > 0 && saved < want) {
@@ -251,7 +212,7 @@
     return out;
   }
 
-  const api = { compute, localParts, zakatStatus, NISAB_GRAMS, ZAKAT_RX, SEDEKAH_RX };
+  const api = { compute, localParts, monthlyIncome };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NotifyRules = api;
 })(typeof self !== 'undefined' ? self : globalThis);

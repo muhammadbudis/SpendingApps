@@ -1,6 +1,11 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.7.0',
+    id: { features:['Catat pemasukan dan pantau harta menuju nisab.', 'Atur tanggal Hijriah dan unduh pengingat haul.', 'Catat zakat, infak dan sedekah secara terpisah.'], fixes:['Ruang tamu terpisah setelah logout.'] },
+    en: { features:['Track wealth, haul and giving from daily entries.'], fixes:['Separate guest storage after sign-out.'] }
+  },
+  {
     version: '6.6.1',
     id: {
       features: [

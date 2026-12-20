@@ -54,7 +54,7 @@ export function parseHargaEmasOrg(html) {
 }
 
 // ---- spot price, rupiah per gram of 24K ----
-async function spot() {
+export async function spot() {
   const tries = [
     async () => { const j = await get('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.min.json', 'json'); return { perGram: j.xau.idr / OZ, source: 'currency-api', date: j.date }; },
     async () => { const j = await get('https://latest.currency-api.pages.dev/v1/currencies/xau.min.json', 'json'); return { perGram: j.xau.idr / OZ, source: 'currency-api', date: j.date }; },
@@ -62,7 +62,15 @@ async function spot() {
   // gold-api.com is live (minutes); combine with today's USD->IDR when both answer
   try {
     const [g, u] = await Promise.all([get('https://api.gold-api.com/price/XAU', 'json'), get('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json', 'json')]);
-    if (g.price > 0 && u.usd.idr > 0) return { perGram: (g.price * u.usd.idr) / OZ, source: 'gold-api.com', date: today() };
+    const time = Date.parse(g.updatedAt);
+    if (Number.isFinite(time) && g.price > 0 && u.usd.idr > 0) {
+      return {
+        perGram: (g.price * u.usd.idr) / OZ, source: 'gold-api.com',
+        date: new Date(time + 7 * 3600e3).toISOString().slice(0,10), // WIB
+        xauUsd: g.price, usdIdr: u.usd.idr, fxDate: u.date || null,
+        fxSource: 'currency-api', xauUpdatedAt: g.updatedAt, gramsPerTroyOunce: OZ,
+      };
+    }
   } catch (e) { console.warn('gold-api', e.message); }
   for (const f of tries) { try { const s = await f(); if (s.perGram > 0) return s; } catch (e) { console.warn('spot', e.message); } }
   return null;
@@ -102,7 +110,7 @@ export async function main() {
     antam = { sell: Math.round((sp * ratio.sell) / 1000) * 1000, buyback: Math.round((sp * ratio.buyback) / 1000) * 1000, date: today(), source: 'perkiraan', estimated: true, fetchedAt: new Date().toISOString() };
   }
   if (!sp && !antam) { console.error('no price at all, keeping the old file'); process.exit(prev ? 0 : 1); }
-  const out = { updatedAt: new Date().toISOString(), spot: s ? { perGram: Math.round(s.perGram), source: s.source, date: s.date } : prev?.spot || null, antam: antam || prev?.antam || null, ratio };
+  const out = { updatedAt: new Date().toISOString(), spot: s ? { ...s, perGram: Math.round(s.perGram) } : prev?.spot || null, antam: antam || prev?.antam || null, ratio };
   // only rewrite when a price changed, so the hourly job doesn't make a commit every hour
   const same = prev && JSON.stringify({ ...prev, updatedAt: 0, antam: prev.antam && { ...prev.antam, fetchedAt: 0 } }) === JSON.stringify({ ...out, updatedAt: 0, antam: out.antam && { ...out.antam, fetchedAt: 0 } });
   if (same) { console.log('unchanged'); return; }

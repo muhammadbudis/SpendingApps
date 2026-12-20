@@ -1,79 +1,109 @@
-import { hasCharityTools } from '../config/edition.js';
-// Zakat & sedekah: when this month's income (payday) is recorded, check it against the nisab
-// (85 g of gold ÷ 12, BAZNAS) and suggest zakat 2.5%, or a sadaqah goal when below the nisab.
-// The numbers come from js/shared/notify-rules.js so the card and the notifications always agree.
-import { t as tr, lang } from '../core/i18n.js';
-import { money, monthName, today } from '../core/format.js';
-import { allWallets, isExpense, state } from '../core/state.js';
+import { Z, disclaimer } from '../config/zakat-config.js';
+import { evaluate, assetBasis, nextAnnual, days, hijriLabel } from './haul.js';
+import { money, today, isHidden } from '../core/format.js';
+import { state } from '../core/state.js';
 import { esc } from '../core/utils.js';
-import { catGroups, catSubs } from './categories.js';
-import { ic } from '../ui/icons.js';
+import { cleanZakatConfig } from '../core/sanitize.js';
+import * as db from '../core/db.js';
+import * as cloud from '../services/cloud.js';
 
-export const zakatOn = () => hasCharityTools && state.settings.zakat !== false;
-export function zakatNow(ym = today().slice(0, 7)) {
-  return self.NotifyRules?.zakatStatus(state.items, state.settings, ym) || null;
+export function tracking(config = state.zakat) {
+  const day = today();
+  const manual =
+    config.goldPricePerGram && (config.manualDate === day || (!config.manualDate && !state.gold?.perGram));
+  const price = manual ? config.goldPricePerGram : state.gold?.perGram || 0;
+  const source = manual ? 'Manual' : state.gold?.source || 'Sumber belum tersedia';
+  const date = manual ? config.manualDate : state.gold?.date;
+  const basis = assetBasis(state.assets);
+  const fresh = !!price && date === day;
+  const snapshots = (config.snapshots || []).filter((s) => s.date < day);
+  const previous = config.snapshots?.find((s) => s.date === day);
+  if (fresh) snapshots.push({ date: day, price, source, grams: basis.grams, deposits: basis.deposits });
+  else if (previous) snapshots.push(previous);
+  const result = evaluate(state.items, { ...config, snapshots }, day);
+  const net = Z.perlakuanUtang === 'dikurangi' ? config.deductibleDebt : 0;
+  const wealth = Math.max(0, Math.round(result.cash + basis.deposits + basis.grams * price - net));
+  const nisab = price * Z.acuanEmasGram;
+  return {
+    ...result,
+    ...basis,
+    wealth,
+    nisab,
+    source,
+    date,
+    price,
+    fresh,
+    snapshots,
+    annual: nextAnnual(day, config.tanggalZakatTahunan),
+    pct: price ? (100 * wealth) / nisab : 0,
+  };
 }
-const pctTxt = (p) => String(p).replace('.', lang === 'en' ? '.' : ',');
-
-// wealth for zakat maal: positive wallet balances and eligible assets, less configured deductions
-export function wealth() {
-  const wallets = allWallets().reduce((a, [, v]) => a + Math.max(0, v), 0);
-  const assets = (state.assets || []).filter((x) => ['emas', 'likuid', 'deposito', 'investasi'].includes(x.kind)).reduce((a, x) => a + Math.max(0, x.value || 0), 0);
-  const config = state.zakat || {};
-  return Math.max(0, wallets + assets + Math.max(0, config.otherZakatableAssets || 0) - Math.max(0, config.deductibleDebt || 0));
+export async function saveTracking(config) {
+  const workspace = db.workspaceKey();
+  const next = cleanZakatConfig({ ...config, tracker: true, snapshots: tracking(config).snapshots });
+  await db.setKV('zakatConfig', next);
+  if (workspace !== db.workspaceKey()) return;
+  state.zakat = next;
+  cloud.saveMeta();
 }
-
-// where a zakat / sadaqah payment is recorded: the user's own habit first
-export function payPreset(kind, amount) {
-  const R = self.NotifyRules;
-  const rx = kind === 'zakat' ? R.ZAKAT_RX : R.SEDEKAH_RX;
-  const m = monthName(today().slice(0, 7));
-  const note = kind === 'zakat' ? tr('Zakat penghasilan {m}', { m }) : tr('Sedekah {m}', { m });
-  const base = { type: 'expense', amount, note };
-  const subs = catGroups('expense').flatMap((g) => catSubs(g.name).map((sub) => ({ g: g.name, sub })));
-  const walletOf = (cat, sub) => state.items.find((t) => isExpense(t) && t.category === cat && t.subcategory === sub)?.wallet;
-  // a sub category named after it (Zakat / Sedekah) wins; zakat goes next to the sadaqah one
-  const own = subs.find((x) => (kind === 'zakat' ? /zakat/i : /sedekah|shodaqoh|infa[qk]/i).test(x.sub)) || (kind === 'sedekah' && subs.find((x) => rx.test(x.sub)));
-  if (own) return { ...base, category: own.g, subcategory: own.sub, wallet: walletOf(own.g, own.sub) };
-  const social = subs.find((x) => /sedekah|shodaqoh|infa[qk]/i.test(x.sub)) || subs.find((x) => R.SEDEKAH_RX.test(x.sub));
-  if (social) return { ...base, category: social.g, subcategory: kind === 'zakat' ? 'Zakat' : 'Sedekah', wallet: walletOf(social.g, social.sub) };
-  const txt = (t) => `${t.category} ${t.subcategory} ${t.note}`;
-  const last = state.items.find((t) => isExpense(t) && rx.test(txt(t)));
-  if (last) return { ...base, category: last.category, subcategory: last.subcategory, wallet: last.wallet };
-  return { ...base, category: social?.name || catGroups('expense')[0]?.name || 'Kebutuhan', subcategory: kind === 'zakat' ? 'Zakat' : 'Sedekah' };
+export function observe(enable = false) {
+  if (state.sharedWorkspace || (!enable && !state.zakat.tracker)) return;
+  const { snapshots, fresh } = tracking();
+  if (!enable && !fresh) return;
+  // Firestore may reorder map keys. Compare the daily observation by value.
+  const last = state.zakat.snapshots?.at(-1);
+  const current = snapshots.at(-1);
+  if (last && current && ['date','price','grams','deposits','source'].every(k => last[k] === current[k])) return;
+  return saveTracking(state.zakat);
 }
-
-export function zakatCard() {
-  if (!zakatOn()) return '';
-  const z = zakatNow();
-  if (!z || !z.income) return '';
-  const m = monthName(z.ym).split(' ')[0];
-  const bar = (a, b, cls) => `<div class="progress ${cls}"><i style="width:${b ? Math.min(100, (a / b) * 100) : 0}%"></i></div>`;
-  let body;
-  if (z.wajib) {
-    const done = z.paid >= z.due;
-    body = `<p class="zk-lead">${tr('Penghasilan {m} {i} sudah mencapai nisab, jadi wajib zakat penghasilan 2,5%.', { m, i: `<b>${money(z.income)}</b>` })}</p>
-      <div class="zk-nums"><div><small>${tr('Zakat 2,5%')}</small><b>${money(z.due)}</b></div><div><small>${tr('Sudah ditunaikan')}</small><b class="${done ? 'pos' : ''}">${money(z.paid)}</b></div></div>
-      ${bar(z.paid, z.due, 'save')}
-      ${done ? `<p class="zk-done">${ic('check')}${tr('Zakat bulan ini sudah ditunaikan. Semoga berkah.')}</p>`
-        : `<button class="btn primary block" data-pay="zakat" data-amt="${z.due - z.paid}">${ic('plus')}${tr('Catat Zakat {a}', { a: money(z.due - z.paid, { force: true }) })}</button>`}`;
-  } else {
-    const done = z.sedTarget && z.sedPaid >= z.sedTarget;
-    body = `<p class="zk-lead">${tr('Penghasilan {m} {i} belum mencapai nisab, jadi belum wajib zakat penghasilan. Tetap bisa bersedekah.', { m, i: `<b>${money(z.income)}</b>` })}</p>
-      ${z.sedTarget ? `<div class="zk-nums"><div><small>${tr('Target sedekah {p}%', { p: pctTxt(z.pct) })}</small><b>${money(z.sedTarget)}</b></div><div><small>${tr('Sudah disedekahkan')}</small><b class="${done ? 'pos' : ''}">${money(z.sedPaid)}</b></div></div>
-      ${bar(z.sedPaid, z.sedTarget, 'save')}` : ''}
-      ${done ? `<p class="zk-done">${ic('check')}${tr('Target sedekah bulan ini tercapai. Semoga berkah.')}</p>`
-        : `<button class="btn soft block" data-pay="sedekah" data-amt="${Math.max(0, z.sedTarget - z.sedPaid)}">${ic('plus')}${tr('Catat Sedekah')}</button>`}`;
-  }
-  const w = wealth();
-  const maal = w >= z.nisabYear
-    ? `<p class="zk-maal">${ic('info')}<span>${tr('Harta Anda {w} juga sudah melewati nisab zakat maal ({n}). Bila sudah tersimpan 1 tahun (haul), zakatnya 2,5% ≈ {a}.', { w: money(w), n: money(z.nisabYear), a: money(Math.round(w * 0.025)) })}</span></p>` : '';
-  return `<section class="card zakat">
-    <div class="card-head"><h2><span class="hi">${ic('gift')}</span>${tr('Zakat & sedekah')}</h2><a class="link" href="#zakat">${tr('Lihat detail')}</a></div>
-    <span class="tag">${esc(monthName(z.ym))}</span>
-    ${body}${maal}
-    <details class="explain"><summary>${ic('info')}${tr('Cara menghitung')}</summary>
-      <p>${tr('Nisab zakat penghasilan setara 85 gram emas per tahun, atau {n} per bulan dengan harga emas hari ini{e}. Bila pemasukan sebulan mencapai nisab, zakatnya 2,5% dari pemasukan. Transaksi zakat yang bukan Zakat Mal atau Zakat Fitrah dihitung sebagai pembayaran zakat penghasilan; sedekah, infak, donasi, wakaf, dan dana sosial dihitung sebagai sedekah.', { n: money(z.nisab, { force: true }), e: z.estimated ? ' ' + tr('(perkiraan, harga emas belum terambil)') : '' })}</p>
-    </details>
+const rupiah = (n) => money(n, { force: true });
+export function zakatCard(full = false, z = tracking()) {
+  if (state.sharedWorkspace)
+    return '<div class="card">Buka ruang pribadi untuk memantau harta dan haul.</div>';
+  const day = today(),
+    left = z.due ? days(day, z.due) : null;
+  const annual = z.annual ? days(day, z.annual) : null;
+  const hidden = isHidden();
+  const b = Z.pembanding;
+  const paid = !z.due
+    ? 0
+    : state.items
+        .filter((t) => t.zis === 'mal' && t.haulRef === z.due && t.date <= day)
+        .reduce((a, t) => a + t.amount, 0);
+  const label = !z.price
+    ? 'Harga emas belum tersedia'
+    : !z.fresh
+      ? 'Harga perlu diperbarui'
+      : z.wealth >= z.nisab
+        ? 'Nisab tercapai'
+        : 'Belum mencapai nisab';
+  return `<section class="mal card">
+    <div class="track-head"><span>Estimasi · Harta & nisab</span>${full ? '' : '<a href="#zakat">Detail →</a>'}</div>
+    <strong>${z.price ? money(z.wealth) : '—'} ${!hidden && z.price ? `<small> / ${rupiah(z.nisab)}</small>` : ''}</strong>
+    ${!hidden && z.price ? `<progress max="100" value="${Math.min(100, z.pct)}" aria-label="Progres nisab"></progress>` : ''}
+    <b>${label} ${!hidden && z.price ? ' · ' + z.pct.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' : ''}</b>
+    <small>${esc(z.source)} · ${esc(z.date || 'tanggal belum tercatat')} · ${z.price ? rupiah(z.price) + '/g' : '—'}</small>
+    ${full && z.source === Z.sumberHarga && state.gold?.usdIdr ? `<small>Kurs USD/IDR ${rupiah(state.gold.usdIdr)} · currency-api · ${esc(state.gold.fxDate || 'tanggal belum tersedia')}</small>` : ''}
+    ${!z.fresh ? '<p>Harga hari ini belum tersedia. Gunakan harga manual bertanggal hari ini. Progres sementara tidak menetapkan awal haul.</p>' : ''}
+    ${z.fresh && z.wealth < z.nisab ? `<p>Berdasarkan harta yang tercatat di Ragad, hartamu belum mencapai nisab (${rupiah(z.nisab)}). Harta yang belum tercatat tidak ikut dihitung. Kamu tetap bisa berinfak atau bersedekah kapan saja.</p>${hidden ? '' : `<small>Selisih ${money(z.nisab - z.wealth)}</small>`}` : ''}
+    ${z.reset ? `<p>Harta turun di bawah nisab pada ${z.reset}. Haul mulai lagi saat nisab tercapai.</p>` : ''}
+    ${
+      z.due
+        ? `<div class="due" role="status"><b>${left > 0 ? `${left <= 7 ? 'Haul mendekat · ' : ''}${left} hari menuju haul` : left === 0 ? 'Haul jatuh tempo hari ini' : 'Tanggal haul telah lewat'}</b>
+      <p>Mulai ${z.start} · Haul ${z.due}<br>${hijriLabel(z.due)}</p>
+      ${z.gap ? '<p>Histori belum lengkap. Konfirmasi kesinambungan harta saat haul.</p>' : ''}
+      ${left <= 0 && z.amount === null ? `<p>${z.assessment && !z.gap ? 'Harta pada tanggal haul di bawah nisab.' : 'Estimasi ditahan sampai data haul dikonfirmasi.'}</p>` : ''}
+      ${z.amount !== null ? `<p>${money(z.assessment.wealth)} × ${(Z.kadarZakat * 100).toLocaleString('id-ID')}% · ${esc(z.assessment.source)} ${rupiah(z.assessment.price)}/g</p><b>Estimasi zakat ${money(z.amount)}</b><p>Ditunaikan untuk periode ini ${money(paid)}</p>${paid >= z.amount ? '<p>Tercatat lunas. Konfirmasikan awal siklus berikutnya di pengaturan haul.</p>' : ''}` : ''}</div>`
+        : '<p>Haul belum dimulai.</p>'
+    }
+    ${annual !== null ? `<div class="due">${annual === 0 ? 'Hari ini' : annual <= 7 ? annual + ' hari lagi' : 'Pengingat tahunan'} · ${hijriLabel(z.annual)} (${z.annual})</div>` : ''}
+    ${
+      full
+        ? `<details><summary>Harta apa yang dihitung?</summary><p>Acuan <a href="${Z.sumberDanTanggalVerifikasi.acuanEmasGram.sumber}" target="_blank" rel="noopener">BAZNAS</a> · kadar ${(100 * Z.kadarZakat).toLocaleString('id-ID')}% setelah haul jika mencapai nisab.</p><p>Dompet positif ${money(z.cash)} · Deposito ${money(z.deposits)} · Emas murni ${hidden ? '••' : z.grams.toLocaleString('id-ID', { maximumFractionDigits: 4 })} g. Emas simpanan dihitung dari berat × karat / ${Z.karatMurni}. Utang belum dikurangkan. Jangan catat deposito yang sama sebagai saldo dompet.</p>
+      <p>Perhiasan pribadi, rumah, kendaraan, investasi, perdagangan, aset lain dan emas tanpa data kadar lengkap belum dihitung di Ragad. Tinjau aset lama di menu Aset.</p></details>
+      <details><summary>Mengapa berbeda dari BAZNAS ${b.tahun}?</summary><p>Ragad menaksir zakat mal dengan ${Z.acuanEmasGram} g emas murni (${Z.karatMurni} karat) pada tanggal perhitungan. <a href="${b.url}" target="_blank" rel="noopener">BAZNAS ${b.tahun}</a> menetapkan nisab penghasilan dan jasa ${rupiah(b.nilai)} per tahun memakai rata-rata harga emas ${b.karat} karat tahun ${b.tahun - 1}. ${z.nisab > b.nilai ? 'Nisab Ragad pada harga ini lebih tinggi.' : ''} Angka BAZNAS ini hanya pembanding.</p></details>`
+        : ''
+    }
+    <small>${full ? disclaimer : 'Estimasi, bukan fatwa. Konsultasikan dengan lembaga zakat resmi.'}</small>
   </section>`;
 }

@@ -40,10 +40,8 @@ export const saveAssets = async () => { await db.setKV('assets', state.assets); 
 // gold assets follow the daily market price (js/services/gold.js); returns true when a value changed
 export async function syncGold(force = false) {
   // the price is also needed for the zakat nisab (85 g of gold)
-  if (!force && !hasGoldAssets() && state.settings.zakat === false) return false;
+  if (!force && !hasGoldAssets() && state.sharedWorkspace) return false;
   const fresh = await refreshGold(force);
-  const nisab = state.gold?.perGram ? Math.round(state.gold.perGram * 85) : 0;
-  if (nisab && nisab !== state.settings.zakatNisab) { state.settings.zakatNisab = nisab; await saveSettings(); }
   if (applyGold()) { await saveAssets(); return true; }
   return fresh;
 }

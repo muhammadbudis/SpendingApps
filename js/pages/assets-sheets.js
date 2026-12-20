@@ -186,13 +186,13 @@ export function openAdjustAll() {
   sheet.showModal();
 }
 
-export function openAssetSheet(x, startGroup = 'likuid') {
+export function openAssetSheet(x, startGroup = 'likuid', initialKind = '') {
   const sheet = $('#sheet');
   let group = x ? groupOf(x) : startGroup;
-  let kind = x?.kind || ASSET_KINDS.find(([, , g]) => g === group)[0];
+  let kind = x?.kind || initialKind || ASSET_KINDS.find(([, , g]) => g === group)[0];
   let follow = x?.follow !== false;
   let karat = x?.karat || 24;
-  let gtype = x?.goldType || (x?.karat && x.karat !== 24 ? 'perhiasan' : 'batangan');
+  let gtype = initialKind === "emas" ? "simpanan" : x?.goldType || (x?.karat && x.karat !== 24 ? 'perhiasan' : 'batangan');
   let basis = x?.basis === 'buyback' ? 'buyback' : 'sell';
   const draw = () => {
     const name = $('#aname', sheet)?.value ?? x?.name ?? '';
@@ -220,7 +220,7 @@ export function openAssetSheet(x, startGroup = 'likuid') {
         ${dinar
           ? `<label class="field"><span>${tr('Jumlah keping')}</span><input id="acoin" inputmode="text" placeholder="${tr('mis. 1, 1/2, 1/4 atau 0.5')}" value="${esc(coins)}" autocomplete="off"><small class="muted">${tr('1 dinar = 4,25 gram emas 22 karat (91,7%).')}</small></label>`
           : `<div class="row"><label class="field"><span>${tr('Berat (gram)')}</span><input id="agram" inputmode="decimal" placeholder="mis. 10" value="${esc(grams)}" autocomplete="off"></label>
-            ${gtype === 'perhiasan' ? `<label class="field"><span>${tr('Kadar')}</span><select id="akarat">${Object.keys(KARAT).sort((a, b) => b - a).map((k) => `<option value="${k}" ${Number(k) === karat ? 'selected' : ''}>${k}K</option>`).join('')}</select></label>` : `<div class="field"><span>${tr('Kadar')}</span><div class="fixed-val">24K (99,99%)</div></div>`}</div>`}
+            ${gtype === 'simpanan' ? `<label class="field"><span>Kadar karat</span><select id="akarat">${Array.from({length:24},(_,i)=>24-i).map(k=>`<option value="${k}" ${k===karat?'selected':''}>${k}K</option>`).join('')}</select></label>` : gtype === 'perhiasan' ? `<label class="field"><span>${tr('Kadar')}</span><select id="akarat">${Object.keys(KARAT).sort((a, b) => b - a).map((k) => `<option value="${k}" ${Number(k) === karat ? 'selected' : ''}>${k}K</option>`).join('')}</select></label>` : `<div class="field"><span>${tr('Kadar')}</span><div class="fixed-val">24K (99,99%)</div></div>`}</div>`}
         <label class="auto-copy"><span class="txt"><b>${tr('Ikuti harga emas harian')}</b><small id="amkt">${g ? '' : tr('Harga diambil otomatis saat online.')}</small></span>
           <span class="switch"><input type="checkbox" id="afollow" ${follow ? 'checked' : ''}><i></i></span></label>
         ${follow && an ? `<div class="field"><span>${tr('Hitung nilai dengan')}</span><div class="seg" id="abasis">${[['sell', tr('Harga jual Antam')], ['buyback', tr('Harga buyback')]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${basis === k}" ${k === 'buyback' && !an.buyback ? 'disabled' : ''}>${l}</button>`).join('')}</div>
@@ -257,12 +257,12 @@ export function openAssetSheet(x, startGroup = 'likuid') {
     };
     // what the form describes right now
     const spec = () => {
-      const purity = dinar ? 22 : gtype === 'perhiasan' ? karat : 24;
+      const purity = dinar ? 22 : gtype === 'batangan' ? 24 : karat;
       const n = dinarCount($('#acoin', sheet));
       return { goldType: gtype, karat: purity, coins: dinar ? n : 0, grams: dinar ? n * DINAR_GRAMS : dec($('#agram', sheet)) };
     };
     // market price of one unit (1 gram, or 1 dinar) of this gold
-    const unitMarket = () => { const g = goldPrice(); return g ? g.perGram * KARAT[dinar ? 22 : gtype === 'perhiasan' ? karat : 24] * (dinar ? DINAR_GRAMS : 1) : 0; };
+    const unitMarket = () => { const g = goldPrice(); return g ? g.perGram * (gtype === 'simpanan' ? karat / 24 : KARAT[dinar ? 22 : gtype === 'perhiasan' ? karat : 24]) * (dinar ? DINAR_GRAMS : 1) : 0; };
     const premium = () => {
       const sp = readMoney($('#ashop', sheet) || { value: '' });
       const um = unitMarket();
@@ -306,6 +306,7 @@ export function openAssetSheet(x, startGroup = 'likuid') {
       const item = { id: x?.id || newId(), name: nm, value: 0, kind, group, updatedAt: Date.now() };
       if (kind === 'emas') {
         Object.assign(item, spec(), { follow });
+        if (gtype==='simpanan' && (!Number.isFinite(item.grams) || item.grams<=0)) return void ($('#aerr', sheet).textContent=tr('Isi berat emas dalam gram.'));
         if (follow) {
           if (!(item.grams > 0)) return void ($('#aerr', sheet).textContent = tr(dinar ? 'Isi jumlah keping dinar.' : 'Isi berat emas dalam gram.'));
           item.premium = an ? x?.premium || 0 : premium();

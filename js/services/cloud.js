@@ -5,6 +5,7 @@
 //   families/{familyId}/transactions/{id}     shared workspace data
 // The browser keeps its own IndexedDB copy, so the app still works offline.
 import { firebaseConfig as fileConfig, vapidKey } from '../config/firebase-config.js';
+import { eventCount } from '../services/metrics.js';
 import { duplicateIds, uniqueById } from '../core/dedupe.js';
 import { newOnly } from '../core/model.js';
 
@@ -63,14 +64,14 @@ let hooks = null; // provided by the app: { getItems, setItems, getMeta, setMeta
 let family = null;
 let workspace = 'personal';
 const workspaceKey = (uid) => `ragadWorkspace:${uid}`;
-const lastUserKey = 'ragadLastUser';
 
+export const familyRulesEnabled = false;
 export const enabled = () => !!(firebaseConfig && firebaseConfig.apiKey);
 export const currentUser = () => user;
 export const getStatus = () => ({ status, error: lastError, user });
 export const onChange = (fn) => listeners.add(fn);
 const emit = () => listeners.forEach((fn) => { try { fn(getStatus()); } catch {} });
-const setStatus = (s, err = '') => { status = s; lastError = err; emit(); };
+const setStatus = (s, err = '') => { if (s==='error' && status!=='error') eventCount('cloud_error'); status = s; lastError = err; emit(); };
 
 async function load() {
   if (fb) return fb;
@@ -126,21 +127,34 @@ export async function init(appHooks) {
         if (!u) {
           family = null;
           workspace = 'personal';
-          await hooks?.switchWorkspace?.({ family: null, shared: false, uid: null, localUid: localStorage.getItem(lastUserKey) || '' });
+          await hooks?.switchWorkspace?.({ family: null, shared: false, uid: null });
           setStatus(status === 'error' ? 'error' : 'signed-out', lastError);
           return;
         }
         const uid = u.uid;
-        localStorage.setItem(lastUserKey, uid);
-        await restoreFamily(u, session);
+        try {
+          await restoreFamily(u, session);
+        } catch (error) {
+          // A failed profile read must not leave the previous account's ledger active.
+          if (session !== gen) return;
+          family = null;
+          workspace = 'personal';
+          await hooks?.switchWorkspace?.({ family, shared: false, uid });
+          throw error;
+        }
         if (session !== gen) return;
         const inviteId = new URLSearchParams(location.search).get('familyInvite');
-        if (inviteId) {
-          await acceptInvite(inviteId);
+        if (inviteId && familyRulesEnabled) {
+          try {
+            await acceptInvite(inviteId);
+          } catch (error) {
+            if (session === gen) await hooks?.switchWorkspace?.({ family, shared: workspace === 'family', uid });
+            throw error;
+          }
           history.replaceState(null, '', location.pathname + location.hash);
           return;
         }
-        await hooks?.switchWorkspace?.({ family, shared: workspace === 'family', uid, localUid: uid });
+        await hooks?.switchWorkspace?.({ family, shared: workspace === 'family', uid });
         if (session !== gen) return;
         await loadPrivateWallets();
         if (session === gen) startSync();
@@ -154,7 +168,7 @@ export async function init(appHooks) {
   } catch (e) {
     // Use the same local workspace as signed-out startup if the Firebase SDK is offline.
     if (!initialized && !user) {
-      await hooks.switchWorkspace({ family: null, shared: false, uid: null, localUid: localStorage.getItem(lastUserKey) || '' });
+      await hooks.switchWorkspace({ family: null, shared: false, uid: null });
     }
     setStatus('error', e.message || String(e));
     finishInitialAuth();
@@ -178,7 +192,6 @@ export async function signIn() {
 }
 export async function signOut() {
   const { auth, authMod } = await load();
-  if (user?.uid) localStorage.setItem(lastUserKey, user.uid);
   await authMod.signOut(auth);
 }
 
@@ -197,6 +210,7 @@ const memberDoc = (id, uid = user.uid) => fb.fs.doc(fb.db, 'families', id, 'memb
 
 async function restoreFamily(u, session) {
   const { fs } = fb;
+  if (!familyRulesEnabled) { family=null; workspace='personal'; return; }
   const profile = await fs.getDoc(familyProfileDoc(u.uid));
   let found = null;
   if (profile.exists() && typeof profile.data().familyId === 'string') {
@@ -227,7 +241,7 @@ async function switchWorkspace(shared) {
   const session = ++gen;
   unsub.forEach((f) => f());
   unsub = [];
-  await hooks?.switchWorkspace?.({ family, shared, uid: user.uid, localUid: user.uid });
+  await hooks?.switchWorkspace?.({ family, shared, uid: user.uid });
   if (session !== gen) return;
   await loadPrivateWallets();
   if (user && session === gen) startSync();
@@ -313,7 +327,7 @@ export async function leaveFamily() {
   const session = ++gen;
   unsub.forEach((f) => f());
   unsub = [];
-  await hooks?.switchWorkspace?.({ family: null, shared: false, uid: user.uid, localUid: user.uid });
+  await hooks?.switchWorkspace?.({ family: null, shared: false, uid: user.uid });
   if (session !== gen) return;
   await loadPrivateWallets();
   if (session === gen) startSync();
@@ -565,7 +579,9 @@ export function saveMeta() {
 // The GitHub Actions job in .github/workflows/push-notifications.yml 
 // (pushUsers/{uid}) and sends notifications to the saved tokens, even when the app is closed.
 const pushDoc = () => fb.fs.doc(fb.db, 'pushUsers', user.uid);
-export const pushConfigured = () => enabled() && !!vapidKey;
+// Production rules currently authorize only users/{uid}.
+const pushRulesEnabled = false;
+export const pushConfigured = () => pushRulesEnabled && enabled() && !!vapidKey;
 let pushToken = '';
 export const pushActive = () => !!pushToken && live();
 export async function enablePush(prefs) {

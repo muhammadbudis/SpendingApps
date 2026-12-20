@@ -1,15 +1,15 @@
 {
   "name": "Ragad",
   "short_name": "Ragad",
-  "description": "Ragad untuk mencatat keuangan keluarga: pengeluaran, pemasukan, anggaran, tabungan, dan aset. Bisa dipakai offline.",
+  "description": "Catat keuangan harian, pantau nisab dan haul, serta catat zakat, infak dan sedekah.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "lang": "id",
-  "background_color": "#f5f7f4",
-  "theme_color": "#245842",
+  "background_color": "#f7f7f2",
+  "theme_color": "#185c46",
   "categories": [
     "finance",
     "productivity"
@@ -42,8 +42,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Laporan",
-      "url": "./#reports",
+      "name": "Catat transaksi",
+      "url": "./#tx",
       "icons": [
         {
           "src": "assets/icons/icon-192.png",
@@ -52,8 +52,8 @@
       ]
     },
     {
-      "name": "Anggaran",
-      "url": "./#budgets",
+      "name": "Nisab dan haul",
+      "url": "./#zakat",
       "icons": [
         {
           "src": "assets/icons/icon-192.png",

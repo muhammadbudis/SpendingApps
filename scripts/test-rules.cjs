@@ -1,0 +1,42 @@
+// Only for the local Firestore emulator, with synthetic data.
+const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
+const { doc, getDoc, setDoc, deleteDoc, setLogLevel } = require('firebase/firestore');
+async function run() {
+  setLogLevel('silent');
+  const rules = require('node:fs').readFileSync('firestore.rules', 'utf8');
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-ragad',
+    firestore: { host: '127.0.0.1', port: 18587, rules },
+  });
+  try {
+    const a = env.authenticatedContext('a').firestore();
+    const b = env.authenticatedContext('b').firestore();
+    const guest = env.unauthenticatedContext().firestore();
+    for (const path of [
+      'users/a/transactions/demo',
+      'users/a/meta/state',
+      'users/a/meta/private',
+      'users/a/meta/sync',
+    ]) {
+      await assertSucceeds(setDoc(doc(a, path), { test: true }));
+      await assertSucceeds(getDoc(doc(a, path)));
+      for (const db of [guest, b]) {
+        await assertFails(getDoc(doc(db, path)));
+        await assertFails(setDoc(doc(db, path), { test: false }));
+        await assertFails(deleteDoc(doc(db, path)));
+      }
+      await assertSucceeds(deleteDoc(doc(a, path)));
+    }
+    for (const path of ['families/demo', 'familyInvites/demo', 'pushUsers/a']) {
+      await assertFails(getDoc(doc(a, path)));
+      await assertFails(setDoc(doc(a, path), { test: true }));
+    }
+    console.log('42 Firestore emulator assertions OK');
+  } finally {
+    await env.cleanup();
+  }
+}
+run().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

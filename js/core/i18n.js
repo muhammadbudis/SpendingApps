@@ -953,27 +953,27 @@ const EN = {
   "Lihat transaksi": "See transactions",
   "Catat untuk hari ini": "Record for this day",
   "Catat cepat": "Quick add",
-  "Zakat penghasilan {m}": "Income zakat {m}",
+
   "Sedekah {m}": "Sadaqah {m}",
-  "Penghasilan {m} {i} sudah mencapai nisab, jadi wajib zakat penghasilan 2,5%.": "Your {m} income of {i} has reached the nisab, so income zakat of 2.5% is due.",
+
   "Zakat 2,5%": "Zakat 2.5%",
   "Sudah ditunaikan": "Paid",
-  "Zakat bulan ini sudah ditunaikan. Semoga berkah.": "This month’s zakat is paid. May it be blessed.",
+
   "Catat Zakat {a}": "Record Zakat {a}",
-  "Penghasilan {m} {i} belum mencapai nisab, jadi belum wajib zakat penghasilan. Tetap bisa bersedekah.": "Your {m} income of {i} is below the nisab, so income zakat is not due. You can still give sadaqah.",
+
   "Target sedekah {p}%": "Sadaqah goal {p}%",
   "Sudah disedekahkan": "Given",
   "Target sedekah bulan ini tercapai. Semoga berkah.": "This month’s sadaqah goal is reached. May it be blessed.",
   "Catat Sedekah": "Record Sadaqah",
-  "Harta Anda {w} juga sudah melewati nisab zakat maal ({n}). Bila sudah tersimpan 1 tahun (haul), zakatnya 2,5% ≈ {a}.": "Your wealth of {w} is also above the zakat maal nisab ({n}). Once it has been held for a year (haul), its zakat is 2.5% ≈ {a}.",
+
   "Zakat & sedekah": "Zakat & sadaqah",
   "Cara menghitung": "How it is calculated",
-  "Nisab zakat penghasilan setara 85 gram emas per tahun, atau {n} per bulan dengan harga emas hari ini{e}. Bila pemasukan sebulan mencapai nisab, zakatnya 2,5% dari pemasukan. Transaksi zakat yang bukan Zakat Mal atau Zakat Fitrah dihitung sebagai pembayaran zakat penghasilan; sedekah, infak, donasi, wakaf, dan dana sosial dihitung sebagai sedekah.": "The income zakat nisab equals 85 grams of gold a year, or {n} a month at today’s gold price{e}. When a month’s income reaches the nisab, zakat is 2.5% of that income. Zakat transactions other than Zakat Mal or Zakat Fitrah count toward income zakat; sadaqah, infaq, donations, waqf, and social funds count as sadaqah.",
+
   "(perkiraan, harga emas belum terambil)": "(estimate, gold price not fetched yet)",
   "Ketuk bagian grafik untuk detail": "Tap the chart for details",
   "Lihat": "View",
   "Pengingat zakat & sedekah": "Zakat & sadaqah reminder",
-  "Setelah gajian tiap bulan: zakat 2,5% bila pemasukan mencapai nisab ({n}/bulan), atau target sedekah bila belum.": "After payday each month: zakat of 2.5% when income reaches the nisab ({n}/month), or a sadaqah goal when it does not.",
+
   "Target sedekah dari pemasukan": "Sadaqah goal from income",
   "Tidak": "None",
   "Rapikan kebutuhan & keinginan": "Tidy up needs & wants",
@@ -1195,7 +1195,7 @@ function initial() {
     const saved = localStorage.getItem(KEY);
     if (saved === 'id' || saved === 'en') return saved;
   } catch {}
-  return (navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en';
+  return 'id';
 }
 
 export let lang = initial();

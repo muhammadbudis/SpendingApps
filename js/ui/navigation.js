@@ -27,7 +27,7 @@ export function initSlider(el) {
 
 // ---------- slide-out menu & swipe between pages ----------
 export const MENU = [['home', 'home', 'Beranda'], ['tx', 'list', 'Transaksi'], ['reports', 'chart', 'Laporan'], ['assets', 'wallet', 'Aset'], ['automation', 'clock', 'Otomasi'], ['budgets', 'target', 'Anggaran'], ['goals', 'flag', 'Target Tabungan'], ['zakat', 'gift', 'Zakat & Kebaikan']];
-export const MAIN = MENU.map(([r]) => r);
+export const MAIN = ['home','tx','zakat','more'];
 export function openDrawer() {
   const d = $('#drawer');
   const cur = ROUTES[route].nav;

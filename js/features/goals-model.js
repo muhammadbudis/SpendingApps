@@ -91,8 +91,7 @@ export function boosts(now = today()) {
   const items = state.items || [];
   // 1. pay yourself first: a share of this month's income, minus what was already saved this month
   if (st.savePct > 0) {
-    const z = self.NotifyRules?.zakatStatus(items, state.settings, m);
-    const income = z?.income || 0;
+    const income = self.NotifyRules?.monthlyIncome(items, m) || 0;
     if (income > 0) {
       const target = Math.round((income * st.savePct) / 100 / 1000) * 1000;
       const left = target - monthDeposits(m);

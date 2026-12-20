@@ -1,3 +1,4 @@
+import { monitor,eventCount } from './services/metrics.js';
 // Entry point: loads data, wires global events, starts the app.
 import { cleanItems, cleanMeta } from './core/sanitize.js';
 import * as db from './core/db.js';
@@ -33,7 +34,7 @@ export async function main() {
   cloud.onChange(() => { renderNav(); if (route === 'settings' || route === 'more') render(); });
   await cloud.init({
     getItems: () => state.items,
-    async switchWorkspace({ family, shared, uid, localUid }) {
+    async switchWorkspace({ family, shared, uid }) {
       const session = cloud.sessionId();
       document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
       const personalNamespace = (id) => id ? `personal-${id}` : '';
@@ -56,7 +57,8 @@ export async function main() {
           }
         }
       }
-      const namespace = shared && family && uid ? `family-${family.id}-${uid}` : personalNamespace(uid || localUid);
+      const namespace = !uid ? await db.signedOutNamespace()
+        : shared && family ? `family-${family.id}-${uid}` : personalNamespace(uid);
       if (shared && family && uid) {
         const personal = personalNamespace(uid);
         const familyNamespace = namespace;
@@ -93,6 +95,7 @@ export async function main() {
       state.sharedWorkspace = !!shared;
       db.useNamespace(namespace);
       await load();
+      if (uid && session===cloud.sessionId()) eventCount("signed_in");
       if (session !== cloud.sessionId()) return;
       render();
     },
@@ -133,7 +136,11 @@ export async function main() {
       render();
     },
   });
-  if (!cloud.enabled()) await load();
+  if (!cloud.enabled()) {
+    db.useNamespace(await db.signedOutNamespace());
+    await load();
+  }
+  monitor();
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   initAutoHide();

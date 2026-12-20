@@ -1,0 +1,175 @@
+:root {
+  --mvp-space: 16px;
+  --mvp-radius: 18px;
+  --mvp-gold: #b58a42;
+}
+.mvp-actions,
+.zis-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 12px;
+}
+.mvp-actions .btn,
+.mal .btn,
+.giving .btn,
+.mvp-form .btn {
+  min-height: 46px;
+  padding: 10px;
+  white-space: normal;
+}
+.mvp-actions,
+.mal,
+.giving {
+  grid-column: 1/-1;
+}
+.mal,
+.giving,
+.mvp-form {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: var(--mvp-radius);
+  padding: var(--mvp-space);
+}
+.mal {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  color: var(--text);
+}
+.mal .track-head,
+.giving header,
+.giving article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mal .track-head {
+  font-weight: 700;
+}
+.mal strong {
+  font-size: clamp(20px, 5vw, 28px);
+  letter-spacing: -0.035em;
+}
+.mal small,
+.giving small,
+.mvp-form small,
+.mal p,
+.giving p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+.mal progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  appearance: none;
+  border: none;
+  background: var(--surface-2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.mal progress::-webkit-progress-bar {
+  background: var(--surface-2);
+}
+.mal progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 10px;
+}
+.mal progress::-moz-progress-bar {
+  background: var(--primary);
+}
+.mal .due {
+  border-inline-start: 4px solid var(--mvp-gold);
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-radius: 6px;
+}
+.mal summary,
+.mvp-form summary,
+.giving summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 650;
+  min-height: 44px;
+}
+.mal a,
+.giving a,
+.mvp-form a {
+  text-decoration: underline;
+  color: var(--primary);
+}
+.zis-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.zis-grid > * {
+  min-width: 0;
+  font-size: 14px;
+}
+.giving article {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.giving select,
+.mvp-form :is(input:not([type='checkbox']), select),
+.zis-fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.mvp-form form,
+.zis-fields,
+.mvp-form label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.mvp-form form,
+.zis-fields {
+  gap: 14px;
+  margin: 12px 0;
+}
+.mvp-form label,
+.zis-fields label {
+  font-size: 14px;
+}
+.mvp-form .check {
+  display: flex;
+  align-items: center;
+}
+.mvp-form input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+#sheet .income-result {
+  padding: 22px;
+  display: grid;
+  gap: 12px;
+}
+#sheet .income-result p {
+  line-height: 1.5;
+}
+@media (max-width: 420px) {
+  .mvp-actions .btn,
+  .zis-grid .btn {
+    font-size: 13px;
+    padding: 8px 4px;
+  }
+  .giving header {
+    flex-wrap: wrap;
+  }
+}

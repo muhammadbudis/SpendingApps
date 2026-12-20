@@ -1,9 +1,18 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
 const PREFIX = 'ragad-shell:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v67';
+const CACHE = PREFIX + 'v69';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
+  'css/mvp.css',
+  'js/config/zakat-config.js',
+  'js/core/tracker-data.js',
+  'js/features/haul.js',
+  'js/features/calendar-reminder.js',
+  'js/features/giving.js',
+  'js/services/metrics.js',
+  'privasi.html',
+  'css/intro.css',
   './',
   'js/pages/automation.js',
   'assets/fonts/dm-sans-latin.woff2',
@@ -174,10 +183,12 @@ async function readData() {
   const t = db.transaction(['transactions', 'kv'], 'readonly');
   const kv = t.objectStore('kv');
   const get = (k) => req(kv.get(k));
-  const [items, settings, mbudgets, cats, assets, notified, lang, goals, zakatConfig] = await Promise.all([
-    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'), get('goals'), get('zakatConfig'),
+  const [items, settings, mbudgets, cats, assets, notified, lang, goals, zakatConfig, owner] = await Promise.all([
+    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'), get('goals'), get('zakatConfig'), get('cloudOwnerUid'),
   ]);
   db.close();
+  // This worker only knows the legacy database, not the authenticated account.
+  if (owner) return { settings: { notify: false } };
   return { items: items || [], settings: settings || {}, mbudgets: mbudgets || {}, cats: cats || [], assets: assets || [], goals: goals || [], zakatConfig: zakatConfig || {}, notified: notified || {}, lang: lang || 'id' };
 }
 async function saveNotified(notified) {

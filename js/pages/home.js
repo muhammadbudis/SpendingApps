@@ -1,3 +1,4 @@
+import { homeGiving } from '../features/giving.js';
 import { allocation } from '../ui/allocation.js';
 import { validRule } from '../core/sanitize.js';
 import { getKV } from '../core/db.js';
@@ -13,7 +14,7 @@ import { alertMonth, alertRows } from '../features/budget-alerts.js';
 import { budgetRowHtml, budgetRows, groupRows } from '../features/budget-model.js';
 import { healthCard } from '../features/health.js';
 import { habitCard, quickTemplates } from '../features/habit.js';
-import { payPreset, zakatCard } from '../features/zakat.js';
+import { zakatCard } from '../features/zakat.js';
 import { openTxSheet } from './transaction-form.js';
 import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
@@ -70,19 +71,24 @@ async function upcoming(link) {
   link.hidden = false;
 }
 
+const quickBar = '<div class="mvp-actions"><button class="btn primary" id="income-now">+ Pemasukan</button><button class="btn soft" id="expense-now">− Pengeluaran</button></div>';
+function bindQuick(page) {
+  const wallet = allWallets()[0]?.[0] || 'Tunai';
+  $('#income-now', page).onclick = () => openTxSheet(null, { mode:'income', wallet, category:'Pemasukan', subcategory:'Gaji' });
+  $('#expense-now', page).onclick = () => openTxSheet(null, { mode:'expense', wallet });
+}
 export function renderHome(page) {
   if (!state.items.length) {
     const hasWallet = allWallets().length > 0;
     page.innerHTML = `<section class="card first-entry">
-      <h2>${tr(hasWallet ? 'Catat transaksi pertama' : 'Mulai dengan dompet')}</h2>
-      <p class="muted">${tr('Saldo awal opsional. Anggaran bisa diatur setelah pencatatan pertama.')}</p>
-      <div class="quick-actions">
-        <button class="btn ${hasWallet ? 'soft' : 'primary'}" id="first-wallet">${ic('wallet')}${tr('Tambah dompet')}</button>
-        <button class="btn ${hasWallet ? 'primary' : 'soft'}" id="home-entry">${ic('plus')}${tr('Transaksi baru')}</button>
+      <h2>${tr(hasWallet ? 'Catat transaksi pertama' : 'Catat pemasukan pertamamu')}</h2>
+      <p class="muted">${tr('Masukkan nominal, lalu simpan. Dompet dan kategori bisa kamu ubah.')}</p>
+      ${quickBar}<div class="quick-actions">
+        <button class="btn soft" id="first-wallet">${ic('wallet')}${tr('Tambah dompet')}</button>
         ${importBtn()}
-      </div></section>${heroHtml()}${moduleLauncher()}`;
+      </div></section>${zakatCard()}`;
     $('#first-wallet', page).onclick = () => import('./assets-sheets.js').then(m => m.openWalletSheet());
-    $('#home-entry', page).onclick = () => openTxSheet();
+    bindQuick(page);
     return;
   }
   const ym = alertMonth();
@@ -96,10 +102,10 @@ export function renderHome(page) {
   const zakat = zakatCard();
 
   page.innerHTML = `
-    <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
+    <div class="overview-head">${heroHtml(ym, s)}</div>
     <a class="card next-bill" hidden href="#automation"></a>
     <div class="overview-body view-content">
-      ${allocation(s.items)}
+      ${quickBar}${zakat}${homeGiving()}${overview(ym)}
       <div class="card"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>
         <div class="tx-list">${state.items.slice(0, 3).map(txRow).join('')}</div></div>
       ${moduleLauncher()}
@@ -128,7 +134,7 @@ export function renderHome(page) {
       return `<div class="chart-pair">${donut}${bud}</div>${health}`;
     })()}
     </div>
-    <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}${zakat}</div>`;
+    <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}${allocation(s.items)}</div>`;
   sectionPicker('dashboardView', ['Ringkasan', 'Dompet', 'Analisis', 'Kebiasaan'],
     $$('.view-content', page).map(panel => [panel])).classList.add('view-switch');
   if (hasAutomation) upcoming($('.next-bill', page));
@@ -143,7 +149,7 @@ export function renderHome(page) {
     if (b.dataset.on === 'true') { resetFilter(); Object.assign(state.filter, { from: b.dataset.hday, to: b.dataset.hday }); location.hash = 'tx'; }
     else openTxSheet(null, { date: b.dataset.hday });
   }));
-  $$('[data-pay]', page).forEach((b) => b.addEventListener('click', () => openTxSheet(null, payPreset(b.dataset.pay, Number(b.dataset.amt) || 0))));
+  bindQuick(page);
 }
 
 export function heroHtml(ym, s) {

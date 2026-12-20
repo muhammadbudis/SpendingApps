@@ -1,9 +1,15 @@
 {
-  "updatedAt": "2026-12-20T16:12:21.736Z",
+  "updatedAt": "2026-12-20T23:38:27.454Z",
   "spot": {
-    "perGram": 2167428,
+    "perGram": 2172820,
     "source": "gold-api.com",
-    "date": "2026-12-20"
+    "date": "2026-12-21",
+    "xauUsd": 3666.850098,
+    "usdIdr": 18430.60529534,
+    "fxDate": "2026-12-20",
+    "fxSource": "currency-api",
+    "xauUpdatedAt": "2026-12-20T23:38:02Z",
+    "gramsPerTroyOunce": 31.1034768
   },
   "antam": {
     "sell": 2525000,
