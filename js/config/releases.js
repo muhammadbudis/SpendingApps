@@ -1,6 +1,11 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.7.1',
+    id: { features: ['Tampilan Beranda dan navigasi kembali seperti versi 6.6.1.', 'Buka Zakat & Kebaikan langsung dari ringkasan saldo.'], fixes: ['Video 3D dan demo interaktif kembali ke halaman perkenalan.'] },
+    en: { features: ['The 6.6.1 dashboard and navigation are back.', 'Open the haul tracker directly from Home.'], fixes: ['Restored the 3D video and interactive demo.'] }
+  },
+  {
     version: '6.7.0',
     id: { features:['Catat pemasukan dan pantau harta menuju nisab.', 'Atur tanggal Hijriah dan unduh pengingat haul.', 'Catat zakat, infak dan sedekah secara terpisah.'], fixes:['Ruang tamu terpisah setelah logout.'] },
     en: { features:['Track wealth, haul and giving from daily entries.'], fixes:['Separate guest storage after sign-out.'] }

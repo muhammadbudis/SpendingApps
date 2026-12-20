@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
 const PREFIX = 'ragad-shell:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v69';
+const CACHE = PREFIX + 'v70';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [

@@ -79,7 +79,7 @@ async function run() {
     await p.waitForSelector('#txf', { state: 'hidden' });
     assert.equal(await p.evaluate(() => app.state.items.find((t) => t.zis)?.zis), 'infak');
     await snap('home');
-    await click('#nav a[href="#zakat"]');
+    await click('#home-zakat');
     await p.waitForSelector('#period');
     await snap('haul');
     assert(
@@ -157,13 +157,15 @@ async function run() {
     await p.goto(origin + '/privasi.html');
     await p.waitForSelector('main.legal');
     await p.goto(origin + '/landing.html');
-    await p.waitForSelector('.cta');
+    await p.waitForSelector('.lp-film video');
+    await p.waitForSelector('#demo', {state:'attached'});
     await snap('landing');
     for (const width of [360, 390, 768, 1280]) {
       await p.setViewportSize({ width, height: 840 });
       for (const route of ['home', 'zakat', 'tx', 'settings', 'reports', 'budgets', 'assets', 'data']) {
         await p.goto(origin + '/#' + route);
         await p.waitForFunction((r) => document.documentElement.dataset.route === r, route);
+        if (width===1280 && ['home','zakat'].includes(route)) await snap(route+'-desktop');
         const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert(overflow <= 1, route + ' overflow ' + overflow + ' at ' + width);
       }

@@ -159,7 +159,7 @@ export async function renderAutomation(page) {
 
       <p class="muted">${tr('Dapatkan pengingat sehari sebelumnya. Pengeluaran masuk ke riwayat dan mengurangi anggaran kategori.')}</p>
       <p>${tr('Gratis & Basic · 0 aturan · Premium · Tanpa batas')}</p>
-      <a class="btn primary" href="./paket.html#premium">${tr('Lihat Premium')}</a></div>
+      <a class="btn primary" href="./landing.html#premium">${tr('Lihat Premium')}</a></div>
       <div class="auto-sample">
         <span>${ic('clock')} ${tr('Contoh jadwal')}</span>
         <strong>${tr('Listrik')}</strong>

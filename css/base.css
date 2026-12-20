@@ -1,20 +1,20 @@
 @font-face { font-family: 'DM Sans'; font-weight: 400 750; font-display: swap; src: url(../assets/fonts/dm-sans-latin.woff2) format('woff2'); }
 
 :root {
-  --bg: #f7f7f2;
+  --bg: #f5f7f4;
   --surface: #ffffff;
   --surface-2: #ecf2ed;
-  --text: #172d25;
-  --muted: #586b62;
+  --text: #25302d;
+  --muted: #596b60;
   --line: #d9e4da;
-  --primary: #185c46;
+  --primary: #286b54;
   --primary-ink: #ffffff;
   --primary-soft: #e4efeb;
   --accent: #ad8543;
   --accent-soft: #f6ede2;
-  --income: #206b50;
+  --income: #3f8f6b;
   --income-soft: #e2f1e9;
-  --expense: #b44343;
+  --expense: #c0665f;
   --expense-soft: #f8e7e4;
   --transfer: #6b7fa8;
   --transfer-soft: #e7ebf4;

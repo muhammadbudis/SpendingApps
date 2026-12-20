@@ -173,3 +173,217 @@
     flex-wrap: wrap;
   }
 }
+
+/* Keep the original dashboard grid and use its spacing, colors and typography. */
+.ledger-tools,
+.ledger-tools a,
+.ledger-tools .quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ledger-tools {
+  grid-column: 1/-1;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ledger-tools .quick-actions {
+  margin: 0;
+  flex: 1;
+}
+.ledger-tools .btn {
+  min-height: 44px;
+  flex: 1;
+  white-space: nowrap;
+}
+#income-now {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+#expense-now {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+#home-zakat {
+  flex: 1;
+  min-width: 220px;
+  min-height: 52px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--text);
+  font-size: 14px;
+}
+#home-zakat span {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+}
+#home-zakat small {
+  color: var(--muted);
+  font-size: 12px;
+}
+#home-zakat .i:first-child,
+.zakat-intro-icon {
+  color: #f6d69e;
+  background: #164d42;
+  border-radius: 12px;
+  padding: 7px;
+  width: 36px;
+  height: 36px;
+}
+.page .giving-head .giving,
+.page .zakat-calculators .mal {
+  grid-column: auto;
+}
+.page .giving-head,
+.page .zakat-calculators {
+  margin-bottom: 0;
+}
+.page .zakat-calculators > .card {
+  margin: 0;
+}
+.page .zakat-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.page .zakat-intro:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    circle at 92% -18%,
+    transparent 0 13px,
+    #ffe3ad14 14px,
+    transparent 15px 18px
+  );
+  mask-image: linear-gradient(90deg, transparent 10%, black);
+  z-index: -1;
+}
+.page .zakat-intro-icon {
+  border: 1px solid #efcc8d55;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: #ffffff0c;
+}
+.page .mal,
+.page .mvp-form,
+.page .giving {
+  border-radius: 20px;
+  padding: var(--panel-space, 20px);
+}
+.page .mal {
+  border-top: 4px solid var(--primary);
+}
+.page .zakat-calculators .mvp-form {
+  border-top: 4px solid var(--accent);
+}
+.page .giving header {
+  flex-wrap: nowrap;
+}
+.page .giving header select {
+  min-height: 40px;
+  font-size: 13px;
+}
+.page .giving h2 {
+  font-size: 17px;
+}
+.page #totals .zis-grid {
+  background: var(--surface-2);
+  padding: 12px;
+  border-radius: 14px;
+}
+.page .giving .zis-grid .btn {
+  padding: 8px 4px;
+  font-size: 13px;
+}
+.page .mal details,
+.page .zakat-calculators .mvp-form details {
+  border-top: 1px solid var(--line);
+}
+.page .mal summary,
+.page .mvp-form summary,
+.page .giving summary {
+  color: var(--primary);
+  font-size: 14px;
+}
+.page .mal .due {
+  padding: 14px;
+  border-radius: 14px;
+}
+.page .mal .due p {
+  margin-top: 5px;
+}
+.page #dates {
+  width: 100%;
+  margin-top: 14px;
+}
+.page .giving .zis-grid {
+  margin: 10px 0;
+}
+@media (max-width: 600px) {
+  .ledger-tools .quick-actions,
+  #home-zakat {
+    flex-basis: 100%;
+  }
+  .ledger-tools .btn {
+    padding: 9px 4px;
+    font-size: 13px;
+  }
+  .page .zakat-intro h2 {
+    font-size: 20px;
+  }
+  .page .giving h2 {
+    font-size: 16px;
+  }
+}
+
+.page .zakat-intro .haul-cover {
+  width: 100%;
+  gap: 10px;
+}
+.haul-cover .haul-kicker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #f6d69e;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.haul-cover h2 {
+  color: #fffaf0;
+  line-height: 1.15;
+}
+.haul-cover small {
+  font-size: 12px;
+  color: #e2f1e9;
+}
+.haul-cover progress {
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  background: #ffffff38;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-block: 6px;
+}
+.haul-cover progress::-webkit-progress-bar {
+  background: transparent;
+}
+.haul-cover progress::-webkit-progress-value {
+  background: #f5ce87;
+  border-radius: 12px;
+}
+.haul-cover progress::-moz-progress-bar {
+  background: #f5ce87;
+}
+.page .hero .pill b:has(.hidden-amt) {
+  white-space: nowrap;
+}

@@ -1,4 +1,3 @@
-import { homeGiving } from '../features/giving.js';
 import { allocation } from '../ui/allocation.js';
 import { validRule } from '../core/sanitize.js';
 import { getKV } from '../core/db.js';
@@ -14,7 +13,8 @@ import { alertMonth, alertRows } from '../features/budget-alerts.js';
 import { budgetRowHtml, budgetRows, groupRows } from '../features/budget-model.js';
 import { healthCard } from '../features/health.js';
 import { habitCard, quickTemplates } from '../features/habit.js';
-import { zakatCard } from '../features/zakat.js';
+import { tracking, zakatCard } from '../features/zakat.js';
+import { homeGiving } from '../features/giving.js';
 import { openTxSheet } from './transaction-form.js';
 import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
@@ -71,7 +71,7 @@ async function upcoming(link) {
   link.hidden = false;
 }
 
-const quickBar = '<div class="mvp-actions"><button class="btn primary" id="income-now">+ Pemasukan</button><button class="btn soft" id="expense-now">− Pengeluaran</button></div>';
+const quickButtons = `<button class="btn soft" id="income-now">${ic("down")}Pemasukan</button><button class="btn soft" id="expense-now">${ic("up")}Pengeluaran</button>`;
 function bindQuick(page) {
   const wallet = allWallets()[0]?.[0] || 'Tunai';
   $('#income-now', page).onclick = () => openTxSheet(null, { mode:'income', wallet, category:'Pemasukan', subcategory:'Gaji' });
@@ -81,12 +81,13 @@ export function renderHome(page) {
   if (!state.items.length) {
     const hasWallet = allWallets().length > 0;
     page.innerHTML = `<section class="card first-entry">
-      <h2>${tr(hasWallet ? 'Catat transaksi pertama' : 'Catat pemasukan pertamamu')}</h2>
-      <p class="muted">${tr('Masukkan nominal, lalu simpan. Dompet dan kategori bisa kamu ubah.')}</p>
-      ${quickBar}<div class="quick-actions">
-        <button class="btn soft" id="first-wallet">${ic('wallet')}${tr('Tambah dompet')}</button>
+      <h2>${tr(hasWallet ? 'Catat transaksi pertama' : 'Mulai dengan dompet')}</h2>
+      <p class="muted">${tr('Saldo awal opsional. Anggaran bisa diatur setelah pencatatan pertama.')}</p>
+      <div class="quick-actions">
+        <button class="btn ${hasWallet ? 'soft' : 'primary'}" id="first-wallet">${ic('wallet')}${tr('Tambah dompet')}</button>
+        ${quickButtons}
         ${importBtn()}
-      </div></section>${zakatCard()}`;
+      </div></section>${heroHtml()}${moduleLauncher()}`;
     $('#first-wallet', page).onclick = () => import('./assets-sheets.js').then(m => m.openWalletSheet());
     bindQuick(page);
     return;
@@ -99,13 +100,16 @@ export function renderHome(page) {
   const days = ym === today().slice(0, 7) ? Number(today().slice(8)) : daysInMonth(ym);
   const avg = s.expense / Math.max(1, days);
   const change = prev.expense ? (s.expense - prev.expense) / prev.expense : 0;
-  const zakat = zakatCard();
+  const z = tracking();
+  const zakat = zakatCard(false, z);
+  const status = z.due ? 'Haul · ' + new Date(z.due+'T12:00:00').toLocaleDateString('id-ID',{dateStyle:'medium'}) : !z.fresh ? 'Periksa harga emas' : z.wealth >= z.nisab ? 'Nisab tercapai' : 'Belum mencapai nisab';
 
   page.innerHTML = `
-    <div class="overview-head">${heroHtml(ym, s)}</div>
+    <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
     <a class="card next-bill" hidden href="#automation"></a>
     <div class="overview-body view-content">
-      ${quickBar}${zakat}${homeGiving()}${overview(ym)}
+      <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>Zakat & Kebaikan</b><small>${status}</small></span>${ic("right")}</a></div>
+      ${allocation(s.items)}
       <div class="card"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>
         <div class="tx-list">${state.items.slice(0, 3).map(txRow).join('')}</div></div>
       ${moduleLauncher()}
@@ -134,7 +138,7 @@ export function renderHome(page) {
       return `<div class="chart-pair">${donut}${bud}</div>${health}`;
     })()}
     </div>
-    <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}${allocation(s.items)}</div>`;
+    <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}<div>${zakat}${homeGiving()}</div></div>`;
   sectionPicker('dashboardView', ['Ringkasan', 'Dompet', 'Analisis', 'Kebiasaan'],
     $$('.view-content', page).map(panel => [panel])).classList.add('view-switch');
   if (hasAutomation) upcoming($('.next-bill', page));

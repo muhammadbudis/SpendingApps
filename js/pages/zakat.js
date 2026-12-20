@@ -2,6 +2,7 @@ import { locale, t as tr } from '../core/i18n.js';
 import { dayLabel, money, today } from '../core/format.js';
 import { state, allWallets } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
+import { days, hijriLabel } from '../features/haul.js';
 import { downloadCalendar } from '../features/calendar-reminder.js';
 import { tracking, zakatCard, saveTracking } from '../features/zakat.js';
 import { payment, summary } from '../features/giving.js';
@@ -65,9 +66,19 @@ export function renderZakat(page) {
           });
   const [month, date] = (config.tanggalZakatTahunan || '').split('-');
   const due = z.due && z.due <= day;
-  page.innerHTML = `${zakatCard(true, z)}
+  const remaining = z.due ? days(day, z.due) : null;
+  const headline = z.due
+    ? remaining > 0 ? remaining + ' hari menuju haul' : remaining === 0 ? 'Haul hari ini' : 'Haul telah lewat'
+    : z.fresh ? 'Belum mencapai nisab' : 'Periksa harga emas';
+  const subtitle = z.due
+    ? new Date(z.due + 'T12:00:00').toLocaleDateString(locale(), {dateStyle:'long'}) + ' · ' + hijriLabel(z.due)
+    : z.fresh ? 'Haul dimulai saat harta tercatat mencapai nisab.' : 'Masukkan harga hari ini atau perbarui saat online.';
+  page.innerHTML = `<div class="giving-head">
+    <section class="card zakat-intro"><div class="haul-cover"><div class="haul-kicker">${ic("gift")} Zakat mal</div><h2>${headline}</h2><p class="muted small">${esc(subtitle)}</p>
+      ${z.due ? `<progress aria-label="Hari haul yang terlewati" value="${Math.min(Z.hariHaul, Z.hariHaul-remaining)}" max="${Z.hariHaul}"></progress>` : ""}
+      <small>Estimasi · ${Z.acuanEmasGram} g emas murni · ${Z.hariHaul} hari</small></div></section>
     <section class="card giving">
-      <header><h2>Sudah ditunaikan</h2><label>Periode <select id="period"><option value="${day.slice(0, 7)}">Bulan ini</option><option value="${day.slice(0, 4)}">Tahun ini</option></select></label></header>
+      <header><h2>Sudah ditunaikan</h2><label><select aria-label="Periode" id="period"><option value="${day.slice(0, 7)}">Bulan ini</option><option value="${day.slice(0, 4)}">Tahun ini</option></select></label></header>
       <div id="totals">${summary()}</div>
       <div class="zis-grid">${['mal', 'infak', 'sedekah'].map((k) => `<button class="btn soft" data-charity="${k}">+ ${k === 'mal' ? 'Zakat' : Z.kategori[k]}</button>`).join('')}</div>
       <p>Infak dan sedekah bersifat sukarela, tanpa nisab atau haul. Catat pembayaran yang sudah dilakukan. Ragad tidak menerima atau menyalurkan dana.</p>
@@ -77,9 +88,12 @@ export function renderZakat(page) {
         .map(([k, v]) => `<option value="${k}">${v}</option>`)
         .join('')}</select></label><div id="records">${records(day.slice(0, 7))}</div></details>
     </section>
+    </div>
+    <div class="zakat-calculators">
+    ${zakatCard(true,z)}
     <section class="card mvp-form">
-      ${z.due || z.annual ? '<button type="button" class="btn soft" id="dates">Unduh pengingat kalender</button>' : ''}
       <h2>Harta dan haul</h2>
+      ${z.due || z.annual ? '<button type="button" class="btn soft" id="dates">Unduh pengingat kalender</button>' : ''}
       <div class="mvp-actions"><button class="btn soft" id="add-gold">+ Emas simpanan</button><a class="btn soft" href="#assets">Kelola aset</a></div>
       <details ${!z.fresh || due ? 'open' : ''}><summary>Atur harga, haul & pengingat</summary>
       <form id="tracker">
@@ -118,8 +132,9 @@ export function renderZakat(page) {
           .join('') || '<p>Belum ada histori.</p>'
       }</details>
     </section>
+    </div>
     <details class="card mvp-form"><summary>Zakat fitrah</summary>
-    <section class="card zakat-calc">
+    <section class="zakat-calc">
       <div class="card-head"><h2>${tr('Zakat Fitrah')}</h2></div>
       <div class="zakat-kpis">
         <div><small>${tr('Anggota keluarga')}</small><b>${config.fitrahPeople}</b></div>
