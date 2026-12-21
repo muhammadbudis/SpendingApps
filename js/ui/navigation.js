@@ -1,3 +1,4 @@
+import {demo} from '../config/demo.js';
 // Slide-out menu, swipe between pages, horizontal sliders.
 import { t as tr } from '../core/i18n.js';
 import { money } from '../core/format.js';
@@ -26,7 +27,7 @@ export function initSlider(el) {
 }
 
 // ---------- slide-out menu & swipe between pages ----------
-export const MENU = [['home', 'home', 'Beranda'], ['tx', 'list', 'Transaksi'], ['reports', 'chart', 'Laporan'], ['assets', 'wallet', 'Aset'], ['automation', 'clock', 'Otomasi'], ['budgets', 'target', 'Anggaran'], ['goals', 'flag', 'Target Tabungan'], ['zakat', 'gift', 'Zakat & Kebaikan']];
+export const MENU = [['home', 'home', 'Beranda'], ['summary','calendar','Ringkasan'], ['tx', 'list', 'Transaksi'], ['reports', 'chart', 'Laporan'], ['assets', 'wallet', 'Aset'], ['automation', 'clock', 'Otomasi'], ['budgets', 'target', 'Anggaran'], ['goals', 'flag', 'Target Tabungan'], ['zakat', 'gift', 'Zakat & Kebaikan']];
 export const MAIN = MENU.map(([r]) => r);
 export function openDrawer() {
   const d = $('#drawer');
@@ -44,6 +45,10 @@ export function openDrawer() {
       <div class="side-label">${tr('Pengaturan')}</div>
       ${a(['categories', 'grid', 'Kelola kategori'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}${accountChip()}
       <p class="muted small" style="padding:10px 14px 0">${tr('Tips: geser layar ke kiri/kanan untuk pindah menu.')}</p></div></aside>`;
+  if (demo) {
+    for (const r of ['advisor','automation','data']) d.querySelector('a[href="#'+r+'"]')?.remove();
+    d.querySelector('a[href="#settings"] span').textContent='Profil demo';
+  }
   d.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('open')));
   $$('[data-x], a', d).forEach((el) => el.addEventListener('click', closeDrawer));

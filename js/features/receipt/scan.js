@@ -1,3 +1,4 @@
+import { demo } from '../../config/demo.js';
 // "Scan struk": photo -> read (on-device OCR, or Claude if the user turned it on) -> parse ->
 // match to the month's budget and a wallet -> open the transaction form already filled in.
 // Saving the transaction from the chosen wallet is what lowers that bank / cash balance.
@@ -61,6 +62,7 @@ export function toPreset(r, thumb = '') {
 const STEP = { load: 'Menyiapkan pembaca struk…', read: 'Membaca struk…', ai: 'Claude sedang membaca struk…', prep: 'Merapikan foto…' };
 
 export function openScanSheet() {
+  if (demo) return;
   const sheet = $('#sheet');
   if (sheet.open) sheet.close();
   sheet.innerHTML = `<div class="sheet-in rscan" id="rscan"><div class="grab"></div>

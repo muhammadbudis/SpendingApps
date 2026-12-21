@@ -25,7 +25,7 @@ import { bindTxRows, donutCard, sectionPicker, txRow } from '../ui/widgets.js';
 const HOME_MODULES = [
   ['wallets', 'wallet', 'Dompet', 'gold'],
   ['budgets', 'target', 'Anggaran', 'orange'],
-  ['automation', 'clock', 'Otomasi', 'blue'],
+  ['summary','calendar','Ringkasan','blue'],
   ['calendar', 'calendar', 'Agenda', 'green'],
 ];
 

@@ -1,6 +1,7 @@
+import { demo } from '../config/demo.js';
 // IndexedDB storage. Transactions in "transactions", settings/budgets/wallets in "kv".
 // Everything stays in this browser.
-const DB_NAME = 'catatan-belanja';
+const DB_NAME = demo ? 'ragad-preview-v1' : 'catatan-belanja';
 const TX = 'transactions';
 const KV = 'kv';
 

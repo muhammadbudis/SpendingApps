@@ -1,6 +1,17 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.8.0',
+    id: {
+      features: ['Coba Ragad tanpa akun dengan data contoh Keluarga Aruna.', 'Buka Ringkasan untuk membandingkan dompet dan melihat kalender transaksi.', 'Pilih tanggal untuk melihat rincian atau mencatat transaksi.'],
+      fixes: []
+    },
+    en: {
+      features: ['Explore Ragad without an account using the Aruna family sample data.', 'Compare wallets and view the transaction calendar in Summary.', 'Select a day to view details or add a transaction.'],
+      fixes: []
+    }
+  },
+  {
     version: '6.7.1',
     id: { features: ['Tampilan Beranda dan navigasi kembali seperti versi 6.6.1.', 'Buka Zakat & Kebaikan langsung dari ringkasan saldo.'], fixes: ['Video 3D dan demo interaktif kembali ke halaman perkenalan.'] },
     en: { features: ['The 6.6.1 dashboard and navigation are back.', 'Open the haul tracker directly from Home.'], fixes: ['Restored the 3D video and interactive demo.'] }

@@ -1,9 +1,14 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
 const PREFIX = 'ragad-shell:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v70';
+const CACHE = PREFIX + 'v6.8.0';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
+  'css/studio.css',
+  'js/config/demo.js',
+  'js/features/demo.js',
+  'js/features/demo-home.js',
+  'js/pages/summary.js',
   'css/mvp.css',
   'js/config/zakat-config.js',
   'js/core/tracker-data.js',

@@ -1,3 +1,4 @@
+import { demo } from '../config/demo.js';
 import { Z } from '../config/zakat-config.js';
 import { givingFields, incomeResult } from '../features/giving.js';
 import { tracking, observe } from '../features/zakat.js';
@@ -198,7 +199,7 @@ export function openTxSheet(existing, preset = {}) {
     const nextYm = shiftMonth(v.date.slice(0, 7), 1);
     sheet.innerHTML = `<form class="sheet-in txs" id="txf" novalidate><div class="grab"></div>
       <div class="sheet-head"><h2>${tr(existing ? 'Ubah transaksi' : 'Transaksi baru')}</h2><span class="hd-acts">
-        ${existing ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
+        ${existing || demo ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
         <button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></span></div>
       ${v.receipt ? receiptBanner(v.receipt) : ''}
       <div class="ttabs" id="ttype" role="tablist">${MODES.map(([k, label, icon]) => `<button type="button" role="tab" data-v="${k}" class="m-${k}" aria-pressed="${v.mode === k}" aria-label="${tr(label)}" title="${tr(label)}"><span class="ti">${ic(icon)}</span><span class="tl">${tr(label)}</span></button>`).join('')}</div>

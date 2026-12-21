@@ -1,3 +1,4 @@
+import { demo } from '../config/demo.js';
 // Optional cloud sync with Google sign-in (Firebase Auth + Cloud Firestore).
 // Enabled when there is a Firebase web config: either in js/config/firebase-config.js (all devices),
 // or pasted in the app (stored on this device; a "link sambungan" carries it to other devices). Data layout:
@@ -31,7 +32,7 @@ export function parseConfig(input) {
 function storedConfig() {
   try { return parseConfig(JSON.parse(localStorage.getItem(LS_KEY) || 'null')); } catch { return null; }
 }
-const firebaseConfig = parseConfig(fileConfig || {}) || storedConfig();
+const firebaseConfig = demo ? null : parseConfig(fileConfig || {}) || storedConfig();
 export const configSource = () => (parseConfig(fileConfig || {}) ? 'file' : storedConfig() ? 'device' : '');
 export function saveConfig(cfg) { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }
 export function forgetConfig() { localStorage.removeItem(LS_KEY); }

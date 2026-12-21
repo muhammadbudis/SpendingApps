@@ -1,3 +1,5 @@
+import { demo } from './config/demo.js';
+import { prepareDemo, demoBar } from './features/demo.js';
 import { monitor,eventCount } from './services/metrics.js';
 // Entry point: loads data, wires global events, starts the app.
 import { cleanItems, cleanMeta } from './core/sanitize.js';
@@ -24,13 +26,26 @@ import { go, render, renderNav, route } from './ui/shell.js';
 // ---------- start ----------
 export async function main() {
   // opened from a "link sambungan": store the Firebase config, then start again with it
-  if (cloud.takeConfigFromLink()) { location.reload(); return; }
+  if (!demo && cloud.takeConfigFromLink()) { location.reload(); return; }
   window.addEventListener('hashchange', go);
   window.addEventListener('resize', () => renderNav());
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); state.deferredInstall = e; if (route === 'settings') render(); });
   $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') e.target.close(); });
   document.body.insertAdjacentHTML('beforeend', '<div class="drawer" id="drawer" hidden></div>');
   initSwipe();
+  if (demo) {
+    demoBar();
+    try {
+      await prepareDemo();
+      initAutoHide();
+      initTitleCase();
+      go();
+    } catch (error) {
+      console.error(error);
+      $('#page').innerHTML = '<section class="card">Demo belum bisa dibuka. Izinkan penyimpanan lokal atau <a href="landing.html">kembali ke Ragad</a>.</section>';
+    }
+    return;
+  }
   cloud.onChange(() => { renderNav(); if (route === 'settings' || route === 'more') render(); });
   await cloud.init({
     getItems: () => state.items,

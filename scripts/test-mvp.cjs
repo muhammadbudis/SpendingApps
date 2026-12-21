@@ -170,6 +170,33 @@ async function run() {
         assert(overflow <= 1, route + ' overflow ' + overflow + ' at ' + width);
       }
     }
+    await p.goto(origin + '/index.html?demo=1#home');
+    await p.waitForSelector('#try-income');
+    const count = () => p.evaluate(() => app.state.items.length);
+    const seeded = await count();
+    assert(seeded > 4);
+    await click('#try-income');
+    await click('#txf [type=submit]');
+    await p.waitForFunction(n => app.state.items.length === n+1, seeded);
+    await p.goto(origin + '/index.html?demo=1#summary');
+    await p.reload();
+    await p.waitForSelector('.wallet-select');
+    assert.equal(await count(),seeded+1);
+    for(const i of [0,1]) await click('.wallet-select[data-index="'+i+'"]');
+    assert.equal(await p.locator('.wallet-select[aria-pressed=true]').count(),2);
+    await click('[data-kind=income]');
+    await click('[data-day$="-01"]');
+    await p.waitForSelector('#day-add');
+    for(const width of [360,768,1366]){
+      await p.setViewportSize({width,height:840});
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'summary '+width);
+    }
+    p.once('dialog', d=>d.accept());
+    await click('#restart-demo');
+    await p.waitForSelector('#try-income');
+    assert.equal(await count(),seeded);
+    await click('.demo-bar .demo-start');
+    await p.waitForFunction(()=>window.app?.state.items.length===4);
     assert.equal(errors.length, 0);
     console.log('Mobile transactions, ZIS, haul, gold, SW offline restore/save and 32 layout checks OK');
   } finally {

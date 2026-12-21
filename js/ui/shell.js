@@ -1,3 +1,7 @@
+import { renderSummary } from '../pages/summary.js';
+import { renderDemoHome } from '../features/demo-home.js';
+import { demoProfile } from '../features/demo.js';
+import { demo } from '../config/demo.js';
 import { observe } from '../features/zakat.js';
 // Routes, bottom nav / sidebar, top bar, render() and toast().
 import { t as tr, locale } from '../core/i18n.js';
@@ -32,7 +36,8 @@ import { titleCase } from './titlecase.js';
 
 // ---------- shell ----------
 export const ROUTES = {
-  home: { title: 'Beranda', render: renderHome, nav: 'home' },
+  summary: { title:'Ringkasan', render:renderSummary, nav:'summary' },
+  home: { title: 'Beranda', render: demo ? renderDemoHome : renderHome, nav: 'home' },
   tx: { title: 'Transaksi', render: renderTx, nav: 'tx' },
   advisor: { title: 'Saran AI', render: renderAdvisor, nav: 'advisor', back: 'more' },
   reports: { title: 'Laporan', render: renderReports, nav: 'reports' },
@@ -56,6 +61,7 @@ export let route = 'home';
 export const sideMini = () => document.documentElement.classList.contains('side-mini');
 export function setSideMini(on) {
   document.documentElement.classList.toggle('side-mini', on);
+  if(demo) return;
   try { localStorage.setItem('sideMini', on ? '1' : ''); } catch {}
 }
 export function renderNav() {
@@ -63,8 +69,10 @@ export function renderNav() {
     `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
   $('#nav').innerHTML = `
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
+    <label class="side-search side-only">${ic('search')}<input type="search" placeholder="Cari menu" aria-label="Cari menu"></label>
     <div class="side-label side-only">${tr('Keuangan')}</div>
     ${item('home', 'home', 'Beranda')}
+    ${item('summary','calendar','Ringkasan','side-only')}
     ${item('tx', 'list', 'Transaksi')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
     ${item('reports', 'chart', 'Laporan')}
@@ -80,8 +88,22 @@ export function renderNav() {
       ${item('categories', 'grid', 'Kelola kategori')}
       ${item('data', 'data', 'Impor & Ekspor')}
       ${item('settings', 'settings', 'Pengaturan')}
-      ${accountChip()}</div>
+      ${demo?'<a href="#settings" class="demo-identity"><b>AR</b><span>Keluarga Aruna<small>Profil demo</small></span></a>':accountChip()}</div>
     ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
+  if (demo) {
+    for(const r of ['advisor','automation','data']) $('#nav a[href="#'+r+'"]')?.remove();
+    $('#nav a[href="#settings"] span').textContent='Profil demo';
+  }
+  const search=$('#nav input[type=search]');
+  search.oninput=()=>{
+    const q=search.value.trim().toLowerCase();
+    $$('#nav a').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q));
+    $$('#nav .side-label').forEach(el=>el.hidden=!!q);
+  };
+  search.onkeydown=e=>{
+    if(e.key==='Enter') $('#nav a:not([hidden])')?.click();
+    if(e.key==='Escape'){search.value='';search.oninput();}
+  };
   $('#fab').onclick = () => openTxSheet();
   $('#side-toggle').onclick = () => { setSideMini(!sideMini()); renderNav(); };
   $$('#nav a').forEach((a) => { if (!a.title) a.title = a.textContent.trim(); });
@@ -99,6 +121,13 @@ export function renderTop(extra = '') {
     if (state.items.length) extra = `<button class="btn primary desktop-entry" id="tb-add">${ic('plus')}${tr('Transaksi baru')}</button>`;
   }
   if (route === 'reports') sub = tr('Analisa kebiasaan keuanganmu.');
+  if(route==='summary') sub='Dompet dan kalender transaksi';
+  if(demo && route==='settings') title='Profil demo';
+  if(demo && route==='home'){
+    title='Halo, Keluarga Aruna';
+    sub=new Date().toLocaleDateString('id-ID',{dateStyle:'full'});
+    extra='<button class="btn primary desktop-entry" id="tb-add">'+ic('plus')+'Catat</button>';
+  }
   const eye = `<button class="icon-btn" id="hide-btn" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;
   if (route === 'reports') extra = `<button class="icon-btn" id="export-btn" aria-label="${tr('Ekspor CSV')}">${ic('download')}</button>` + extra;
   if (route === 'tx') extra = `<details class="tb-add-menu" id="tb-add-menu">
@@ -113,6 +142,7 @@ export function renderTop(extra = '') {
   if (route === 'tx') extra = `<button class="tb-btn direct-bulk" id="paste-grid">${ic('grid')}<span>${tr('Tempel tabel')}</span></button>` + extra;
   if (route === 'goals') extra = `<button class="tb-btn tb-scan" id="tb-goal" aria-label="${tr('Buat target')}" title="${tr('Buat target')}">${ic('plus')}<span>${tr('Buat target')}</span></button>` + extra;
   $('#topbar').innerHTML = `${back}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
+  if(demo) $('#tb-scan')?.remove();
   $('#hide-btn').onclick = toggleHidden;
   $('#menu-btn').onclick = openDrawer;
   $('#export-btn')?.addEventListener('click', exportPeriod);
@@ -137,14 +167,15 @@ export function render() {
   const pg = $('#page');
   document.documentElement.dataset.route = route;
   observe(route === 'zakat' && !state.zakat.tracker)?.catch(() => toast('Gagal menyimpan riwayat haul.'));
-  r.render(pg);
+  if(demo && ['more','settings','advisor','automation','data'].includes(route)) demoProfile(pg);
+  else r.render(pg);
   pg.insertAdjacentHTML('afterbegin', pagerDots());
   if (state.slideDir) { pg.classList.remove('slide-left', 'slide-right'); void pg.offsetWidth; pg.classList.add('slide-' + state.slideDir); state.slideDir = ''; }
 }
 
 export function go() {
   const h = location.hash.slice(1).split('?')[0];
-  route = ROUTES[h] ? h : 'home';
+  route = Object.hasOwn(ROUTES,h) ? h : 'home';
   render();
   window.scrollTo(0, 0);
 }

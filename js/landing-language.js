@@ -1,4 +1,12 @@
 const landingEnglish = {
+  "Demo tanpa akun": "No account needed",
+  "Coba Ragad dengan data Keluarga Aruna": "Try Ragad with the Aruna family’s sample data",
+  "Kalender belanja": "Spending calendar",
+  "Pilih dompet dan lihat pengeluaran per hari.": "Select wallets and view daily spending.",
+  "Anggaran bulanan": "Monthly budget",
+  "Cek sisa anggaran tiap kategori.": "Check the remaining budget in each category.",
+  "Nisab & haul": "Nisab & haul",
+  "Pantau harta dan tanggal zakat tahunan.": "Track your assets and annual zakat date.",
   "Gratis": "Free",
   "Mulai mencatat": "Start tracking",
   "Mulai gratis": "Start for free",

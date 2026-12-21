@@ -1,6 +1,8 @@
+import {demo} from '../config/demo.js';
 // Device-only counters. Workspace-scoped. No amounts, error messages or event payloads.
 import { workspaceKey } from '../core/db.js';
 export function eventCount(name) {
+  if(demo) return;
   try {
     const key = 'ragad-metrics:' + workspaceKey();
     const data = JSON.parse(localStorage.getItem(key) || '{}');

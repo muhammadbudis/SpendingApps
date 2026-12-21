@@ -1,0 +1,61 @@
+// Local product preview. No cloud credentials, personal backups or repository metadata.
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const types = {
+  html: 'text/html',
+  css: 'text/css',
+  js: 'text/javascript',
+  webmanifest: 'application/manifest+json',
+  json: 'application/json',
+  jpg: 'image/jpeg',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  woff2: 'font/woff2',
+  mp4: 'video/mp4',
+};
+const files = new Set([
+  'landing.html',
+  'index.html',
+  'privasi.html',
+  'version.json',
+  'sw.js',
+  'manifest.webmanifest',
+  'data/gold.json',
+]);
+for (const dir of ['js', 'assets', 'css']) {
+  for (const file of fs.readdirSync(path.join(root, dir), { recursive: true })) {
+    if (/\.(?:js|css|png|jpg|svg|woff2|mp4)$/.test(file)) files.add(dir + '/' + file.replaceAll('\\', '/'));
+  }
+}
+http
+  .createServer((req, res) => {
+    const file = req.url.split('?')[0].slice(1) || 'landing.html';
+    if (!files.has(file) || !['GET', 'HEAD'].includes(req.method)) {
+      res.writeHead(404);
+      return res.end();
+    }
+    res.setHeader('Content-Type', types[path.extname(file).slice(1)]);
+    res.setHeader('Cache-Control', 'no-cache');
+    if (file === 'js/config/firebase-config.js')
+      return res.end('export const firebaseConfig=null,vapidKey=""');
+    const src = path.join(root, file);
+    const size = fs.statSync(src).size;
+    const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+    const start = range ? Number(range[1]) : 0,
+      end = range && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+    if (start > end) {
+      res.writeHead(416);
+      return res.end();
+    }
+    if (range) {
+      res.statusCode = 206;
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+    }
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', end - start + 1);
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(src, { start, end }).pipe(res);
+  })
+  .listen(4173, '127.0.0.1');
