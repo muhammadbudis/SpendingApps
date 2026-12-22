@@ -9,7 +9,7 @@ import { emergencyWallets } from '../features/health.js';
 
 export const DEFAULT_TAG_GROUP = 'Detail Harian Lupa Di Catat';
 
-const defaultSettings = () => ({ hide: false, theme: 'system', autoHide: true, autoHideSec: 30, budgetAlerts: true, alertAt: 80, notify: false, emergencyWallets: null });
+const defaultSettings = () => ({ hide: false, theme: 'system', palette: 'forest', typeface: 'dm', autoHide: true, autoHideSec: 30, budgetAlerts: true, alertAt: 80, notify: false, emergencyWallets: null });
 
 // ---------- state ----------
 export const state = {

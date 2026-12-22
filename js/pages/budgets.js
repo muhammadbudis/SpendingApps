@@ -1,10 +1,11 @@
 // Anggaran (monthly budgets) page, the month editor, and the single-row sheet.
 // Numbers come from js/features/budget-model.js, the same functions the Transaksi page uses.
+import { demo } from '../config/demo.js';
 import { LIMITS, safeKey } from '../core/sanitize.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
-import { t as tr } from '../core/i18n.js';
-import { formatInput, colorOf, initials, money, monthName, monthShort, num, shiftMonth, today, avText, iconOf } from '../core/format.js';
+import { lang, t as tr } from '../core/i18n.js';
+import { isHidden, formatInput, colorOf, initials, money, monthName, monthShort, num, shiftMonth, today, avText, iconOf } from '../core/format.js';
 import { inMonth, months, saveSettings, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { alertRows, checkBudgets, notifyPermission, rowName } from '../features/budget-alerts.js';
@@ -166,32 +167,56 @@ export function renderBudgets(page) {
   state.bmonth ||= today().slice(0, 7);
   const ym = state.bmonth;
   const rows = budgetRows(ym);
-  const notifOff = state.settings.budgetAlerts && !(state.settings.notify && notifyPermission() === 'granted') && notifyPermission() !== 'unsupported';
+  const notifOff = !demo && state.settings.budgetAlerts && !(state.settings.notify && notifyPermission() === 'granted') && notifyPermission() !== 'unsupported';
   const groups = budgetGroups(ym).map((g) => groupSummary(ym, g));
   const exp = groups.filter((g) => !g.saving && g.amount), sav = groups.filter((g) => g.saving && g.amount);
   const tb = exp.reduce((a, g) => a + g.amount, 0), ts = exp.reduce((a, g) => a + g.spent, 0);
   const sb = sav.reduce((a, g) => a + g.amount, 0), ss = sav.reduce((a, g) => a + g.spent, 0);
   const r = alertRows(ym).filter((b) => b.pct * 100 >= state.settings.alertAt);
-  const o = r.filter((b) => b.pct > 1).length;
-  const body = `<div class="budget-workspace"><section class="hero"><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
+  const label = (id, en) => lang === 'en' ? en : id;
+  const gaps = groups.filter(g => !g.saving).flatMap(g => g.unbudgeted.map(u => ({ ...u, cat:g.cat }))).sort((a,b) => b.spent - a.spent);
+  const alerts = r.sort((a,b) => b.pct - a.pct);
+  const used = Math.round(ts / Math.max(1,tb) * 100);
+  const body = `<div class="budget-workspace">
+    ${!rows.length ? setupCard(ym) : ''}
+    <section class="hero plan-hero" ${rows.length ? "" : "hidden"}><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
       <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
-    <div class="progress" style="background:rgb(255 255 255 / .2);margin-top:10px"><i style="width:${Math.min(100, (ts / Math.max(1, tb)) * 100)}%;background:#fff"></i></div>
-    <div class="small" style="opacity:.88;margin-top:8px">${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}${sb ? ' · ' + tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) }) : ''}</div>${dailyBudgetHint(ym, tb, ts)}</section>
-    ${o ? `<details class="card expense-group"><summary>${ic('chev')}<span class="neg">${tr('{n} lewat batas', { n: o })}</span></summary><div class="spending-links expense-grid">
-      ${r.filter(b => b.pct > 1).map(b => `<button data-spending="${esc(b.cat)}" data-sub="${esc(b.sub || '')}">
-        <span>${esc(rowName(b))}</span><b class="neg">${money(b.spent - b.amount)}</b>${ic('right')}</button>`).join('')}</div></details>` : ''}
-    <div class="budget-register">
-    ${r.length > o ? `<div class="bsum"><span class="warnc">${tr('{n} hampir habis', { n: r.length - o })}</span></div>` : ''}
+    ${tb ? `<div class="plan-used"><span>${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}</span><b>${isHidden() ? '' : used + '%'}</b></div>
+    <div class="progress"><i style="width:${isHidden() ? 0 : Math.min(100,used)}%"></i></div>${dailyBudgetHint(ym,tb,ts)}` : ''}
+    ${sb ? `<p class="small">${tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) })}</p>` : ''}</section>
+    <div class="plan-tabs">
+      <button data-plan="all" aria-pressed="true">${tr('Semua')}</button>
+      <button data-plan="alerts" aria-pressed="false">${label('Perlu dicek','Review')} <b>${alerts.length}</b></button>
+      <button data-plan="gaps" aria-pressed="false">${label('Belum diatur','Unplanned')} <b>${gaps.length}</b></button>
+    </div>
+    <section class="card plan-list" data-panel="alerts" hidden>
+      <h2>${label('Hampir habis & lewat batas','Near or over budget')}</h2>
+      <p class="muted small">${alerts.length ? label('Pilih pos untuk melihat transaksinya.','Choose a budget to view transactions.') : label('Belum ada pos yang mencapai batas peringatan.','No budget alerts yet.')}</p>
+      ${alerts.map(b => `<button data-spending="${esc(b.cat)}" data-sub="${esc(b.sub || '')}">
+        <span>${esc(b.group ? tr(b.cat) : rowName(b))}<small>${b.group || !b.sub ? tr('Total') : esc(b.cat)}</small></span>
+        <strong class="${b.pct > 1 ? 'neg' : ''}">${label(b.pct > 1 ? 'Lebih' : 'Sisa', b.pct > 1 ? 'Over' : 'Left')} ${money(Math.abs(b.spent-b.amount))}</strong>${ic('right')}</button>`).join('')}
+    </section>
+    <section class="card plan-list" data-panel="gaps" hidden>
+      <h2>${label('Belanja tanpa anggaran khusus','Spending without a budget')}</h2>
+      <p class="muted small">${gaps.length ? label('Belanja ini bisa sudah masuk total kategori.','These amounts may already count toward category totals.') : label('Tidak ada belanja tanpa anggaran.','All spending is covered.')}</p>
+      ${gaps.map(b => `<button data-addbud="${esc(b.cat)}" data-sub="${esc(b.sub)}"><span>${esc(b.sub || b.cat)}<small>${b.sub ? esc(b.cat) : label('Lihat transaksi','View transactions')}</small></span><strong>${money(b.spent)}</strong>${ic(b.sub ? 'plus' : 'right')}</button>`).join('')}
+    </section>
+    <div class="budget-register" data-panel="all">
+    <div class="bgrid overview-cards">${groups.map((g) => groupCard(ym, g.cat)).join('')}</div>
     ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
-    <div class="bgrid overview-cards">${groups.map((g) => groupCard(ym, g.cat)).join('')}</div></div></div>`;
+    </div></div>`;
   const nav = budgetMonthNav();
   page.innerHTML = `${nav.html}
     ${body}
     ${notifOff ? `<button class="alert warn" id="bnotif"><span class="mi">${ic('bell')}</span><span class="txt"><b>${tr('Aktifkan notifikasi anggaran')}</b><small>${tr('Dapat pemberitahuan di HP saat sub kategori hampir habis atau lewat batas, dan saat bulan baru dimulai.')}</small></span><span class="chev">${ic('right')}</span></button>` : ''}
-    ${rows.length ? '' : setupCard(ym)}
+    <details class="card plan-tools"><summary>${label("Impor & kelola kategori","Import & manage categories")}</summary>
     <div class="bimport-row"><button type="button" class="btn ghost" id="bimport">${ic('upload')}${tr('Impor anggaran')}</button><button type="button" class="btn ghost" id="btpl">${ic('download')}${tr('Unduh template')}</button></div>
     <p class="small muted bimport-note">${tr('Impor dari Excel / CSV dengan kolom Kategori, Sub Kategori, Anggaran. Hanya anggaran {m} yang diisi, transaksi tidak berubah.', { m: monthName(ym) })}</p>
-    <a class="btn ghost block" href="#categories">${ic('grid')}${tr('Kelola kategori & sub kategori')}</a>`;
+    <a class="btn ghost block" href="#categories">${ic('grid')}${tr('Kelola kategori & sub kategori')}</a></details>`;
+  page.querySelectorAll('[data-plan]').forEach(btn => btn.onclick = () => {
+    page.querySelectorAll('[data-plan]').forEach(button => button.setAttribute('aria-pressed',String(button === btn)));
+    page.querySelectorAll('[data-panel]').forEach(panel => panel.hidden = panel.dataset.panel !== btn.dataset.plan);
+  });
   nav.bind(page, {
     onPrev: () => { state.bmonth = shiftMonth(state.bmonth, -1); render(); },
     onNext: () => { state.bmonth = shiftMonth(state.bmonth, 1); render(); },

@@ -172,6 +172,14 @@ async function run() {
       app: 'export const initializeApp=()=>({})',
       auth: `export const getAuth=()=>({}), getRedirectResult=async()=>null,
         onAuthStateChanged=(_,cb)=>{window.authChange=cb;cb({uid:'b'})},
+        GoogleAuthProvider=class { setCustomParameters(){} },
+        signInWithPopup=async()=>{
+          if (!window.retryLogin) {
+            window.retryLogin=true;
+            throw Object.assign(new Error('mock blocked'),{code:'auth/popup-blocked'});
+          }
+          await window.authChange({uid:'b'});
+        },
         signOut=()=>window.authChange(null)`,
       firestore: 'export const getFirestore=()=>({}),doc=()=>({}),getDoc=async()=>{throw Error("offline")}',
     };
@@ -191,7 +199,13 @@ async function run() {
     assert(
       await page.evaluate(() => app.db.workspaceKey() === 'catatan-belanja-guest' && !app.state.items.length),
     );
-    console.log('Mock Auth offline account change and sign-out OK');
+    await page.click('#wl-google',{timeout:6000});
+    await page.waitForSelector('.wl-err:not([hidden])',{timeout:6000});
+    assert.match(await page.innerText('.wl-err'), /pop-up/i);
+    await page.click('#wl-google',{timeout:6000});
+    await page.waitForSelector('#welcome',{state:'hidden',timeout:6000});
+    assert(await page.evaluate(() => app.db.workspaceKey() === 'catatan-belanja-personal-b'));
+    console.log('Mock Auth offline account change, sign-out and popup retry OK');
   } finally {
     await browser.close();
   }

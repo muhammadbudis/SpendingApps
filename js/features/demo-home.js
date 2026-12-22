@@ -57,7 +57,21 @@ export function renderDemoHome(page) {
     ${bills.map((e) => `<a href="#maintenance" class="demo-row"><i>${ic('bell')}</i><span>${esc(e.title)}<small>${esc(e.dueDate)}</small></span></a>`).join('') || 'Tidak ada pengingat.'}</section>
     <section class="card"><header><h2>Target tabungan</h2><a href="#goals">Rincian</a></header>
     ${state.goals.map((g) => `<a class="demo-goal" href="#goals">${esc(g.name)}<small>${money(g.saved)} dari ${money(g.target)}</small>${isHidden() ? '' : `<progress aria-label="Progres tabungan" max="${Number(g.target) || 1}" value="${Number(g.saved) || 0}"></progress>`}</a>`).join('')}</section>
-    <a class="demo-convert" href="index.html"><b>Siap mencatat keuanganmu?</b><small>Mulai dari ruang pribadi yang terpisah.</small><span>Mulai pakai Ragad →</span></a></aside></div>`;
+    <a class="demo-convert" href="index.html?start=demo"><b>Siap mencatat keuanganmu?</b><small>Data contoh tidak ikut dipindahkan.</small><span>Mulai gratis →</span></a><button id="share-demo" class="btn ghost">Bagikan demo Ragad</button><small id="share-status" role="status"></small></aside></div>`;
+  page.querySelector('#share-demo').onclick = async () => {
+    const url = new URL('index.html?demo=1', location.href).href;
+    const status = page.querySelector('#share-status');
+    try {
+      if (navigator.share && !['localhost','127.0.0.1'].includes(location.hostname)) {
+        await navigator.share({ title: 'Ragad', text: 'Coba atur anggaran keluarga dengan data contoh.', url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        status.textContent = 'Tautan demo disalin. Catatan pribadi tidak disertakan.';
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') status.textContent = 'Salin tautan demo ini: ' + url;
+    }
+  };
   const tip = page.querySelector('#try-income');
   if (tip) {
     tip.onclick = () => {

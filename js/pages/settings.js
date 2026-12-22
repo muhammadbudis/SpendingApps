@@ -1,4 +1,4 @@
-import { hasCharityTools } from '../config/edition.js';
+import { hasCharityTools, mountPlan } from '../config/edition.js';
 // Pengaturan (settings) page.
 import { t as tr, lang, setLang } from '../core/i18n.js';
 import { allWallets, saveSettings, state } from '../core/state.js';
@@ -19,9 +19,17 @@ import { render, toast } from '../ui/shell.js';
 export function applyTheme() {
   const t = state.settings.theme;
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  try { localStorage.setItem('theme', t); } catch {}
+  const root = document.documentElement;
+  root.dataset.palette = state.settings.palette === 'burgundy' ? 'burgundy' : 'forest';
+  root.dataset.typeface = state.settings.typeface === 'native' ? 'native' : 'dm';
+  try {
+    localStorage.setItem('theme', t);
+    localStorage.setItem('palette', root.dataset.palette);
+    localStorage.setItem('typeface', root.dataset.typeface);
+  } catch {}
   const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  $$('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#101413' : '#f5f7f4'));
+  root.toggleAttribute('data-night', dark);
+  $$('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', root.dataset.palette === 'burgundy' ? (dark ? '#1e141a' : '#fcf7f6') : (dark ? '#101413' : '#f5f7f4')));
 }
 export function renderSettings(page) {
   const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
@@ -33,6 +41,10 @@ export function renderSettings(page) {
     <div class="card" style="display:flex;flex-direction:column;gap:16px">
       <div class="field"><span>${ic('globe')} ${tr('Bahasa')}</span>${seg('slang', [['id', 'Bahasa Indonesia'], ['en', 'English']], lang)}</div>
       <div class="field"><span>${tr('Tema')}</span>${seg('stheme', [['system', tr('Otomatis')], ['light', tr('Terang')], ['dark', tr('Gelap')]], state.settings.theme)}</div>
+      <div class="field"><span>${lang === 'en' ? 'Colour' : 'Warna'}</span>${seg('palette', [['forest',lang === 'en' ? 'Forest' : 'Hijau'],['burgundy','Burgundy']], state.settings.palette)}</div>
+      <div class="field"><span>Font</span>${seg('typeface', [['dm','DM Sans'],['native',lang === 'en' ? 'System' : 'Sistem']], state.settings.typeface)}
+        <small class="muted">${lang === 'en' ? 'System uses the built-in font on your device.' : 'Sistem mengikuti font bawaan perangkat, termasuk iPhone.'}</small></div>
+      <div class="style-sample"><span>${lang === 'en' ? 'Preview' : 'Contoh tampilan'}</span><strong>Rp1.250.000</strong></div>
     </div>
     <div class="section-title">${tr('Privasi')}</div>
     <div class="menu">
@@ -101,6 +113,7 @@ export function renderSettings(page) {
     };
   });
   page.insertAdjacentHTML('beforeend', `<a class="card review-link" href="#data">${ic('data')}${tr('Impor & Ekspor')}${ic('right')}</a>`);
+  mountPlan(page,lang);
   bindAccount(page);
   $('#release-history', page).onclick = () => showReleaseNotes();
   $('#supdate', page).onclick = async () => {
@@ -113,7 +126,19 @@ export function renderSettings(page) {
   bindReceiptSettings(page);
   const changed = async () => { await saveSettings(); await syncNotifySetup(); render(); };
   $$('#slang button', page).forEach((b) => b.onclick = () => { setLang(b.dataset.v); render(); });
-  $$('#stheme button', page).forEach((b) => b.onclick = () => { state.settings.theme = b.dataset.v; saveSettings(); applyTheme(); render(); });
+  for (const [id, key] of [['stheme','theme'], ['palette','palette'], ['typeface','typeface']]) {
+    const group = page.querySelector('#' + id);
+    group.onclick = async event => {
+      const choice = event.target.closest('button');
+      if (!choice) return;
+      state.settings[key] = choice.dataset.v;
+      applyTheme();
+      group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === choice)));
+      if (key === 'theme') group.closest('details').querySelector('summary small').textContent = lang.toUpperCase() + ' · ' + choice.textContent;
+      try { await saveSettings(); }
+      catch { toast(lang === 'en' ? 'Could not save appearance' : 'Tampilan belum tersimpan'); }
+    };
+  }
   $('#shide', page).onchange = (e) => { state.settings.hide = e.target.checked; if (!e.target.checked) state.revealed = true; saveSettings(); render(); };
   $('#sauto', page).onchange = (e) => { state.settings.autoHide = e.target.checked; state.revealed = true; saveSettings(); armAutoHide(); render(); };
   $$('#sautosec button', page).forEach((b) => b.onclick = () => { state.settings.autoHideSec = Number(b.dataset.v); saveSettings(); armAutoHide(); render(); });

@@ -38,6 +38,7 @@ export function renderSummary(page) {
   const elapsed = month === today().slice(0, 7) ? Number(today().slice(-2)) : count;
   const amount = sum(rows),
     shown = day ? rows.filter((t) => t.date === day) : rows;
+  let limit = 25;
   const title = kind === 'expense' ? 'Pengeluaran' : 'Pemasukan';
   const wallet = (
     w,
@@ -70,8 +71,24 @@ export function renderSummary(page) {
     <section class="card"><div class="card-head"><h2>${title} · ${day ? Number(day.slice(-2)) + ' ' : ''}${monthName(month, 'short')}</h2>
     ${day ? '<button class="link" id="clear-day">Semua tanggal</button>' : ''}</div>
     ${day ? `<button class="btn soft" id="day-add">+ Catat tanggal ${Number(day.slice(-2))}</button>` : ''}
-    <div class="tx-list">${shown.map(txRow).join('') || '<p class="muted">Belum ada transaksi untuk pilihan ini.</p>'}</div></section></div></div>`;
-  const draw = () => renderSummary(page);
+    <div class="tx-list">${shown.slice(0, limit).map(txRow).join('') || '<p class="muted">Belum ada transaksi untuk pilihan ini.</p>'}</div>
+    ${shown.length > limit ? '<button class="btn soft" id="more-rows">Tampilkan lagi</button>' : ''}
+    </section></div></div>`;
+  const more = page.querySelector('#more-rows');
+  if (more) more.onclick = () => {
+    const list = page.querySelector('.tx-list');
+    const batch = document.createElement('div');
+    batch.innerHTML = shown.slice(limit, limit + 25).map(txRow).join('');
+    list.append(...batch.childNodes);
+    limit += 25;
+    more.hidden = limit >= shown.length;
+  };
+  const draw = () => {
+    const controls = 'button[data-index],button[data-kind],button[data-step],#current-month';
+    const index = [...page.querySelectorAll(controls)].indexOf(document.activeElement);
+    renderSummary(page);
+    page.querySelectorAll(controls)[index]?.focus({preventScroll:true});
+  };
   page.querySelectorAll('[data-index]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -107,6 +124,7 @@ export function renderSummary(page) {
       (b.onclick = () => {
         day = day === b.dataset.day ? '' : b.dataset.day;
         draw();
+        page.querySelector(day ? '#day-add' : '[data-day="' + b.dataset.day + '"]')?.focus({preventScroll:true});
         page.querySelector('#day-add')?.scrollIntoView({ block: 'nearest' });
       }),
   );

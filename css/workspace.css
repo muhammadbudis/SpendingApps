@@ -404,7 +404,9 @@
 .transaction-controls .txbar .icon-btn { width:44px; height:44px; box-shadow:none; }
 #tx-body .allocation { margin-block:var(--gap); }
 .page .bgrid .bgroup { border-top:4px solid var(--group-color,var(--line)); }
-.page .bgrid .bgroup[open] { grid-column:1/-1; }
+/* Keep budget categories and their expanded entries in reading order. */
+.page .budget-register .bgrid,
+.page .budget-register .bg-rows { grid-template-columns:minmax(0,1fr); }
 .page .report-overview .big-stats .stat { border:1px solid var(--line); box-shadow:none; }
 .page .report-overview .big-stats .stat:nth-child(-n+2) { background:var(--primary-soft); }
 .giving-head { display:grid; gap:var(--gap); }
@@ -415,7 +417,6 @@
 .page .zakat-actions .btn { min-height:46px; }
 @media(min-width:1000px) {
   .giving-head { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .page .bgrid.overview-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media(max-width:899px) {
   .page .transaction-controls { grid-template-columns:minmax(0,1fr); gap:8px; }

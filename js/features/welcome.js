@@ -1,8 +1,8 @@
 // First screen: sign in with Google (cloud sync) or carry on without an account.
 // The in-app Firebase setup remains a fallback for builds without an app-owned config.
 import * as cloud from '../services/cloud.js';
-import { t as tr } from '../core/i18n.js';
-import { $, APP_NAME, esc } from '../core/utils.js';
+import { lang, t as tr } from '../core/i18n.js';
+import { $, esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
 import { toast } from '../ui/shell.js';
 import { googleLogo } from './account.js';
@@ -21,31 +21,35 @@ service cloud.firestore {
 }
 `;
 
+const copyFor = (id,en) => lang === 'en' ? en : id;
+const start = new URLSearchParams(location.search).get('start');
+let requested = start === '1' || start === 'demo';
+
 function screen() {
-  const st = cloud.getStatus();
   const on = cloud.enabled();
+  const fromDemo = requested && start === 'demo';
   return `<div class="wl-card" role="dialog" aria-modal="true" aria-labelledby="wl-title">
-    <img class="wl-logo" src="assets/icons/icon-192.png" alt="">
-    <h1 id="wl-title">${APP_NAME}</h1>
-    <p class="wl-lead">${tr('Catat keuanganmu. Tahu kapan waktunya berzakat.')}</p>
-    <ul class="wl-points">
-      <li>${ic('refresh')}<span>${tr('Catat pemasukan pertama dalam beberapa ketukan')}</span></li>
-      <li>${ic('lock')}<span>${tr('Pantau nisab dan tanggal haul dari harta tercatat')}</span></li>
-      <li>${ic('drop')}<span>${tr('Catat infak dan sedekah kapan saja')}</span></li>
-    </ul>
-    ${on
-      ? `<button class="btn google wl-main" id="wl-google">${googleLogo()}${tr('Masuk dengan Google')}</button>`
-      : `<button class="btn google wl-main" id="wl-setup">${googleLogo()}${tr('Sambungkan ke Google')}</button>
-         <p class="wl-note">${tr('Pertama kali: sambungkan aplikasi ke Firebase (gratis, sekitar 5 menit, cukup sekali). Perangkat lain tinggal buka link sambungan.')}</p>`}
-    ${st.status === 'error' ? `<p class="wl-err">${esc(st.error)}</p>` : ''}
-    <button class="btn soft" id="wl-skip">${tr('Mulai di perangkat ini')}</button>
-    <button class="link wl-skip" id="wl-import">${tr('Impor data')}</button>
-    <p class="wl-note">${tr('Tanpa login, data hanya tersimpan di perangkat ini. Gunakan perangkat pribadi. Ruang tamu dapat dibuka pengguna lain. Data lokal awal dapat ikut tersinkron saat login pertama.')}</p><a href="privasi.html">Privasi & syarat</a>
+    <img class="wl-logo" src="assets/icons/icon-192.png" alt="Ragad">
+    <h1 id="wl-title">${copyFor('Mulai pakai Ragad','Get started with Ragad')}</h1>
+    <p class="wl-lead">${fromDemo ? copyFor('Data contoh tetap di demo. Di sini kamu bisa mulai dengan catatan sendiri.','Demo data stays in the demo. Start your own records here.') : copyFor('Catat belanja dan pantau sisa anggaran. Mulai gratis.','Track spending and see your budget balance. Start for free.')}</p>
+    ${on ? `<button class="btn google wl-main" id="wl-google">${googleLogo()}${copyFor('Lanjut dengan Google','Continue with Google')}</button>
+      <p class="wl-note">${copyFor('Daftar atau masuk untuk menyinkronkan catatan antarperangkat. Data lokal awal bisa ikut tersinkron saat pertama masuk.','Sign up or sign in to sync across devices. Existing local records may sync on first sign-in.')}</p>` : ''}
+    <p class="wl-err" role="alert" hidden></p>
+    <button class="btn wl-main ${on ? 'soft' : 'primary'}" id="wl-skip">${tr('Mulai di perangkat ini')}</button>
+    <p class="wl-note">${copyFor('Tanpa akun, catatan hanya ada di browser ini. Gunakan perangkat pribadi dan buat cadangan sebelum menghapus data browser.','Without an account, records stay in this browser. Use a private device and back up before clearing browser data.')}</p>
+    <div class="wl-links"><button class="link wl-skip" id="wl-import">${tr('Impor data')}</button>
+    <a href="index.html?demo=1">${copyFor(fromDemo ? 'Kembali ke demo' : 'Coba demo',fromDemo ? 'Back to demo' : 'Try demo')}</a></div>
+    ${on ? '' : `<details class="wl-advanced"><summary>${copyFor('Pengaturan lanjutan','Advanced setup')}</summary><button class="link wl-skip" id="wl-setup">${copyFor('Hubungkan Firebase sendiri','Connect your own Firebase project')}</button></details>`}
+    <a class="wl-policy" href="privasi.html">${copyFor('Privasi & syarat','Privacy & terms')}</a>
   </div>`;
 }
 
 let el = null;
-function hide() { el?.remove(); el = null; document.documentElement.classList.remove('wl-open'); }
+function hide() {
+  requested = false;
+  if (!el) return;
+  $('.app').inert = false;
+  el.remove(); el = null; document.documentElement.classList.remove('wl-open'); }
 function show() {
   if (!el) {
     el = document.createElement('div');
@@ -53,11 +57,27 @@ function show() {
     document.body.appendChild(el);
     document.documentElement.classList.add('wl-open');
   }
+  $('.app').inert = true;
   el.innerHTML = screen();
+  el.querySelector('.wl-main').focus({preventScroll:true});
   $('#wl-google', el)?.addEventListener('click', async (e) => {
-    e.currentTarget.disabled = true;
-    try { await cloud.signIn(); } catch (err) { toast(tr('Gagal masuk: ') + (err.message || err)); }
-    if (el) { const b = $('#wl-google', el); if (b) b.disabled = false; }
+    const button = e.currentTarget;
+    const label = button.innerHTML;
+    button.disabled = true;
+    button.textContent = copyFor('Menghubungkan…','Connecting…');
+    try {
+      await cloud.signIn();
+    } catch (err) {
+      if (!el) return;
+      const notice = $('.wl-err',el);
+      notice.hidden = false;
+      notice.textContent = err.code === 'auth/popup-blocked'
+        ? copyFor('Izinkan pop-up untuk Ragad, lalu coba lagi.','Allow pop-ups for Ragad and retry.')
+        : copyFor('Belum berhasil masuk. Coba lagi atau mulai di perangkat ini.','Sign-in did not finish. Retry or start on this device.');
+    } finally {
+      button.innerHTML = label;
+      button.disabled = false;
+    }
   });
   $('#wl-setup', el)?.addEventListener('click', () => openCloudSetup());
   $('#wl-import', el).onclick = () => { setSkip(true); hide(); location.hash = 'data'; };
@@ -66,10 +86,15 @@ function show() {
 
 // show the first screen when nobody is signed in and the user hasn't chosen "lanjut tanpa login"
 export function initWelcome() {
+  if (requested) {
+    const url = new URL(location.href);
+    url.searchParams.delete('start');
+    history.replaceState(history.state, '', url);
+  }
   const decide = () => {
     const st = cloud.getStatus();
     if (st.user) { setSkip(false); hide(); return; }
-    if (skipped() || st.status === 'loading') return;
+    if ((!requested && skipped()) || st.status === 'loading' || el) return;
     show();
   };
   cloud.onChange(decide);

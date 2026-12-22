@@ -1,3 +1,4 @@
+import { billingUser } from './config/edition.js';
 import { demo } from './config/demo.js';
 import { prepareDemo, demoBar } from './features/demo.js';
 import { monitor,eventCount } from './services/metrics.js';
@@ -50,6 +51,7 @@ export async function main() {
   await cloud.init({
     getItems: () => state.items,
     async switchWorkspace({ family, shared, uid }) {
+      billingUser(null, render);
       const session = cloud.sessionId();
       document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
       const personalNamespace = (id) => id ? `personal-${id}` : '';
@@ -112,6 +114,8 @@ export async function main() {
       await load();
       if (uid && session===cloud.sessionId()) eventCount("signed_in");
       if (session !== cloud.sessionId()) return;
+      applyTheme();
+      if (uid) billingUser(cloud.currentUser(), () => { initAutomation(); render(); });
       render();
     },
     async setPrivateWallets(wallets) {

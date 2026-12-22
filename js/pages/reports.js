@@ -6,7 +6,7 @@ import { colorOf, dayLabel, initials, isHidden, money, monthName, monthShort, nf
 import { toCsv } from '../core/model.js';
 import { inPeriod, monthsIn, periodFor, periodLabel, periodStats, previousPeriod } from '../core/periods.js';
 import { periodBar } from '../ui/period-bar.js';
-import { privateEntry, isExpense, latestMonth, months, monthStats, state, sum } from '../core/state.js';
+import { privateEntry, isIncome, isExpense, latestMonth, months, monthStats, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { adjustCard } from '../features/account.js';
 import { healthCard } from '../features/health.js';
@@ -99,10 +99,10 @@ export function renderReports(page) {
   const prev = periodStats(previousPeriod(p));
   const exps = s.items.filter(isExpense);
   const delta = (cur, old, goodWhenDown) => {
-    if (!old) return '';
+    if (!old || isHidden()) return '';
     const d = (cur - old) / old;
     const good = goodWhenDown ? d <= 0 : d >= 0;
-    return `<span class="delta ${good ? 'pos' : 'neg'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(d * 100))}% ${tr('vs periode sebelumnya')}</span>`;
+    return `<span class="delta ${good ? 'pos' : 'neg'}">${d === 0 ? '＝' : d > 0 ? '▲' : '▼'} ${Math.abs(Math.round(d * 100))}% ${tr('vs periode sebelumnya')}</span>`;
   };
   const ms = months();
   const canPrev = p.preset === 'month' && ms.includes(shiftMonth(p.month, -1));
@@ -161,21 +161,28 @@ export function renderReports(page) {
   page.innerHTML = `
     ${bar.html}
     <div class="view-content report-overview">
-    <div class="stats four big-stats">
-      <div class="stat"><span>${tr('Yang ditabung')}</span><b class="pos">${money(s.saved)}</b>${delta(s.saved, prev.saved, false)}</div>
-      <div class="stat"><span>${tr('Rasio menabung')}</span><b class="pos">${s.income ? (s.ratio * 100).toFixed(1).replace('.', lang === 'en' ? '.' : ',') : 0}%</b><span class="delta muted">${tr('dari pemasukan')}</span></div>
-      <div class="stat"><span>${ic('down')}${tr('Pemasukan')}</span><b>${money(s.income)}</b>${delta(s.income, prev.income, false)}</div>
-      <div class="stat"><span>${ic('up')}${tr('Pengeluaran')}</span><b>${money(s.expense)}</b>${delta(s.expense, prev.expense, true)}</div>
+    <section class="hero flow-hero">
+      <div class="lbl">${lang === 'en' ? 'Income minus expenses' : 'Selisih pemasukan dan pengeluaran'}</div>
+      <div class="big">${money(s.net,{sign:true})}</div>
+      <div class="flow-values">
+        ${[['income','Pemasukan',s.income,prev.income],['expense','Pengeluaran',s.expense,prev.expense]].map(([key,title,value,old]) => `
+          <button data-flow="${key}" aria-expanded="false"><span>${tr(title)} ${ic('right')}</span>
+          <strong>${money(value)}</strong>${delta(value,old,key === 'expense')}</button>`).join('')}
+      </div>
+    </section>
+    <section class="card flow-detail" hidden><div class="card-head"><h2></h2><button class="link" id="close-flow">${tr('Tutup')}</button></div><div class="tx-list"></div><button class="btn soft" id="flow-next">${lang === 'en' ? 'Show more' : 'Tampilkan lagi'}</button></section>
+    <div class="card flow-metrics">
+      <div><span>${lang === 'en' ? 'Daily spending' : 'Belanja per hari'}</span><b>${money(Math.round(s.expense / Math.max(1, activeDays)))}</b></div>
+      <div><span>${tr('Yang ditabung')}</span><b>${money(s.saved)}</b></div>
+      <div><span>${tr('Rasio menabung')}</span><b>${isHidden() ? '••' : s.income ? (s.ratio*100).toLocaleString(lang === 'en' ? 'en' : 'id',{maximumFractionDigits:1})+'%' : '—'}</b></div>
     </div>
-    ${allocation(s.items)}
-    ${adjustCard(s.items)}
-    ${s.expense ? `<div class="insight"><span class="mi">${ic('spark')}</span><p>${tr('Rata-rata {avg} per hari selama {n} hari. Selisih pemasukan dan pengeluaran {net}.', {
-      avg: `<b>${money(s.expense / Math.max(1, activeDays))}</b>`, n: activeDays, net: `<b class="${s.net < 0 ? 'neg' : 'pos'}">${money(s.net, { sign: true })}</b>`,
-    })}</p></div>` : ''}
+    ${!s.items.length ? `<p class="card muted">${lang === 'en' ? 'No transactions. Choose a different period.' : 'Tidak ada transaksi. Coba pilih periode lain.'}</p>` : ''}
     <div class="chart-pair">
       ${chart}
       ${donutCard(exps, 'Komposisi pengeluaran', 'subcategory', p)}
     </div>
+    ${allocation(s.items)}
+    ${adjustCard(s.items)}
     ${top.length ? `<section class="card top-expenses"><div class="card-head"><h2>${tr('Pengeluaran terbesar')}</h2></div>
       <div class="tx-list">${top.map(txRow).join('')}</div></section>` : ''}
     <a class="card review-link" href="#advisor">${ic('spark')}${tr('Saran AI')} <span class="tag">Premium</span>${ic('right')}</a>
@@ -187,6 +194,33 @@ export function renderReports(page) {
     <div class="view-content">${healthCard(p)}</div>`;
   sectionPicker('reportView', ['Ringkasan', 'Kategori', 'Anggaran', 'Kesehatan'],
     $$('.view-content', page).map(panel => [panel])).classList.add('view-switch');
+  const detail = $('.flow-detail',page);
+  const flows = page.querySelectorAll('[data-flow]');
+  let matches, offset;
+  const next = $('#flow-next',page);
+  next.onclick = () => {
+    $('.tx-list',detail).insertAdjacentHTML('beforeend',matches.slice(offset,offset+20).map(txRow).join(''));
+    offset += 20;
+    next.hidden = offset >= matches.length;
+  };
+  const closeFlow = () => {
+    detail.hidden = true;
+    flows.forEach(b => b.setAttribute('aria-expanded','false'));
+  };
+  $('#close-flow',page).onclick = closeFlow;
+  flows.forEach(button => button.onclick = () => {
+    const wasOpen = button.getAttribute('aria-expanded') === 'true';
+    closeFlow();
+    if (wasOpen) return;
+    const income = button.dataset.flow === 'income';
+    matches = income ? s.items.filter(isIncome) : exps;
+    offset = 0;
+    button.setAttribute('aria-expanded','true');
+    $('h2',detail).textContent = tr(income ? 'Pemasukan' : 'Pengeluaran') + ' · ' + tr('{n} transaksi',{n:matches.length});
+    $('.tx-list',detail).replaceChildren();
+    detail.hidden = false;
+    next.click();
+  });
   bindTxRows(page);
   bar.bind(page, {
     onPick: openPeriodSheet,

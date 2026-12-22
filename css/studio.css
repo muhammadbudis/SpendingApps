@@ -764,3 +764,104 @@
     gap: 4px;
   }
 }
+
+/* Appearance preferences, independent of light/dark mode */
+:root[data-typeface="native"] body {font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif}
+:root[data-palette="burgundy"] {
+  --bg:#fcf7f6; --surface-2:#f7edee; --text:#301c24; --muted:#735661;
+  --line:#e8d7dc; --primary:#802541; --primary-soft:#f7e2e9; --primary-ink:white;
+  --hero-1:#491529; --hero-2:#883450; --forest:#601e36;
+  --shadow:0 2px 14px #5014290c;
+}
+:root[data-palette="burgundy"][data-night] {
+  --bg:#1e141a; --surface:#291d24; --surface-2:#392731; --text:#fff2f5;
+  --muted:#d3afbd; --line:#553744; --primary:#ffb0c9; --primary-soft:#502437; --primary-ink:#340b1a;
+}
+@media(min-width:900px){
+  [data-palette="burgundy"] #nav.nav {background:linear-gradient(165deg,#621c36,#320f20);scrollbar-color:#ad7188 transparent}
+  [data-palette="burgundy"] #nav.nav .side-label {color:#efd1da}
+}
+[data-palette="burgundy"] .demo-wealth,.style-sample {
+  background:linear-gradient(115deg,var(--hero-1),var(--hero-2));color:white
+}
+.style-sample {display:grid;gap:5px;padding:18px;border-radius:16px;font-size:13px}
+.style-sample strong {font-size:25px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.settings-panel .seg button {min-height:44px}
+#palette button:before {content:"";display:inline-block;width:13px;height:13px;margin-right:6px;border-radius:50%;background:#236449;box-shadow:0 0 0 2px #fff9}
+#palette [data-v="burgundy"]:before {background:#802541}
+button:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid var(--primary);outline-offset:3px}
+#nav.nav :focus-visible {outline-color:var(--honey)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transition:none!important}
+
+/* Monthly planning and cash flow */
+.page .hero:is(.plan-hero,.flow-hero) {
+  background:radial-gradient(ellipse at 100% 0%,#ffffff12,transparent 60%),linear-gradient(120deg,var(--hero-1),var(--hero-2));
+  color:white;padding:clamp(18px,3vw,30px);min-height:0
+}
+.page .hero:is(.plan-hero,.flow-hero) .big {font-size:clamp(25px,4vw,38px);line-height:1.2;margin:6px 0;overflow-wrap:anywhere}
+.plan-hero .hero-top {margin-bottom:0}
+.plan-used,.plan-tabs,.flow-values,.flow-metrics {display:flex;align-items:center;gap:10px}
+.plan-used {justify-content:space-between;margin:14px 0 8px;font-size:13px}
+.plan-hero .progress {background:#ffffff36;height:8px}
+.plan-hero .progress i {background:#f8d392}
+.plan-hero p.small {margin-top:12px;color:#fff}
+.plan-tabs {border-radius:16px;background:var(--surface-2);padding:4px;gap:2px}
+.plan-tabs button {flex:1;min-height:44px;color:var(--muted);border-radius:12px;font-size:13px;font-weight:650;padding:4px}
+.plan-tabs button:first-child {flex:.65}
+.plan-tabs button[aria-pressed=true] {background:var(--surface);color:var(--primary);box-shadow:var(--shadow)}
+.plan-tabs b {background:var(--primary-soft);color:var(--primary);border-radius:10px;padding:2px 5px}
+.plan-list p {margin:6px 0 10px}
+.plan-list button {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;width:100%;align-items:center;text-align:left;padding:14px 0;border-top:1px solid var(--line);font-size:14px}
+.plan-list button span {overflow-wrap:anywhere;font-weight:650}
+.plan-list small {display:block;color:var(--muted);font-weight:400}
+.plan-tools summary {cursor:pointer;font-weight:650;color:var(--primary)}
+.flow-values {align-items:stretch;margin-top:16px;position:relative}
+.flow-values button {flex:1;min-width:0;display:grid;align-content:start;gap:5px;border-radius:14px;padding:14px;background:#ffffff17;color:white;text-align:left;font-size:13px}
+.flow-values button:is(:hover,[aria-expanded=true]) {background:#ffffff2b;box-shadow:inset 0 0 0 1px #f6ce81}
+.flow-values button>span:first-child {display:flex;align-items:center;justify-content:space-between}
+.flow-values strong,.flow-metrics b {font-size:clamp(15px,2vw,22px);letter-spacing:-.035em;overflow-wrap:anywhere}
+.flow-values .delta {font-size:11px;color:#fff}
+.flow-values .delta.pos {color:#cdf9df}
+.flow-values .delta.neg {color:#ffdfbd}
+.page .flow-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.flow-metrics span {font-size:13px;color:var(--muted);display:block}
+.flow-metrics>div+div {border-left:1px solid var(--line);padding-left:14px}
+@media(max-width:520px){
+ .flow-values button {padding:10px}
+ .page .flow-metrics {grid-template-columns:1fr;gap:9px}
+ .flow-metrics>div {display:flex;justify-content:space-between;align-items:center;gap:8px}
+ .flow-metrics>div+div {border:0;padding:0}
+ .plan-tabs button {font-size:12px}
+}
+
+/* Getting started */
+.welcome .wl-card {gap:16px;padding:28px clamp(18px,5vw,32px)}
+.welcome .wl-logo {width:56px;height:56px;border-radius:16px}
+.welcome .wl-lead {font-size:15px}
+.wl-links {display:flex;align-items:center;justify-content:space-evenly;gap:14px;width:100%;border-top:1px solid var(--line);padding-top:8px}
+.wl-links a,.wl-links button,.wl-advanced summary,.wl-policy {display:inline-flex;align-items:center;min-height:44px;cursor:pointer;color:var(--primary);font-size:14px;font-weight:600}
+.wl-advanced summary,.wl-policy {color:var(--muted);font-weight:500;font-size:13px}
+.wl-advanced {margin-block:-10px}
+.welcome .wl-main:focus-visible {outline:3px solid var(--primary);outline-offset:3px}
+.wl-err {color:var(--text);background:var(--expense-soft);padding:12px;border-radius:12px}
+.start-logo {display:flex;align-items:center;gap:10px;color:var(--primary);font-size:13px;font-weight:700}
+.start-logo img {border-radius:10px}
+.page .first-entry {background:linear-gradient(125deg,var(--surface),var(--primary-soft));gap:14px}
+.first-entry h2 {font-size:clamp(21px,3vw,30px);letter-spacing:-.035em}
+.first-entry .quick-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.first-entry .quick-actions .btn {min-height:54px;white-space:normal;font-size:14px;padding-inline:5px}
+.first-entry .quick-actions #expense-now {background:var(--primary);color:var(--primary-ink)}
+.start-options {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.start-options .link {min-height:44px;display:inline-flex;align-items:center;gap:6px}
+#share-status {overflow-wrap:anywhere}
+#share-status:empty {display:none}
+@media(max-width:380px){.first-entry .quick-actions {grid-template-columns:1fr}}
+
+.plan-account {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;background:linear-gradient(120deg,var(--surface),var(--primary-soft))}
+.plan-account small {color:var(--primary);letter-spacing:.1em;font-weight:700}
+.plan-account p {color:var(--muted);font-size:14px;max-width:52ch;margin-top:6px}
+.plan-actions {display:flex;gap:10px;flex-wrap:wrap}

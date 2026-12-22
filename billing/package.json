@@ -1,0 +1,17 @@
+{
+  "name": "ragad-billing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs",
+    "stats": "node stats.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0"
+  }
+}

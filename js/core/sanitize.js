@@ -198,7 +198,7 @@ export function checkFile(file, kind) {
   if (file && max && file.size > max) throw new Error(`File terlalu besar (maks ${Math.round(max / 1e6)} MB).`);
 }
 // a cell that starts with = + - @ is run as a formula by Excel / Sheets: make it text
-export const csvSafe = (v) => { const s = v == null ? '' : String(v); return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; };
+export const csvSafe = (v) => { const s = v == null ? '' : String(v); return /^(?:[\t\r\n]|[\s\u0000-\u001f]*[=+\-@＝＋－＠])/.test(s) ? `'${s}` : s; };
 
 export function calendarDate(input) {
   if (!isDate(input)) return false;

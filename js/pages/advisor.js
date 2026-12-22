@@ -1,6 +1,6 @@
 ﻿import { lang, t } from '../core/i18n.js';
 import { latestMonth, monthStats, state } from '../core/state.js';
-import { hasAdvisor } from '../config/edition.js';
+import { hasAdvisor, premiumLink } from '../config/edition.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 
 export function renderAdvisor(page) {
@@ -25,7 +25,7 @@ export function renderAdvisor(page) {
     <label>${label('Kondisi keluarga', 'Household scenario')}<select class="input">${examples.map(([name], i) => `<option value="${i}">${name}</option>`).join('')}</select></label>
     <div class="stats"><div class="stat"><span>${t('Pemasukan')}</span><b>${amount(income)}</b></div><div class="stat"><span>${t('Pengeluaran')}</span><b data-spending></b></div></div>
     <p class="insight" role="status"></p>
-    ${hasAdvisor ? `<a class="btn soft" href="#tx">${label('Catat transaksi pertama untuk memakai AI', 'Record your first transaction to use AI')}</a>` : `<a class="btn primary" href="./landing.html#premium">${label('Lihat Premium · Rp59.000 sekali bayar', 'Explore Premium · Rp59,000 one-time')}</a>`}
+    ${hasAdvisor ? `<a class="btn soft" href="#tx">${label('Catat transaksi pertama untuk memakai AI', 'Record your first transaction to use AI')}</a>` : `<a class="btn primary" href="${premiumLink()}">${label('Lihat Premium · Rp59.000 sekali bayar', 'Explore Premium · Rp59,000 one-time')}</a>`}
     <p class="small muted">${label('Saran personal di Premium memakai kunci API Anthropic Anda. Biaya API terpisah.', 'Personal suggestions in Premium use your Anthropic API key. API fees are separate.')}</p></section>`;
   const select = page.querySelector('select');
   const update = () => {

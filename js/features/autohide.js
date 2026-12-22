@@ -24,7 +24,16 @@ export function initAutoHide() {
   const poke = () => { const n = Date.now(); if (n - last > 1000) { last = n; armAutoHide(); } };
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => window.addEventListener(ev, poke, { passive: true }));
   // hide straight away when the app goes to the background or the screen turns off
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hideNow(); });
-  window.addEventListener('pagehide', hideNow);
-  document.addEventListener('freeze', hideNow);
+  const cover = () => {
+    if (state.settings.autoHide) document.documentElement.classList.add('privacy-cover');
+    hideNow();
+  };
+  const restore = () => {
+    if (!document.hidden) document.documentElement.classList.remove('privacy-cover');
+  };
+  document.addEventListener('visibilitychange', () => document.hidden ? cover() : restore());
+  window.addEventListener('pagehide', cover);
+  window.addEventListener('pageshow', restore);
+  document.addEventListener('freeze', cover);
+  document.addEventListener('resume', restore);
 }

@@ -1,6 +1,6 @@
 import { t as tr, locale } from '../core/i18n.js';
 import { LIMITS, validRule } from '../core/sanitize.js';
-import { hasAutomation } from '../config/edition.js';
+import { hasAutomation, premiumLink } from '../config/edition.js';
 import { getKV, updateAutomation, workspaceKey } from '../core/db.js';
 import { newId, walletBalances } from '../core/model.js';
 import { allWallets, sortItems, state } from '../core/state.js';
@@ -137,8 +137,10 @@ async function run(edit) {
   }
 }
 
+let automationStarted = false;
 export function initAutomation() {
-  if (!hasAutomation) return;
+  if (!hasAutomation || automationStarted) return;
+  automationStarted = true;
   const tick = () => { if (!document.hidden) run(); };
   tick();
   setInterval(tick, 60000);
@@ -159,7 +161,7 @@ export async function renderAutomation(page) {
 
       <p class="muted">${tr('Dapatkan pengingat sehari sebelumnya. Pengeluaran masuk ke riwayat dan mengurangi anggaran kategori.')}</p>
       <p>${tr('Gratis & Basic · 0 aturan · Premium · Tanpa batas')}</p>
-      <a class="btn primary" href="./landing.html#premium">${tr('Lihat Premium')}</a></div>
+      <a class="btn primary" href="${premiumLink()}">${tr('Lihat Premium')}</a></div>
       <div class="auto-sample">
         <span>${ic('clock')} ${tr('Contoh jadwal')}</span>
         <strong>${tr('Listrik')}</strong>

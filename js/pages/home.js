@@ -4,7 +4,7 @@ import { getKV } from '../core/db.js';
 import { hasAutomation, hasAdvisor } from '../config/edition.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
-import { t as tr } from '../core/i18n.js';
+import { lang, t as tr } from '../core/i18n.js';
 import { walletIcon, daysInMonth, money, monthName, shiftMonth, today } from '../core/format.js';
 import { periodFor } from '../core/periods.js';
 import { allWallets, isExpense, monthStats, state } from '../core/state.js';
@@ -18,7 +18,6 @@ import { homeGiving } from '../features/giving.js';
 import { openTxSheet } from './transaction-form.js';
 import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
-import { emptyState, importBtn } from '../ui/shell.js';
 import { bindTxRows, donutCard, sectionPicker, txRow } from '../ui/widgets.js';
 
 // ---------- home ----------
@@ -71,7 +70,7 @@ async function upcoming(link) {
   link.hidden = false;
 }
 
-const quickButtons = `<button class="btn soft" id="income-now">${ic("down")}Pemasukan</button><button class="btn soft" id="expense-now">${ic("up")}Pengeluaran</button>`;
+const quickButtons = `<button class="btn soft" id="income-now">${ic("down")}${tr('Pemasukan')}</button><button class="btn soft" id="expense-now">${ic("up")}${tr('Pengeluaran')}</button>`;
 function bindQuick(page) {
   const wallet = allWallets()[0]?.[0] || 'Tunai';
   $('#income-now', page).onclick = () => openTxSheet(null, { mode:'income', wallet, category:'Pemasukan', subcategory:'Gaji' });
@@ -79,14 +78,15 @@ function bindQuick(page) {
 }
 export function renderHome(page) {
   if (!state.items.length) {
-    const hasWallet = allWallets().length > 0;
     page.innerHTML = `<section class="card first-entry">
-      <h2>${tr(hasWallet ? 'Catat transaksi pertama' : 'Mulai dengan dompet')}</h2>
-      <p class="muted">${tr('Saldo awal opsional. Anggaran bisa diatur setelah pencatatan pertama.')}</p>
-      <div class="quick-actions">
-        <button class="btn ${hasWallet ? 'soft' : 'primary'}" id="first-wallet">${ic('wallet')}${tr('Tambah dompet')}</button>
-        ${quickButtons}
-        ${importBtn()}
+      <div class="start-logo"><img src="assets/icons/icon-192.png" alt="" width="34" height="34">Ragad</div>
+      <h2>${tr('Catat transaksi pertama')}</h2>
+      <p class="muted">${lang === 'en' ? 'Choose income or an expense, then enter the amount. You can set a budget later.' : 'Pilih pemasukan atau pengeluaran, lalu isi nominalnya. Anggaran bisa diatur nanti.'}</p>
+      <div class="quick-actions">${quickButtons}</div>
+      <div class="start-options">
+        <button class="link" id="first-wallet">${ic('wallet')}${tr('Tambah dompet')}</button>
+        <a class="link" href="#data">${ic('upload')}${tr('Impor data')}</a>
+        <a class="link" href="index.html?demo=1">${lang === 'en' ? 'Try the demo' : 'Coba demo'}</a>
       </div></section>${heroHtml()}${moduleLauncher()}`;
     $('#first-wallet', page).onclick = () => import('./assets-sheets.js').then(m => m.openWalletSheet());
     bindQuick(page);

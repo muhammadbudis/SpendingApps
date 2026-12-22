@@ -31,7 +31,14 @@ async function run() {
       await assertFails(getDoc(doc(a, path)));
       await assertFails(setDoc(doc(a, path), { test: true }));
     }
-    console.log('42 Firestore emulator assertions OK');
+    for(const path of ['ragadSandboxAccounts/a','ragadSandboxOrders/demo']){
+      for(const client of [a,b,guest]){
+        await assertFails(getDoc(doc(client,path)));
+        await assertFails(setDoc(doc(client,path),{state:'paid'}));
+        await assertFails(deleteDoc(doc(client,path)));
+      }
+    }
+    console.log('60 Firestore emulator assertions OK');
   } finally {
     await env.cleanup();
   }

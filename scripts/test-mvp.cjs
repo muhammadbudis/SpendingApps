@@ -67,6 +67,15 @@ async function run() {
     await snap('start');
     await click('#income-now');
     await fill('#tamount', 200000000);
+    await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+    assert.equal(await p.evaluate(() => getComputedStyle(document.body).opacity), '0');
+    await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')));
+    assert.equal(await p.evaluate(() => getComputedStyle(document.body).opacity), '1');
+    assert.equal((await p.inputValue('#tamount')).replace(/\D/g,''),'200000000');
+    assert(await p.evaluate(async () => {
+      const {csvSafe} = await import('./js/core/sanitize.js');
+      return ['  =1','\n+1','＠abc','\ttext'].every(v=>csvSafe(v)==="'"+v) && csvSafe('Kopi')==='Kopi';
+    }));
     await click('#txf [type=submit]');
     await p.waitForSelector('#later');
     await click('#show-impact');
@@ -170,11 +179,42 @@ async function run() {
         assert(overflow <= 1, route + ' overflow ' + overflow + ' at ' + width);
       }
     }
+    await p.setViewportSize({width:390,height:844});
+    await p.goto(origin + '/index.html#settings');
+    const appearance = p.locator('details').filter({has:p.locator('#palette')}).first();
+    await appearance.locator('summary').click();
+    await click('#palette [data-v=burgundy]');
+    await click('#typeface [data-v=native]');
+    await click('#stheme [data-v=dark]');
+    await snap('burgundy-dark');
+    await p.reload();
+    await p.waitForSelector('html[data-palette=burgundy][data-typeface=native][data-night]', {state:'attached'});
+    await appearance.locator('summary').click();
+    await click('#stheme [data-v=light]');
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await snap('burgundy');
     await p.goto(origin + '/index.html?demo=1#home');
     await p.waitForSelector('#try-income');
     const count = () => p.evaluate(() => app.state.items.length);
     const seeded = await count();
     assert(seeded > 4);
+    await p.goto(origin + '/index.html?demo=1#budgets');
+    await click('[data-plan=alerts]');
+    await p.waitForSelector('[data-panel=alerts]');
+    assert.equal(await p.locator('.budget-register').isVisible(),false);
+    await click('[data-plan=gaps]');
+    await p.waitForSelector('[data-panel=gaps]');
+    await click('[data-plan=all]');
+    await click('#bedit');
+    await p.waitForSelector('#bbf');
+    await p.keyboard.press('Escape');
+    await p.goto(origin + '/index.html?demo=1#reports');
+    for (const key of ['expense','income']) {
+      await click('[data-flow='+key+']');
+      await p.waitForSelector('.flow-detail .tx');
+      await click('#close-flow');
+    }
+    await p.goto(origin + '/index.html?demo=1#home');
     await click('#try-income');
     await click('#txf [type=submit]');
     await p.waitForFunction(n => app.state.items.length === n+1, seeded);
@@ -196,6 +236,11 @@ async function run() {
     await p.waitForSelector('#try-income');
     assert.equal(await count(),seeded);
     await click('.demo-bar .demo-start');
+    await p.waitForSelector('#wl-skip');
+    assert(await p.locator('.app').evaluate(el => el.inert));
+    assert(!new URL(p.url()).searchParams.has('start'));
+    await click('#wl-skip');
+    assert(!await p.locator('.app').evaluate(el => el.inert));
     await p.waitForFunction(()=>window.app?.state.items.length===4);
     assert.equal(errors.length, 0);
     console.log('Mobile transactions, ZIS, haul, gold, SW offline restore/save and 32 layout checks OK');

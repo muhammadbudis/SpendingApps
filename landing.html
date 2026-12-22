@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ragad — Anggaran harian dan zakat keluarga</title>
-  <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Paket sekali bayar mulai Rp39.000.">
+  <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Pilihan paket mulai Rp39.000.">
   <meta name="theme-color" content="#f5f7f4">
   <link rel="canonical" href="https://muhammadbudis.github.io/SpendingApps/landing.html">
   <meta property="og:type" content="website">
@@ -37,8 +37,8 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 9h18M3 15h18"/></svg>
           <span>ID</span>
         </button>
-        <a class="header-login" href="./index.html">Masuk</a>
-        <a class="lp-button lp-button-small" href="#paket">Pilih Paket</a>
+        <a class="header-login" href="./index.html?start=1">Masuk</a>
+        <a class="lp-button lp-button-small" href="./index.html?start=1">Mulai gratis</a>
       </div>
     </div>
   </header>
@@ -51,10 +51,10 @@
           <h1>Belanja hari ini,<br><em>tetap bisa berbagi.</em></h1>
           <p class="lp-lead">Pantau sisa anggaran harian dan catat banyak transaksi sekaligus di web. Pantau nisab, ingat tanggal haul, dan catat zakat, infak, serta sedekah.</p>
           <div class="lp-actions">
-            <a class="lp-button" href="./index.html?demo=1">Coba demo gratis <span aria-hidden="true">→</span></a>
-            <a class="lp-button lp-button-quiet" href="#paket">Lihat paket mulai Rp39.000</a>
+            <a class="lp-button" href="./index.html?start=1">Mulai gratis <span aria-hidden="true">→</span></a>
+            <a class="lp-button lp-button-quiet" href="./index.html?demo=1">Coba demo gratis</a>
           </div>
-          <p class="lp-hero-note">Demo tanpa akun · Bisa dicoba di ponsel dan laptop</p>
+          <p class="lp-hero-note">Demo tanpa akun · Data contoh terpisah dari catatanmu</p>
         </div>
 
         <figure class="lp-film">
@@ -134,15 +134,15 @@
       <div class="lp-wrap">
         <div class="lp-section-heading">
           <p class="lp-eyebrow">Paket sekali bayar</p>
-          <h2>Satu kali bayar. Pilih sesuai kebutuhan keluarga.</h2>
-          <p>Mulai gratis untuk mencatat pengeluaran. Premium menambahkan otomasi, zakat keluarga, dan saran AI. Paket yang dibeli berlaku tanpa batas waktu untuk versi tersebut.</p>
+          <h2>Mulai gratis hari ini.</h2>
+          <p>Basic dan Premium belum dijual. Harga berikut adalah rencana harga sekali bayar untuk versi yang dibeli.</p>
         </div>
         <div class="lp-plan-grid">
           <article class="lp-plan">
             <p class="lp-plan-label">Gratis</p><h3>Mulai mencatat</h3>
             <p class="lp-plan-price" data-price="free">Rp0</p>
             <ul><li>Transaksi manual tanpa batas</li><li>Dompet, kategori, dan anggaran</li><li>Riwayat, laporan dasar, dan cadangan</li><li>Otomasi hanya pratinjau</li></ul>
-            <a href="./index.html" class="lp-button">Mulai gratis</a>
+            <a href="./index.html?start=1" class="lp-button">Mulai gratis</a>
           </article>
           <article class="lp-plan">
             <p class="lp-plan-label">Basic</p><h3>Catatan harian</h3>
@@ -180,6 +180,11 @@
       </div>
     </section>
 
+    <section class="lp-wrap lp-start">
+      <div><h2>Siap mencatat belanja pertama?</h2>
+      <p>Masuk dengan Google atau mulai di perangkat ini.</p></div>
+      <a class="lp-button" href="./index.html?start=1">Mulai gratis <span aria-hidden="true">→</span></a>
+    </section>
   </main>
 
   <dialog id="order-detail" aria-labelledby="order-title"><form method="dialog">
@@ -191,7 +196,8 @@
     </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan, target tabungan, dan ekspor</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>0</td><td>∞</td></tr><tr><th scope="row">Zakat mal dan fitrah keluarga</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Riwayat zakat, infak, dan sedekah</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Simulasi penghematan</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Saran AI dengan API pribadi</th><td>—</td><td>Ya</td></tr></tbody></table></div>
     <p>Anda menerima aplikasi web dalam file ZIP. Ekstrak dan jalankan melalui hosting HTTPS atau server lokal di komputer. Di ponsel, buka alamat hosting melalui browser.</p>
     <p>Pembelian belum dibuka. Anda dapat menyimpan rincian paket untuk referensi.</p>
-    <a class="lp-button" id="order-save" download>Simpan rincian paket (.txt)</a>
+    <a class="lp-button" href="./index.html?start=1">Mulai gratis</a>
+    <a class="lp-button lp-button-quiet" id="order-save" download>Simpan rincian paket (.txt)</a>
     <button class="lp-button lp-button-quiet">Tutup</button></form>
   </dialog>
   <footer class="site-footer"><div class="lp-wrap">

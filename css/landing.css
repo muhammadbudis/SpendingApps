@@ -427,3 +427,9 @@ button, input, select, textarea { font-family: inherit; }
 .lp-bars b:last-child {background:linear-gradient(to right,#79ac92 42%,#edf2ee 42%)}
 .lp-explore .lp-haul {width:48px;border-radius:50%;background:radial-gradient(circle,white 44%,transparent 46%),conic-gradient(#286b54 63%,#edc887 63% 77%,#edf2ee 77%)}
 @media(max-width:760px){.lp-explore>div{grid-template-columns:1fr}.lp-explore a{padding:18px}}
+
+.lp-start {display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:64px;padding:clamp(22px,4vw,48px);border-radius:26px;background:#123e34;color:white}
+.lp-start h2 {color:white;letter-spacing:-.035em;margin:0;font-size:clamp(23px,3vw,34px)}
+.lp-start p {color:#e4f1e8;margin:8px 0 0}
+.lp-start .lp-button {background:#f6ce81;color:#123e34}
+@media(max-width:540px){.lp-start .lp-button{width:100%}}

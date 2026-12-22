@@ -1,6 +1,27 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.9.0',
+    id: {
+      features: [
+        'Pilih warna Burgundy atau Hijau dan font sistem di Pengaturan → Tampilan.',
+        'Buka Perlu dicek atau Belum diatur di Anggaran. Kategori di desktop kini tersusun ke bawah.',
+        'Ketuk pemasukan atau pengeluaran di Laporan untuk melihat rincian transaksi.',
+        'Mulai dari demo, bagikan tautannya, atau langsung catat transaksi pertama.'
+      ],
+      fixes: ['Tombol Masuk membuka kembali pilihan akun bagi pengguna lokal.', 'Saat sembunyikan otomatis aktif, tampilan ikut tertutup ketika aplikasi masuk latar belakang.']
+    },
+    en: {
+      features: [
+        'Choose Burgundy or Green and your system font in appearance settings.',
+        'Review budget alerts and unplanned spending in a single column on desktop.',
+        'Select income or expenses in Reports to see the underlying transactions.',
+        'Share the demo or start recording your own transactions.'
+      ],
+      fixes: ['Sign in works after using local mode.', 'Auto-hide covers the screen when the app moves to the background.']
+    }
+  },
+  {
     version: '6.8.0',
     id: {
       features: ['Coba Ragad tanpa akun dengan data contoh Keluarga Aruna.', 'Buka Ringkasan untuk membandingkan dompet dan melihat kalender transaksi.', 'Pilih tanggal untuk melihat rincian atau mencatat transaksi.'],

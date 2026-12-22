@@ -1,4 +1,10 @@
 const landingEnglish = {
+  "Siap mencatat belanja pertama?": "Ready to record your first expense?",
+  "Masuk dengan Google atau mulai di perangkat ini.": "Sign in with Google or start on this device.",
+  "Demo tanpa akun · Data contoh terpisah dari catatanmu": "No account needed for the demo · Sample data stays separate",
+  "Pilihan paket": "Plans",
+  "Mulai gratis hari ini.": "Start for free today.",
+  "Basic dan Premium belum dijual. Harga berikut adalah rencana harga sekali bayar untuk versi yang dibeli.": "Basic and Premium are not on sale yet. Prices shown are planned one-time prices for the purchased version.",
   "Demo tanpa akun": "No account needed",
   "Coba Ragad dengan data Keluarga Aruna": "Try Ragad with the Aruna family’s sample data",
   "Kalender belanja": "Spending calendar",

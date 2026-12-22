@@ -154,7 +154,7 @@ export function demoBar() {
     'afterbegin',
     `<aside class="demo-bar"><span>${ic('spark')} Mode demo <span class="wide-label">· Data contoh</span></span>
     <button id="restart-demo" title="Mulai ulang demo">${ic('refresh')} Reset</button>
-    <a href="landing.html">Keluar</a><a class="demo-start" href="index.html">Mulai Ragad ${ic('right')}</a></aside>`,
+    <a href="landing.html">Keluar</a><a class="demo-start" href="index.html?start=demo">Mulai gratis ${ic('right')}</a></aside>`,
   );
   document.querySelector('#restart-demo').onclick = async () => {
     if (!confirm('Kembalikan semua data demo ke contoh awal?')) return;
@@ -169,9 +169,13 @@ export function demoBar() {
 }
 export function demoProfile(page) {
   page.innerHTML = `<section class="card demo-profile"><div class="demo-avatar">AR</div><div><h2>Keluarga Aruna</h2><p>Akun contoh · Tersimpan di browser ini</p></div></section>
+  <section class="card"><h2>Tampilan demo</h2><div class="seg">
+  <button id="demo-color" aria-pressed="${document.documentElement.dataset.palette === 'burgundy'}">Burgundy</button>
+  <button id="demo-font" aria-pressed="${document.documentElement.dataset.typeface === 'native'}">Font sistem</button>
+  </div></section>
   <div class="demo-columns"><section class="card"><h2>Ruang demo</h2><p>Catat transaksi, atur anggaran dan coba pelacak zakat. Semua perubahan hanya berlaku di ruang ini. Gunakan data fiktif.</p>
   <p>Harga emas awal menggunakan simulasi. Masuk ke ruang pribadi untuk menggunakan harga spot dan sinkronisasi Google.</p>
-  <a class="btn primary" href="index.html">Mulai pakai Ragad</a></section>
+  <a class="btn primary" href="index.html?start=demo">Mulai gratis</a></section>
   <section class="card"><h2>Jelajahi fitur</h2>${[
     ['summary', 'Dompet & kalender'],
     ['budgets', 'Anggaran'],
@@ -181,4 +185,12 @@ export function demoProfile(page) {
   ]
     .map(([r, label]) => `<a class="demo-row" href="#${r}">${label}${ic('right')}</a>`)
     .join('')}</section></div>`;
+  for (const [id,key,value] of [['demo-color','palette','burgundy'],['demo-font','typeface','native']]) {
+    const button = page.querySelector('#' + id);
+    button.onclick = () => {
+      const active = button.getAttribute('aria-pressed') !== 'true';
+      document.documentElement.dataset[key] = active ? value : '';
+      button.setAttribute('aria-pressed', String(active));
+    };
+  }
 }

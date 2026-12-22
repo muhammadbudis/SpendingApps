@@ -26,7 +26,7 @@ export function bindAdvisor(page, stats) {
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
       const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST', signal: controller.signal,
+        method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store', signal: controller.signal,
         headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01',
           'anthropic-dangerous-direct-browser-access': 'true', 'x-api-key': key },
         body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 450,
