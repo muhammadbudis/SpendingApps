@@ -1,6 +1,27 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.10.0',
+    id: {
+      features: [
+        'Lihat patokan belanja hari ini, tabungan, dan pemberian di Beranda.',
+        'Ikuti perjalanan nisab dan haul, lalu atur pengingat tahunan.',
+        'Buka Laporan → Kebaikan untuk melihat riwayat per jenis dan mengunduh kartu tanpa data pribadi.',
+        'Coba simulasi anggaran di halaman awal dan buka menu profil dari sidebar.'
+      ],
+      fixes: ['Penjelasan harga emas, utang dan estimasi haul lebih mudah ditemukan.']
+    },
+    en: {
+      features: [
+        'Check your daily allowance, savings and giving from Home.',
+        'Follow nisab and haul milestones and set an annual reminder.',
+        'Open Reports → Giving to see your breakdown and download a reminder without personal data.',
+        'Try the landing page budget simulator and sidebar profile menu.'
+      ],
+      fixes: ['Clarified the assumptions behind gold prices, debt and the estimated haul.']
+    }
+  },
+  {
     version: '6.9.0',
     id: {
       features: [

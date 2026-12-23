@@ -88,6 +88,7 @@ async function run() {
     await p.waitForSelector('#txf', { state: 'hidden' });
     assert.equal(await p.evaluate(() => app.state.items.find((t) => t.zis)?.zis), 'infak');
     await snap('home');
+    await p.waitForSelector('.family-snapshot');
     await click('#home-zakat');
     await p.waitForSelector('#period');
     await snap('haul');
@@ -242,6 +243,25 @@ async function run() {
       await p.waitForSelector('.flow-detail .tx');
       await click('#close-flow');
     }
+    await p.goto(origin + '/index.html?demo=1#home');
+    await p.waitForSelector('.family-snapshot');
+    assert.equal(await p.locator('.family-snapshot a').count(),3);
+    await p.goto(origin + '/index.html?demo=1#zakat');
+    await p.waitForSelector('.haul-steps');
+    assert.equal(await p.locator('.haul-steps li').count(),3);
+    await click('#edit-annual');
+    assert(await p.isVisible('#month'));
+    await p.goto(origin + '/index.html?demo=1#reports');
+    await click('.report-switch button:last-child');
+    await p.waitForSelector('#save-good:enabled');
+    assert(!await p.isVisible('#export-btn'));
+    assert.equal(await p.locator('.giving-row').count(),4);
+    assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1));
+    const [card] = await Promise.all([p.waitForEvent('download'),click('#save-good')]);
+    assert.equal(card.suggestedFilename(),'ragad-kebaikan.png');
+    assert.equal(fs.readFileSync(await card.path()).subarray(1,4).toString(),'PNG');
+    await click('.report-switch button:first-child');
+    assert(await p.isVisible('#export-btn'));
     await p.goto(origin + '/index.html?demo=1#home');
     await click('#try-income');
     await click('#txf [type=submit]');
