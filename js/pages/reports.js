@@ -1,3 +1,4 @@
+import { givingReport, prepareGivingCard } from '../features/giving.js';
 import { allocation } from '../ui/allocation.js';
 // Laporan (reports) page.
 import { t as tr, lang } from '../core/i18n.js';
@@ -191,9 +192,19 @@ export function renderReports(page) {
       ${groupHtml || `<div class="card"><p class="muted">${tr('Tidak ada pengeluaran pada periode ini.')}</p></div>`}
     </div>
     <div class="view-content">${perfCard(p) || `<a class="card review-link" href="#budgets">${ic('target')}${tr('Atur anggaran')}${ic('right')}</a>`}</div>
-    <div class="view-content">${healthCard(p)}</div>`;
-  sectionPicker('reportView', ['Ringkasan', 'Kategori', 'Anggaran', 'Kesehatan'],
-    $$('.view-content', page).map(panel => [panel])).classList.add('view-switch');
+    <div class="view-content">${healthCard(p)}</div>
+    ${givingReport(s.items)}`;
+  const picker = sectionPicker('reportView', ['Ringkasan', 'Kategori', 'Anggaran', 'Kesehatan',lang==='en'?'Giving':'Kebaikan'],
+    $$('.view-content', page).map(panel => [panel]));
+  picker.classList.add('view-switch','report-switch');
+  const updateGiving = () => {
+    const active = !page.querySelector('.giving-report').hidden;
+    const csv = document.getElementById('export-btn');
+    if(csv) csv.hidden = active;
+    if(active) prepareGivingCard(page);
+  };
+  picker.addEventListener('click',updateGiving);
+  updateGiving();
   const detail = $('.flow-detail',page);
   const flows = page.querySelectorAll('[data-flow]');
   let matches, offset;

@@ -954,3 +954,15 @@ html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transitio
 .haul-steps b {font-size:13px;overflow-wrap:anywhere}
 .haul-steps small {color:#fff}
 .haul-edit {display:block;text-align:left;color:var(--honey);font-weight:650;min-height:44px;font-size:14px}
+
+.giving-report h2 {margin-bottom:6px}
+.giving-total {color:var(--primary);font-size:clamp(23px,3vw,32px);font-weight:700;margin:14px 0;overflow-wrap:anywhere}
+.giving-row,.good-actions {display:flex;align-items:center;gap:10px}
+.giving-row {border-top:1px solid var(--line);justify-content:space-between;padding:12px 0}
+.giving-row small {display:block;color:var(--muted)}
+.giving-row b {overflow-wrap:anywhere}
+.share-good canvas {display:block;width:100%;height:auto;border-radius:17px;margin-block:16px}
+.good-actions {flex-wrap:wrap}
+@media(max-width:600px){.page .report-switch {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.page .report-switch button {padding:7px 0}}
+
+#export-btn[hidden], .good-actions [hidden], .giving-report[hidden] {display:none!important}

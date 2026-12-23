@@ -100,3 +100,75 @@ export function familySnapshot(ym, stats) {
   return `<nav class="family-snapshot" aria-label="${en?'Household overview':'Ringkasan keluarga'}">${tiles.map(([route,title,value])=>
     `<a href="#${route}"><small>${title}</small><b>${value}</b></a>`).join('')}</nav>`;
 }
+
+export function givingReport(items) {
+  const en = lang === 'en';
+  const entries = items.filter(t => t.type==='expense' && t.date<=today() && Object.hasOwn(Z.kategori,t.zis));
+  const rows = Object.entries(Z.kategori).map(([kind,title])=>{
+    const selected = entries.filter(t=>t.zis===kind);
+    return `<div class="giving-row"><span>${esc(title)}<small>${selected.length} ${en?'entries':'catatan'}</small></span>
+      <b>${money(selected.reduce((total,t)=>total+t.amount,0))}</b></div>`;
+  });
+  return `<div class="view-content giving-report"><div class="giving-head">
+    <section class="card"><h2>${en?'Giving history':'Laporan kebaikan'}</h2>
+      <p class="small muted">${en?'Recorded payments for this period. No new zakat calculation.':'Pembayaran tercatat pada periode pilihan. Tidak ada perhitungan zakat baru.'}</p>
+      <div class="giving-total">${money(entries.reduce((total,t)=>total+t.amount,0))}</div>
+      ${rows.join('')}
+      <a href="#zakat" class="btn soft">${en?'Open giving records':'Buka Zakat & Kebaikan'} →</a>
+    </section>
+    <section class="card share-good"><h2>${en?'Share a reminder':'Bagikan pengingat'}</h2>
+      <p class="small muted">${en?'Only the image below is shared, without personal data.':'Hanya gambar di bawah ini yang dibagikan. Tanpa nominal, nama, penerima, atau riwayat.'}</p>
+      <canvas width="1080" height="720" role="img" aria-label="${en?'Make room for giving, at your own pace.':'Sisihkan ruang untuk berbagi, sesuai kemampuan.'}"></canvas>
+      <div class="good-actions"><button class="btn primary" id="save-good">${en?'Download PNG':'Unduh kartu'}</button>
+      <button class="btn soft" id="share-good" hidden>${en?'Share':'Bagikan'}</button></div>
+      <small role="status"></small>
+    </section></div></div>`;
+}
+
+// Only the locale affects this image. Never copy the report DOM or ledger into a shared file.
+export function prepareGivingCard(page) {
+  const canvas = page.querySelector('.share-good canvas');
+  if (!canvas || canvas.dataset.ready) return;
+  canvas.dataset.ready='1';
+  const ctx = canvas.getContext('2d');
+  const gradient=ctx.createLinearGradient(0,0,1080,720);
+  gradient.addColorStop(0,'#103b33');
+  gradient.addColorStop(1,'#276b50');
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,1080,720);
+  ctx.strokeStyle='#e6cd852c';
+  ctx.lineWidth=2;
+  for(let i=0;i<22;i++){
+    ctx.beginPath();ctx.arc(1070,720,80+i*21,0,2*Math.PI);ctx.stroke();
+  }
+  ctx.fillStyle='#ffda91';ctx.font='bold 42px sans-serif';ctx.fillText('✦  Ragad',76,110);
+  const en=lang==='en';
+  ctx.fillStyle='#fff9ed';ctx.font='bold 78px sans-serif';
+  ctx.fillText(en?'Make room':'Sisihkan ruang',76,308,930);
+  ctx.fillText(en?'for giving.':'untuk berbagi.',76,405,930);
+  ctx.fillStyle='#ffda91';ctx.font='40px sans-serif';
+  ctx.fillText(en?'At your own pace.':'Sesuai kemampuan, sekecil apa pun.',76,540,930);
+  const save=page.querySelector('#save-good');
+  const share=page.querySelector('#share-good');
+  const status=page.querySelector('.share-good [role=status]');
+  save.disabled=true;
+  canvas.toBlob(blob=>{
+    if(!blob){status.textContent=en?'Image unavailable':'Gambar belum tersedia';return;}
+    const file=new File([blob],'ragad-kebaikan.png',{type:'image/png'});
+    save.disabled=false;
+    save.onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(file);
+      a.download=file.name;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    };
+    if(navigator.share && navigator.canShare?.({files:[file]})){
+      share.hidden=false;
+      share.onclick=async()=>{
+        try {await navigator.share({files:[file]});}
+        catch(error){if(error.name!=='AbortError') status.textContent=en?'Download the image instead.':'Silakan unduh kartu.';}
+      };
+    }
+  },'image/png');
+}
