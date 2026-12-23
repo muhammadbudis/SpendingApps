@@ -1,5 +1,5 @@
 import { locale, t as tr } from '../core/i18n.js';
-import { dayLabel, money, today } from '../core/format.js';
+import { dayLabel, money, today, isHidden } from '../core/format.js';
 import { state, allWallets } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { days, hijriLabel } from '../features/haul.js';
@@ -42,6 +42,24 @@ function records(period = '', kind = '') {
   );
 }
 
+function haulSteps(z,day) {
+  const when = date => date ? new Date(date+'T12:00:00').toLocaleDateString(locale(),{dateStyle:'medium'}) : '—';
+  const progress = z.fresh && !isHidden() ? Math.min(100,Math.floor(z.pct)) : null;
+  const started = z.start && z.due;
+  const elapsed = started ? Math.max(0,Math.min(Z.hariHaul,days(z.start,day))) : 0;
+  const steps = [
+    ['Nisab',!z.fresh ? 'Cek harga emas' : isHidden() ? '•••' : z.wealth>=z.nisab ? 'Tercapai' : progress+'%',z.fresh && z.wealth>=z.nisab],
+    ['Awal haul',started ? when(z.start) : 'Belum dimulai',!!started],
+    ['Tinjau haul',started ? when(z.due) : 'Menunggu haul',false]
+  ];
+  return `<ol class="haul-steps">${steps.map(([name,desc,done],i)=>
+    `<li class="${done?'reached':''}"><span>${done?'✓':i+1}</span><small>${name}</small><b>${esc(desc)}</b></li>`).join('')}</ol>
+    ${started ? `<progress aria-label="Hari haul yang terlewati" value="${elapsed}" max="${Z.hariHaul}"></progress>
+      <small>${elapsed} dari ${Z.hariHaul} hari · ${z.gap?'Riwayat perlu dikonfirmasi':'Berdasarkan catatan'}</small>` :
+      progress!==null ? `<progress aria-label="Perjalanan menuju nisab" value="${progress}" max="100"></progress>` : ''}
+    <button class="haul-edit" type="button" id="edit-annual">${z.annual?'Pengingat · '+when(z.annual):'Atur tanggal zakat tahunan'} →</button>`;
+}
+
 export function renderZakat(page) {
   if (state.sharedWorkspace) {
     page.innerHTML = zakatCard();
@@ -69,13 +87,13 @@ export function renderZakat(page) {
   const remaining = z.due ? days(day, z.due) : null;
   const headline = z.due
     ? remaining > 0 ? remaining + ' hari menuju haul' : remaining === 0 ? 'Haul hari ini' : 'Haul telah lewat'
-    : z.fresh ? 'Belum mencapai nisab' : 'Periksa harga emas';
+    : z.fresh ? (z.wealth >= z.nisab ? 'Nisab tercapai' : 'Belum mencapai nisab') : 'Periksa harga emas';
   const subtitle = z.due
     ? new Date(z.due + 'T12:00:00').toLocaleDateString(locale(), {dateStyle:'long'}) + ' · ' + hijriLabel(z.due)
     : z.fresh ? 'Haul dimulai saat harta tercatat mencapai nisab.' : 'Masukkan harga hari ini atau perbarui saat online.';
   page.innerHTML = `<div class="giving-head">
     <section class="card zakat-intro"><div class="haul-cover"><div class="haul-kicker">${ic("gift")} Zakat mal</div><h2>${headline}</h2><p class="muted small">${esc(subtitle)}</p>
-      ${z.due ? `<progress aria-label="Hari haul yang terlewati" value="${Math.min(Z.hariHaul, Z.hariHaul-remaining)}" max="${Z.hariHaul}"></progress>` : ""}
+      ${haulSteps(z,day)}
       <small>Estimasi · ${Z.acuanEmasGram} g emas murni · ${Z.hariHaul} hari</small></div></section>
     <section class="card giving">
       <header><h2>Sudah ditunaikan</h2><label><select aria-label="Periode" id="period"><option value="${day.slice(0, 7)}">Bulan ini</option><option value="${day.slice(0, 4)}">Tahun ini</option></select></label></header>
@@ -177,6 +195,12 @@ export function renderZakat(page) {
   $$('[data-charity]', page).forEach(
     (b) => (b.onclick = () => openTxSheet(null, payment(b.dataset.charity, Number(b.dataset.amount) || 0))),
   );
+  page.querySelector('#edit-annual').onclick = () => {
+    const target = page.querySelector('#month');
+    target.closest('details').open = true;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  };
   function bind(id, values) {
     $('#' + id, page).onsubmit = async (e) => {
       e.preventDefault();

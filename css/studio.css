@@ -943,3 +943,14 @@ html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transitio
 .family-snapshot a {padding:10px 12px}
 .family-snapshot a:first-child {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}
 }
+
+.page .zakat-intro.card {background:linear-gradient(120deg,var(--hero-1),var(--hero-2));color:white}
+.haul-cover {min-width:0;width:100%}
+.haul-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:16px 0 8px}
+.haul-steps li {display:grid;gap:5px;align-content:start;position:relative}
+.haul-steps li:not(:last-child):before {content:"";position:absolute;top:14px;left:32px;right:4px;border-top:1px dashed #ffffff78}
+.haul-steps li span {display:grid;place-items:center;border-radius:50%;width:28px;height:28px;color:white;background:#ffffff20;font-weight:700;font-size:13px}
+.haul-steps .reached span {background:var(--honey);color:#35260c}
+.haul-steps b {font-size:13px;overflow-wrap:anywhere}
+.haul-steps small {color:#fff}
+.haul-edit {display:block;text-align:left;color:var(--honey);font-weight:650;min-height:44px;font-size:14px}
