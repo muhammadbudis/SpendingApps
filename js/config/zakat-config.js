@@ -5,7 +5,7 @@ const gold =
 const recipients =
   'https://baznas.go.id/artikel-show/Siapa-Saja-yang-Berhak-Menerima-Zakat%3A-Mengenal-8-Asnaf/2562';
 const source = 'https://api.gold-api.com/price/XAU';
-const comparison = 'https://baznas.go.id/zakatpenghasilan';
+const comparison = 'https://baznas.go.id/news-show/BAZNAS_RI_Tetapkan_Nisab_Zakat_Penghasilan_dan_Jasa_2026_Rp7.640.144_per_bulan/3777';
 // [PERLU VALIDASI] Rujukan pembanding. Jangan masukkan angka penghasilan atau
 // pendekatan utang dari dokumen ini ke perhitungan tanpa persetujuan pemilik.
 // https://mui.or.id/storage/fatwa/cd196f609fae4e2b01ffd16c70aabc32-lampiran.pdf

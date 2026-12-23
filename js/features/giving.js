@@ -54,6 +54,7 @@ export function incomeResult(sheet, open, before, wallet) {
     <p>Harta tercatat ${money(before)} → ${money(z.wealth)}</p>
     ${isHidden() ? `<button class="btn soft" id="show-impact">Lihat nominal dan progres</button>` : ''}
     ${zakatCard(false, z)}
+    <p class="small muted">Pemasukan ini memperbarui harta tercatat. Estimasi zakat mal mengikuti nisab dan haul tahunan.</p>
     <p>Ingin menyisihkan sebagian rezekimu untuk infak atau sedekah? Berapa pun, sesuai kemampuanmu.</p>
     <div class="mvp-actions"><button class="btn soft" data-give="infak">Infak</button><button class="btn soft" data-give="sedekah">Sedekah</button></div>
     <button class="btn primary" id="later">Nanti saja</button></div>`;

@@ -4,7 +4,7 @@ import { state, allWallets } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { days, hijriLabel } from '../features/haul.js';
 import { downloadCalendar } from '../features/calendar-reminder.js';
-import { tracking, zakatCard, saveTracking } from '../features/zakat.js';
+import { tracking, zakatCard, saveTracking, haulLesson } from '../features/zakat.js';
 import { payment, summary } from '../features/giving.js';
 import { Z } from '../config/zakat-config.js';
 import { eventCount } from '../services/metrics.js';
@@ -94,6 +94,7 @@ export function renderZakat(page) {
   page.innerHTML = `<div class="giving-head">
     <section class="card zakat-intro"><div class="haul-cover"><div class="haul-kicker">${ic("gift")} Zakat mal</div><h2>${headline}</h2><p class="muted small">${esc(subtitle)}</p>
       ${haulSteps(z,day)}
+      <p class="small">${haulLesson(z)}</p>
       <small>Estimasi · ${Z.acuanEmasGram} g emas murni · ${Z.hariHaul} hari</small></div></section>
     <section class="card giving">
       <header><h2>Sudah ditunaikan</h2><label><select aria-label="Periode" id="period"><option value="${day.slice(0, 7)}">Bulan ini</option><option value="${day.slice(0, 4)}">Tahun ini</option></select></label></header>

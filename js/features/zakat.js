@@ -57,6 +57,14 @@ export function observe(enable = false) {
   return saveTracking(state.zakat);
 }
 const rupiah = (n) => money(n, { force: true });
+export function haulLesson(z) {
+  if (!z.fresh) return 'Perbarui harga emas agar posisi terhadap nisab bisa diperiksa.';
+  if (z.wealth < z.nisab) return 'Nisab adalah batas nilai harta. Periksa dompet, deposito, serta berat dan karat emas simpanan yang tercatat.';
+  if (z.gap) return 'Ada jeda dalam riwayat. Pastikan sendiri apakah harta terus mencapai nisab sepanjang haul.';
+  if (z.due && z.due <= today()) return 'Cek harta pada tanggal haul dan pembayaran yang sudah tercatat sebelum menunaikan zakat.';
+  return 'Mencapai nisab adalah langkah awal. Pantau kesinambungan harta hingga genap satu tahun Hijriah.';
+}
+
 export function zakatCard(full = false, z = tracking()) {
   if (state.sharedWorkspace)
     return '<div class="card">Buka ruang pribadi untuk memantau harta dan haul.</div>';
@@ -99,7 +107,11 @@ export function zakatCard(full = false, z = tracking()) {
     ${annual !== null ? `<div class="due">${annual === 0 ? 'Hari ini' : annual <= 7 ? annual + ' hari lagi' : 'Pengingat tahunan'} · ${hijriLabel(z.annual)} (${z.annual})</div>` : ''}
     ${
       full
-        ? `<details><summary>Harta apa yang dihitung?</summary><p>Acuan <a href="${Z.sumberDanTanggalVerifikasi.acuanEmasGram.sumber}" target="_blank" rel="noopener">BAZNAS</a> · kadar ${(100 * Z.kadarZakat).toLocaleString('id-ID')}% setelah haul jika mencapai nisab.</p><p>Dompet positif ${money(z.cash)} · Deposito ${money(z.deposits)} · Emas murni ${hidden ? '••' : z.grams.toLocaleString('id-ID', { maximumFractionDigits: 4 })} g. Emas simpanan dihitung dari berat × karat / ${Z.karatMurni}. Utang belum dikurangkan. Jangan catat deposito yang sama sebagai saldo dompet.</p>
+        ? `<details class="haul-guide"><summary>Bagaimana membaca pelacak ini?</summary>
+        <p>Ragad memakai ${Z.hariHaul} hari sebagai perkiraan satu tahun Hijriah. Tanggal sebenarnya bisa berbeda. Pengingat tahunan pilihanmu tidak mengubah hitungan haul.</p>
+        <p>Utang belum dikurangkan. Metode ini, aturan saat harta turun, dan tanggal awal siklus berikutnya masih perlu validasi ahli zakat.</p>
+        <p>Infak dan sedekah bersifat sukarela. Pencatatan pemasukan tidak otomatis menimbulkan kewajiban zakat.</p></details>
+      <details><summary>Harta apa yang dihitung?</summary><p>Acuan <a href="${Z.sumberDanTanggalVerifikasi.acuanEmasGram.sumber}" target="_blank" rel="noopener">BAZNAS</a> · kadar ${(100 * Z.kadarZakat).toLocaleString('id-ID')}% setelah haul jika mencapai nisab.</p><p>Dompet positif ${money(z.cash)} · Deposito ${money(z.deposits)} · Emas murni ${hidden ? '••' : z.grams.toLocaleString('id-ID', { maximumFractionDigits: 4 })} g. Emas simpanan dihitung dari berat × karat / ${Z.karatMurni}. Utang belum dikurangkan. Jangan catat deposito yang sama sebagai saldo dompet.</p>
       <p>Perhiasan pribadi, rumah, kendaraan, investasi, perdagangan, aset lain dan emas tanpa data kadar lengkap belum dihitung di Ragad. Tinjau aset lama di menu Aset.</p></details>
       <details><summary>Mengapa berbeda dari BAZNAS ${b.tahun}?</summary><p>Ragad menaksir zakat mal dengan ${Z.acuanEmasGram} g emas murni (${Z.karatMurni} karat) pada tanggal perhitungan. <a href="${b.url}" target="_blank" rel="noopener">BAZNAS ${b.tahun}</a> menetapkan nisab penghasilan dan jasa ${rupiah(b.nilai)} per tahun memakai rata-rata harga emas ${b.karat} karat tahun ${b.tahun - 1}. ${z.nisab > b.nilai ? 'Nisab Ragad pada harga ini lebih tinggi.' : ''} Angka BAZNAS ini hanya pembanding.</p></details>`
         : ''
