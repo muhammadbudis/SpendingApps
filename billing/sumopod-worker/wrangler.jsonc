@@ -1,0 +1,13 @@
+{
+  "name": "ragad-payment-sandbox",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "RECEIPTS", "class_name": "Receipt" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Receipt"] }
+  ]
+}
