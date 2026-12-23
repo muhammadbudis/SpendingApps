@@ -18,6 +18,11 @@ test('Sandbox receipts require authentication, exact amount and a matching looku
   const lookup = () => post('status',{key},'');
   assert.equal((await fetch(base+'/health')).status,200);
   assert.equal((await lookup()).status,404);
+  const ping = { event_type:'payment.test' };
+  assert.equal((await post('webhook',ping,'')).status,401);
+  assert.equal((await post('webhook',ping)).status,200);
+  assert.deepEqual(await (await post('webhook',{...ping,data})).json(),{test:true});
+  assert.equal((await lookup()).status,404);
   assert.equal((await post('webhook',event,token.slice(0,-1)+'X')).status,401);
   for (const change of [{amount:0},{order_id:'fake'},{currency:'USD'},{status:'failed'},{payment_method:'card'}]) {
     assert.equal((await post('webhook',{...event,data:{...data,...change}})).status,400);

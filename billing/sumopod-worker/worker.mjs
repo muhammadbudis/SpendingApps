@@ -54,6 +54,8 @@ export default {
       const receipt = await env.RECEIPTS.getByName(body.key).readReceipt();
       return receipt ? json(200, receipt) : json(404);
     }
+    // The dashboard connectivity check has no order. Never store it as a receipt.
+    if (body?.event_type === 'payment.test') return json(200, { test: true });
     const data = body?.data;
     if (typeof data?.order_id !== 'string' || !orderPattern.test(data.order_id)) return json(400);
     const { order_id, payment_id, amount, status } = data;
