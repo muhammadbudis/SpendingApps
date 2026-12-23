@@ -529,3 +529,8 @@ button, input, select, textarea { font-family: inherit; }
 .pay-lab :focus-visible {outline:3px solid #ffda8c;outline-offset:3px}
 @media(max-width:385px){.pay-actions .lp-button{padding-inline:10px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.giving-line {margin:-15px auto 26px;color:#206049;font-size:14px;font-weight:650}
+.giving-guide {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:24px;padding:clamp(22px,4vw,48px);background:#f4f4e9;border-radius:26px}
+.giving-guide div {max-width:65ch}.giving-guide h2 {font-size:clamp(24px,3vw,38px);letter-spacing:-.04em}
+.giving-guide h2~p {margin-top:10px}

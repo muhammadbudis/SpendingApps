@@ -1,4 +1,12 @@
 const landingEnglish = {
+  "Keuangan keluarga Muslim":"Muslim family finances",
+  "Atur belanja harian, sisihkan tabungan, dan pantau kapan harta keluarga mencapai nisab.":"Plan daily expenses, set aside savings and track when your household assets reach nisab.",
+  "Kapan perlu menyiapkan zakat? →":"When should I prepare for zakat? →",
+  "Kenali nisab dan haul":"Understanding nisab and haul",
+  "Sudah mencapai nisab?":"Have you reached nisab?",
+  "Ragad membandingkan harta yang tercatat dengan nilai 85 gram emas murni. Pantau kesinambungannya selama satu tahun Hijriah untuk menyiapkan zakat mal.":"Ragad compares recorded assets with the value of 85 grams of pure gold. Track whether they stay above the threshold for one Hijri year to prepare for zakat.",
+  "Pos berbagi dalam simulasi bersifat sukarela. Besarnya tidak menentukan zakat.":"Giving in this example is voluntary. It does not determine zakat.",
+  "Coba pelacak haul →":"Try the haul tracker →",
   "Gaji sudah masuk.": "Payday is here.",
   "Hari ini bisa": "How much can I",
   "belanja berapa?": "spend today?",
