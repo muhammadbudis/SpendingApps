@@ -61,6 +61,11 @@ function sample() {
           zis: 'sedekah',
           recipient: 'Dapur warga',
         });
+      if (i === 1)
+        add(date(i), 1200000, 'Bank utama', 'Tabungan', 'Dana darurat', 'Setoran dana darurat', {
+          type: 'transfer',
+          toWallet: 'Tabungan keluarga',
+        });
       if (i === 14)
         add(date(i), 500000, 'Bank utama', 'Transfer', 'Transfer', 'Isi saldo', {
           type: 'transfer',
@@ -79,7 +84,7 @@ function sample() {
         v42: true,
         theme: 'light',
       },
-      wallets: ['Tunai', 'Bank utama', 'Dompet digital'],
+      wallets: ['Tunai', 'Bank utama', 'Dompet digital', 'Tabungan keluarga'],
       goals: [
         {
           id: 'umrah',

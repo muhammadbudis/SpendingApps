@@ -1,3 +1,4 @@
+import { familySnapshot } from '../features/giving.js';
 import { allocation } from '../ui/allocation.js';
 import { validRule } from '../core/sanitize.js';
 import { getKV } from '../core/db.js';
@@ -109,6 +110,7 @@ export function renderHome(page) {
     <a class="card next-bill" hidden href="#automation"></a>
     <div class="overview-body view-content">
       <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>Zakat & Kebaikan</b><small>${status}</small></span>${ic("right")}</a></div>
+      ${familySnapshot(ym, s)}
       ${allocation(s.items)}
       <div class="card"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>
         <div class="tx-list">${state.items.slice(0, 3).map(txRow).join('')}</div></div>

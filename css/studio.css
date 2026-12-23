@@ -931,3 +931,15 @@ html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transitio
 .profile-identity em {border-radius:16px;background:var(--primary);color:var(--primary-ink);padding:5px 12px;font-size:12px;font-style:normal;font-weight:650}
 .profile-identity .rag-avatar {width:44px;height:44px}
 #drawer .rag-profile {margin:8px auto;flex:none}
+
+.family-snapshot {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.family-snapshot a {background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:15px;text-decoration:none;min-width:0}
+.family-snapshot a:first-child {background:var(--primary-soft);border-color:transparent}
+.family-snapshot a:hover {border-color:var(--primary)}
+.family-snapshot small {color:var(--muted);font-size:13px}
+.family-snapshot b {display:block;font-size:clamp(16px,1.4vw,21px);letter-spacing:-.03em;overflow-wrap:anywhere}
+@media(max-width:600px){
+.family-snapshot {grid-template-columns:repeat(2,minmax(0,1fr))}
+.family-snapshot a {padding:10px 12px}
+.family-snapshot a:first-child {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+}

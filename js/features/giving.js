@@ -1,3 +1,6 @@
+import { groupRows } from './budget-model.js';
+import { daysInMonth } from '../core/format.js';
+import { lang } from '../core/i18n.js';
 import { Z } from '../config/zakat-config.js';
 import { state, allWallets } from '../core/state.js';
 import { money, today, isHidden } from '../core/format.js';
@@ -77,4 +80,22 @@ export function incomeResult(sheet, open, before, wallet) {
       }),
   );
   sheet.showModal();
+}
+
+// The same budgeted spending groups used by Anggaran, including today's allowance.
+export function familySnapshot(ym, stats) {
+  const groups = groupRows(ym);
+  const left = groups.reduce((n, g) => n + g.amount - g.spent, 0);
+  const remaining = daysInMonth(ym) - Number(today().slice(-2)) + 1;
+  const daily = Math.floor(Math.max(0, left) / remaining);
+  const given = stats.items.reduce((n,t) => t.type === 'expense' && t.date <= today() &&
+    Object.hasOwn(Z.kategori,t.zis) ? n+t.amount : n,0);
+  const en = lang === 'en';
+  const tiles = [
+    ['budgets', en?'Daily budget':'Patokan hari ini', groups.length ? money(daily) : (en?'Set budget':'Atur anggaran')],
+    ['goals', en?'Saved this month':'Ditabung bulan ini', money(stats.saved)],
+    ['zakat', en?'Given this month':'Berbagi bulan ini',money(given)]
+  ];
+  return `<nav class="family-snapshot" aria-label="${en?'Household overview':'Ringkasan keluarga'}">${tiles.map(([route,title,value])=>
+    `<a href="#${route}"><small>${title}</small><b>${value}</b></a>`).join('')}</nav>`;
 }

@@ -6,7 +6,7 @@ import { ic } from '../ui/icons.js';
 import { txRow, bindTxRows } from '../ui/widgets.js';
 import { openTxSheet } from '../pages/transaction-form.js';
 import { tracking } from './zakat.js';
-import { summary } from './giving.js';
+import { familySnapshot, summary } from './giving.js';
 import { walletBalances } from '../core/model.js';
 import { days } from './haul.js';
 
@@ -44,6 +44,7 @@ export function renderDemoHome(page) {
     ]
       .map(([name, n]) => `<div>${name}<b>${money(n)}</b></div>`)
       .join('')}</div></section>
+    ${familySnapshot(month, m)}
     <section class="card demo-haul"><header><h2>${ic('gift')} Zakat & Kebaikan</h2><a href="#zakat">Lihat haul →</a></header>
     <p>${z.due ? (days(today(), z.due) > 0 ? days(today(), z.due) + ' hari menuju haul' : 'Periksa tanggal haul') : z.price ? 'Harta menuju nisab' : 'Lengkapi harga emas'} · Estimasi</p>
     <b>${money(z.wealth)} <small>dari ${money(z.nisab)}</small></b>
