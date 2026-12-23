@@ -6,12 +6,12 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ragad — Anggaran harian dan zakat keluarga</title>
-  <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Pilihan paket mulai Rp39.000.">
+  <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun.">
   <meta name="theme-color" content="#f5f7f4">
   <link rel="canonical" href="https://muhammadbudis.github.io/SpendingApps/landing.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Ragad — Anggaran harian dan zakat keluarga">
-  <meta property="og:description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Paket sekali bayar mulai Rp39.000.">
+  <meta property="og:description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun.">
   <meta property="og:url" content="https://muhammadbudis.github.io/SpendingApps/landing.html">
   <meta property="og:image" content="https://muhammadbudis.github.io/SpendingApps/assets/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
@@ -44,19 +44,44 @@
   </header>
 
   <main id="konten">
-    <section class="lp-hero">
-      <div class="lp-wrap lp-hero-grid">
-        <div class="lp-hero-copy">
-          <p class="lp-eyebrow"><span></span> Keuangan keluarga Indonesia</p>
-          <h1>Belanja hari ini,<br><em>tetap bisa berbagi.</em></h1>
-          <p class="lp-lead">Pantau sisa anggaran harian dan catat banyak transaksi sekaligus di web. Pantau nisab, ingat tanggal haul, dan catat zakat, infak, serta sedekah.</p>
-          <div class="lp-actions">
-            <a class="lp-button" href="./index.html?start=1">Mulai gratis <span aria-hidden="true">→</span></a>
-            <a class="lp-button lp-button-quiet" href="./index.html?demo=1">Coba demo gratis</a>
-          </div>
-          <p class="lp-hero-note">Demo tanpa akun · Data contoh terpisah dari catatanmu</p>
+    <section class="payday">
+      <div class="lp-wrap">
+        <p class="kicker">Keuangan keluarga Indonesia</p>
+        <h1>Gaji sudah masuk.<br> Hari ini bisa <em>belanja berapa?</em></h1>
+        <p class="pay-lead">Sisihkan dulu untuk tagihan, tabungan, dan berbagi. Ragad menghitung sisa yang bisa kamu belanjakan setiap hari.</p>
+        <div class="pay-actions">
+          <a class="lp-button" href="./index.html?start=1">Mulai gratis <span aria-hidden="true">→</span></a>
+          <a class="lp-button" href="./index.html?demo=1">Coba demo gratis</a>
         </div>
-
+        <div class="pay-journey">
+          <p class="pay-caption" id="pay-caption">Contoh 30 hari · Ketuk pos untuk mengubah hitungan</p>
+          <div class="pay-track">
+            <a href="#hitung" class="pay-stop" id="edit-salary"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12V7q0-3 4-3h23v7M6 10h29v25H6q-2 0-2-3V9m31 9H24v9h11M28 22h1"/></svg></i><b>Gaji masuk</b><span id="salary-value">Rp6.000.000</span></a>
+            <button class="pay-stop" data-cost="2400000" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 18 20 4l17 14M8 16v19h24V16M17 35V23h6v12"/></svg></i><b>Tagihan</b><span>−Rp2.400.000</span></button>
+            <button class="pay-stop" data-cost="1200000" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 17c1-7 12-10 20-5l5-4v10l4 2v7l-5 1-3 7h-5l-1-4H14l-1 4H8l-1-7q-4-4-1-10M6 20q-6 0-4-5M26 18h1M14 14h6"/></svg></i><b>Tabungan</b><span>−Rp1.200.000</span></button>
+            <button class="pay-stop" data-cost="300000" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 35 5 20C-5 6 13 0 20 12 27 0 45 6 35 20Z"/></svg></i><b>Berbagi</b><span>−Rp300.000</span></button>
+            <a class="pay-stop pay-result" href="#hitung"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 16h30l-4 18H9ZM12 16l8-12 8 12M16 23v5m8-5v5"/></svg></i><b id="daily-label">Jatah per hari</b><span id="daily-value" aria-live="polite">Rp70.000</span></a>
+          </div>
+          <a class="pay-adjust" href="#hitung">Coba dengan angkamu <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+    <section id="hitung" class="pay-lab">
+      <div class="lp-wrap">
+        <div class="pay-form">
+          <p class="kicker">Simulasi anggaran</p>
+          <h2>Bagaimana kalau gajimu berbeda?</h2>
+          <p>Ubah nominal dan jumlah hari. Angka di sini hanya untuk simulasi dan tidak disimpan.</p>
+          <div class="pay-fields">
+            <label>Gaji masuk<input id="pay-0" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="6.000.000"></label>
+            <label>Jumlah hari<input id="pay-1" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="30"></label>
+            <label>Tagihan<input id="pay-2" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="2.400.000"></label>
+            <label>Tabungan<input id="pay-3" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="1.200.000"></label>
+            <label>Berbagi<input id="pay-4" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="300.000"></label>
+          </div>
+          <div class="pay-total" aria-live="polite"><small id="left-summary"></small><strong id="per-day"></strong></div>
+          <div class="pay-links"><a href="./index.html?demo=1#budgets">Coba atur anggaran →</a><button id="pay-reset">Ulangi contoh</button></div>
+        </div>
         <figure class="lp-film">
           <video controls muted playsinline preload="none" width="1280" height="800"
             poster="./assets/ragad-3d.jpg" src="./assets/ragad-3d.mp4"
@@ -68,8 +93,8 @@
               <ol>
                 <li>Sisa Rp450.000 untuk 7 hari memberi patokan belanja Rp64.285 per hari.</li>
                 <li>Di web, tempel transaksi dari Excel atau CSV dan periksa total sebelum menyimpan.</li>
-                <li>Premium mencatat tagihan terjadwal saat aplikasi aktif atau dibuka kembali.</li>
-                <li>Hitung zakat fitrah per anggota keluarga dan simpan riwayat pembayaran dengan Premium.</li>
+                <li>Otomasi tagihan ditampilkan sebagai pratinjau Premium.</li>
+                <li>Coba simulasi zakat fitrah keluarga di halaman ini.</li>
               </ol>
             </details>
             <span>Video 3D · 20 detik</span>
@@ -78,24 +103,49 @@
       </div>
     </section>
 
-    <section class="lp-wrap lp-explore">
-      <p class="lp-eyebrow">Demo tanpa akun</p>
-      <h2>Coba Ragad dengan data Keluarga Aruna</h2>
-      <div>
-        <a href="./index.html?demo=1#summary"><i aria-hidden="true" class="lp-days"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i><strong>Kalender belanja</strong><span>Pilih dompet dan lihat pengeluaran per hari.</span></a>
-        <a href="./index.html?demo=1#budgets"><i aria-hidden="true" class="lp-bars"><b></b><b></b><b></b></i><strong>Anggaran bulanan</strong><span>Cek sisa anggaran tiap kategori.</span></a>
-        <a href="./index.html?demo=1#zakat"><i aria-hidden="true" class="lp-haul"></i><strong>Nisab &amp; haul</strong><span>Pantau harta dan tanggal zakat tahunan.</span></a>
+    <section id="fitur" class="lp-wrap pay-features">
+      <p class="kicker">Demo tanpa akun</p>
+      <h2>Dari belanja harian<br><em>sampai zakat tahunan.</em></h2>
+      <p>Angka berikut hanya ilustrasi. Pilih fitur untuk mencoba data Keluarga Aruna.</p>
+      <div class="pay-grid">
+        <a href="./index.html?demo=1#summary">
+          <div class="pay-art"><div><small>Semua dompet</small><strong>Rp4.700.000</strong>
+
+            <span><span>Tunai</span><b>Rp700.000</b></span><span><span>Bank utama</span><b>Rp4.000.000</b></span></div></div>
+          <h3>Dompet & kalender <span aria-hidden="true">↗</span></h3><p>Lihat pengeluaran harian dari satu atau beberapa dompet.</p>
+        </a>
+        <a href="./index.html?demo=1#tx">
+          <div class="pay-art"><div><small>Pengeluaran</small><strong>Rp52.000</strong>
+
+            <span><span>Sayur dan lauk</span><b>Rp40.000</b></span><span><span>Ongkos</span><b>Rp12.000</b></span></div></div>
+          <h3>Catat transaksi <span aria-hidden="true">↗</span></h3><p>Cek riwayat, cari catatan, dan perbaiki nominal.</p>
+        </a>
+        <a href="./index.html?demo=1#budgets">
+          <div class="pay-art"><div><small>Sisa belanja</small><strong>Rp450.000</strong>
+            <progress value="55" max="100" aria-label="Sisa belanja"></progress>
+            <span><span>Terpakai</span><b>Rp550.000</b></span><span><span>Anggaran</span><b>Rp1.000.000</b></span></div></div>
+          <h3>Anggaran bulanan <span aria-hidden="true">↗</span></h3><p>Lihat pos yang hampir habis sebelum belanja lagi.</p>
+        </a>
+        <a href="./index.html?demo=1#goals">
+          <div class="pay-art"><div><small>Dana darurat</small><strong>Rp3.600.000</strong>
+            <progress value="60" max="100" aria-label="Dana darurat"></progress>
+            <span><span>Target</span><b>Rp6.000.000</b></span><span><span>Terkumpul</span><b>60%</b></span></div></div>
+          <h3>Target tabungan <span aria-hidden="true">↗</span></h3><p>Pantau setoran dan jarak ke target keluarga.</p>
+        </a>
+        <a href="./index.html?demo=1#reports">
+          <div class="pay-art"><div><small>Arus kas</small><strong>+Rp1.800.000</strong>
+
+            <span><span>Pemasukan</span><b>Rp6.000.000</b></span><span><span>Pengeluaran</span><b>Rp4.200.000</b></span></div></div>
+          <h3>Laporan <span aria-hidden="true">↗</span></h3><p>Telusuri asal pemasukan dan tujuan pengeluaran.</p>
+        </a>
+        <a href="./index.html?demo=1#zakat">
+          <div class="pay-art"><div><small>Nisab</small><strong>85 g</strong>
+
+            <span><span>Acuan</span><b>Emas murni</b></span><span><span>Haul</span><b>1 tahun Hijriah</b></span></div></div>
+          <h3>Zakat & kebaikan <span aria-hidden="true">↗</span></h3><p>Pantau haul tahunan dan catat zakat, infak, serta sedekah.</p>
+        </a>
       </div>
     </section>
-
-    <section class="lp-section story" id="fitur"><div class="lp-wrap">
-      <div class="lp-section-heading"><p class="lp-eyebrow">Anggaran harian</p><h2>Belanja hari ini, dengan hitungan sampai akhir bulan.</h2></div>
-      <div class="story-grid"><div class="story-ledger" aria-label="Contoh anggaran belanja">
-        <p>Contoh anggaran dapur</p><dl><div><dt>Jatah minggu ini</dt><dd>Rp500.000</dd></div><div><dt>Belanja sayur dan lauk</dt><dd>− Rp50.000</dd></div><div><dt>Sisa untuk 7 hari</dt><dd>Rp450.000</dd></div></dl>
-        <strong>Rp64.285 <small>/ hari</small></strong></div>
-        <div class="story-copy"><h3>Dari struk belanja ke sisa anggaran.</h3><p>Pindai struk atau masukkan nominal sendiri. Setelah transaksi tersimpan, Ragad menghitung ulang patokan belanja per hari dari anggaran yang tersisa.</p>
-        <h3>Pisahkan uang belanja dan tabungan.</h3><p>Lihat kebutuhan, keinginan, dan tabungan dalam tiga pos. Pantau setoran untuk target keluarga dari bulan ke bulan.</p><a class="lp-text-link" href="#demo">Coba hitung dengan angka Anda →</a></div>
-      </div></div></section>
     <section class="lp-section" id="demo">
       <div class="lp-wrap">
         <div class="lp-section-heading"><p class="lp-eyebrow">Demo interaktif</p>

@@ -1,11 +1,11 @@
-import { hasCharityTools, mountPlan } from '../config/edition.js';
+import { hasCharityTools, mountPlan, sandbox } from '../config/edition.js';
 // Pengaturan (settings) page.
 import { t as tr, lang, setLang } from '../core/i18n.js';
 import { allWallets, saveSettings, state } from '../core/state.js';
 import { $, $$, esc, VERSION, APP_NAME } from '../core/utils.js';
 import { showReleaseNotes } from '../ui/release-notes.js';
 import { hardReload, serverVersion, isNewer } from '../services/update.js';
-import { accountCard, bindAccount } from '../features/account.js';
+import { accountCard, bindAccount, identity, bindProfile } from '../features/account.js';
 import { armAutoHide, delayLabel, hideDelay } from '../features/autohide.js';
 import { enableNotifications, notify, notifyOn, notifyStatus, pushModeText, syncNotifySetup } from '../features/notifications.js';
 import { emergencyWallets } from '../features/health.js';
@@ -90,7 +90,7 @@ export function renderSettings(page) {
     </div>`;
   const summaries = [
     '', lang.toUpperCase() + ' · ' + tr({ system: 'Otomatis', light: 'Terang', dark: 'Gelap' }[state.settings.theme]),
-    state.settings.autoHide ? delayLabel(hideDelay()) : '', tr(notifyStatus())
+    state.settings.autoHide ? delayLabel(hideDelay()) : '', state.settings.notify ? tr('Aktif') : tr('Nonaktif')
   ];
   const titles = $$(':scope > .section-title', page);
   titles.forEach((title, index) => {
@@ -98,10 +98,12 @@ export function renderSettings(page) {
     panel.className = 'settings-panel';
     panel.open = state.settingsSection === index;
     const summary = document.createElement('summary');
-    summary.textContent = title.textContent;
+    const icons = ['globe','sun','shield','bell',...(hasCharityTools ? ['gift'] : []),'camera','pulse','info'];
+    summary.innerHTML = '<span class="setting-mark">'+ic(icons[index] || 'settings')+'</span><b>'+esc(title.textContent)+'</b>';
     const hint = document.createElement('small');
     hint.textContent = summaries[index] || '';
     summary.append(hint);
+    summary.insertAdjacentHTML("beforeend",ic("chev"));
     panel.append(summary);
     title.replaceWith(panel);
     while (panel.nextElementSibling && !panel.nextElementSibling.matches('.section-title')) {
@@ -114,6 +116,8 @@ export function renderSettings(page) {
   });
   page.insertAdjacentHTML('beforeend', `<a class="card review-link" href="#data">${ic('data')}${tr('Impor & Ekspor')}${ic('right')}</a>`);
   mountPlan(page,lang);
+  if (!sandbox) bindProfile(page,null,true);
+  page.querySelector('.plan-account').insertAdjacentHTML('afterbegin','<header class="profile-identity">'+identity(true)+'</header>');
   bindAccount(page);
   $('#release-history', page).onclick = () => showReleaseNotes();
   $('#supdate', page).onclick = async () => {

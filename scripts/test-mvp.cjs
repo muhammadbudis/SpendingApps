@@ -169,6 +169,21 @@ async function run() {
     await p.waitForSelector('.lp-film video');
     await p.waitForSelector('#demo', {state:'attached'});
     await snap('landing');
+    assert.equal(await p.innerText('#daily-value'),'Rp70.000');
+    await click('[data-cost="300000"]');
+    assert.equal(await p.innerText('#daily-value'),'Rp80.000');
+    await fill('#pay-4',300000);
+    assert.equal(await p.innerText('#daily-value'),'Rp70.000');
+    await fill('#pay-0',3000000);
+    assert.match(await p.innerText('#per-day'),/Kurang Rp900.000/);
+    await fill('#pay-0',6000000);
+    await p.fill('#pay-1','');
+    assert.equal(await p.innerText('#daily-value'),'—');
+    await click('#pay-reset');
+    await click('#site-language');
+    assert.equal(await p.innerText('#daily-value'),'Rp70,000');
+    await click('#site-language');
+    assert.equal(await p.locator('.pay-grid a').count(),6);
     for (const width of [360, 390, 768, 1280]) {
       await p.setViewportSize({ width, height: 840 });
       for (const route of ['home', 'zakat', 'tx', 'settings', 'reports', 'budgets', 'assets', 'data']) {
@@ -199,6 +214,19 @@ async function run() {
     const seeded = await count();
     assert(seeded > 4);
     await p.goto(origin + '/index.html?demo=1#budgets');
+    await p.setViewportSize({width:1280,height:800});
+    await click('#nav .rag-profile');
+    await click('[data-action=plans]');
+    await p.waitForSelector('.compare-grid');
+    await click('[data-action=back]');
+    await click('[data-action=theme]');
+    assert.equal(await p.getAttribute('html','data-theme'),'dark');
+    await click('#nav .rag-profile');
+    await click('[data-action=theme]');
+    await p.setViewportSize({width:390,height:844});
+    await click('#menu-btn');
+    await click('#drawer .rag-profile');
+    await p.keyboard.press('Escape');
     await click('[data-plan=alerts]');
     await p.waitForSelector('[data-panel=alerts]');
     assert.equal(await p.locator('.budget-register').isVisible(),false);

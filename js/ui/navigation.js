@@ -4,7 +4,7 @@ import { t as tr } from '../core/i18n.js';
 import { money } from '../core/format.js';
 import { state } from '../core/state.js';
 import { $, $$, APP_NAME } from '../core/utils.js';
-import { accountChip } from '../features/account.js';
+import { accountChip, bindProfile } from '../features/account.js';
 import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
 import { hasBudget } from '../features/budget-model.js';
 import { netWorth } from '../pages/assets.js';
@@ -36,6 +36,7 @@ export function openDrawer() {
   const over = overBudgetCount();
   d.innerHTML = `<div class="scrim" data-x></div><aside class="panel" role="dialog" aria-modal="true" aria-label="${tr('Menu')}">
     <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${APP_NAME}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    ${accountChip()}
     <a href="#assets" class="dw-nw"><span>${tr('Kekayaan bersih')}</span><b>${money(netWorth().total)}</b></a>
     <nav class="dw-list"><div class="side-label">${tr('Keuangan')}</div>${MENU.filter(([key]) => key !== 'zakat').map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
     <div class="dw-bottom">
@@ -43,12 +44,13 @@ export function openDrawer() {
       <div class="side-label">${tr('Keluarga')}</div>
       ${a(['family', 'home', 'Family Hub'])}${a(['zakat', 'gift', 'Zakat & Kebaikan'])}
       <div class="side-label">${tr('Pengaturan')}</div>
-      ${a(['categories', 'grid', 'Kelola kategori'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}${accountChip()}
+      ${a(['categories', 'grid', 'Kelola kategori'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}
       <p class="muted small" style="padding:10px 14px 0">${tr('Tips: geser layar ke kiri/kanan untuk pindah menu.')}</p></div></aside>`;
   if (demo) {
     for (const r of ['advisor','automation','data']) d.querySelector('a[href="#'+r+'"]')?.remove();
     d.querySelector('a[href="#settings"] span').textContent='Profil demo';
   }
+  bindProfile(d,closeDrawer);
   d.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('open')));
   $$('[data-x], a', d).forEach((el) => el.addEventListener('click', closeDrawer));

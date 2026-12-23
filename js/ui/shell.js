@@ -8,7 +8,7 @@ import { t as tr, locale } from '../core/i18n.js';
 import { isHidden, toggleHidden } from '../core/format.js';
 import { state } from '../core/state.js';
 import { $, $$, esc, APP_NAME } from '../core/utils.js';
-import { accountChip } from '../features/account.js';
+import { accountChip, bindProfile } from '../features/account.js';
 import { greetingLine, greetingTitle } from '../features/greeting.js';
 import { alertMonth, overBudgetCount } from '../features/budget-alerts.js';
 import { hasBudget } from '../features/budget-model.js';
@@ -69,7 +69,7 @@ export function renderNav() {
     `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
   $('#nav').innerHTML = `
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
-    <label class="side-search side-only">${ic('search')}<input type="search" placeholder="Cari menu" aria-label="Cari menu"></label>
+    <div class="rag-nav-scroll"><label class="side-search side-only">${ic('search')}<input type="search" placeholder="Cari menu" aria-label="Cari menu"></label>
     <div class="side-label side-only">${tr('Keuangan')}</div>
     ${item('home', 'home', 'Beranda')}
     ${item('summary','calendar','Ringkasan','side-only')}
@@ -88,7 +88,9 @@ export function renderNav() {
       ${item('categories', 'grid', 'Kelola kategori')}
       ${item('data', 'data', 'Impor & Ekspor')}
       ${item('settings', 'settings', 'Pengaturan')}
-      ${demo?'<a href="#settings" class="demo-identity"><b>AR</b><span>Keluarga Aruna<small>Profil demo</small></span></a>':accountChip()}</div>
+    </div>
+    </div>
+    ${accountChip()}
     ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
   if (demo) {
     for(const r of ['advisor','automation','data']) $('#nav a[href="#'+r+'"]')?.remove();
@@ -105,6 +107,13 @@ export function renderNav() {
     if(e.key==='Escape'){search.value='';search.oninput();}
   };
   $('#fab').onclick = () => openTxSheet();
+  bindProfile($('#nav'));
+  const list = $('#nav .rag-nav-scroll');
+  const current = list.querySelector('[aria-current="page"]');
+  if (current && list.clientHeight) {
+    const extra = current.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+    if (extra > 0) list.scrollTop = extra + 6;
+  }
   $('#side-toggle').onclick = () => { setSideMini(!sideMini()); renderNav(); };
   $$('#nav a').forEach((a) => { if (!a.title) a.title = a.textContent.trim(); });
   $('#nav a[href="#more"]').onclick = (e) => { e.preventDefault(); openDrawer(); };

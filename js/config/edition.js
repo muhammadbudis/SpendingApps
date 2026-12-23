@@ -91,8 +91,7 @@ export function mountPlan(page, lang) {
   const intro = en
     ? 'Recurring bills and AI tips with your own paid API key.'
     : 'Otomasi tagihan dan saran AI dengan kunci API pribadi berbiaya terpisah.';
-  card.innerHTML = `<div><small>RAGAD ${sandbox ? '· SANDBOX' : ''}</small>
-    <h2>${status}</h2><p>${paid ? '' : 'Premium · '}${intro}</p></div><div class="plan-actions"></div>`;
+  card.innerHTML = `<div>${sandbox ? '<small>RAGAD · SANDBOX</small><h2>'+status+'</h2>' : '<h2>Ragad Premium</h2>'}<p>${sandbox && !paid ? 'Premium · ' : ''}${intro}</p></div><div class="plan-actions"></div>`;
   const controls = card.querySelector('.plan-actions');
   const button = (text, onClick) => {
     const b = document.createElement('button');
@@ -103,7 +102,7 @@ export function mountPlan(page, lang) {
     controls.append(b);
   };
   if (!sandbox) {
-    controls.innerHTML = `<a class="btn soft" href="${premiumLink()}">${en ? 'Preview Premium' : 'Pratinjau Premium'}</a>`;
+    button(en ? 'Compare plans' : 'Bandingkan paket', null);
   } else if (!activeUser) {
     controls.innerHTML = `<a class="btn soft" href="index.html?start=1">${en ? 'Sign in' : 'Masuk dengan Google'}</a>`;
   } else {

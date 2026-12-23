@@ -1,12 +1,16 @@
+import { demo } from '../config/demo.js';
+import { paymentState } from '../config/edition.js';
+import { showReleaseNotes } from '../ui/release-notes.js';
+import { applyTheme } from '../pages/settings.js';
 // Google account card and sync status.
 import * as cloud from '../services/cloud.js';
-import { t as tr } from '../core/i18n.js';
+import { lang, t as tr } from '../core/i18n.js';
 import { avatar, money } from '../core/format.js';
-import { sum } from '../core/state.js';
+import { state, saveSettings, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { ADJ } from '../pages/assets.js';
 import { ic } from '../ui/icons.js';
-import { toast } from '../ui/shell.js';
+import { render, toast } from '../ui/shell.js';
 import { bindCloudSetup, cloudSetupExtras } from './welcome.js';
 
 // ---------- account / cloud ----------
@@ -46,21 +50,126 @@ export function accountCard() {
     <small class="${st.status === 'error' ? 'neg' : 'pos'}">● ${tr(label)}${st.status === 'error' ? ': ' + esc(st.error) : ''}</small></div>
     <button class="btn ghost" id="gout">${tr('Keluar')}</button>${cloudSetupExtras()}</div>${cloud.familyRulesEnabled ? familyCard : ''}`;
 }
+const label = (id,en) => lang === 'en' ? en : id;
+
+export function identity(full=false) {
+  const user = demo ? null : cloud.currentUser();
+  const name = demo ? 'Keluarga Aruna' : user?.displayName || user?.email || label('Profil lokal','Local profile');
+  const initials = demo ? 'AR' : user ? name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase() : 'R';
+  const detail = demo ? label('Mode demo','Demo mode') : user?.email || label('Perangkat ini','This device');
+  const badge = demo ? 'Demo' : paymentState === 'paid' ? 'Premium' : paymentState === 'free' ? label('Gratis','Free') : 'Ragad';
+  return `<b class="rag-avatar">${esc(initials)}</b><span class="rag-id"><strong>${esc(name)}</strong><small>${esc(detail)}</small></span>${full ? '<em>'+badge+'</em>' : ic('chev')}`;
+}
+
 export function accountChip() {
-  const st = cloud.getStatus();
-  if (!cloud.enabled()) return '';
-  if (!st.user) return `<a href="#settings" class="acct-chip">${googleLogo()}<span>${tr('Masuk dengan Google')}</span></a>`;
-  return `<a href="#settings" class="acct-chip">${st.user.photoURL ? `<img src="${esc(st.user.photoURL)}" alt="" referrerpolicy="no-referrer">` : ic('globe')}<span>${esc(st.user.displayName || st.user.email)}<small class="${st.status === 'error' ? 'neg' : ''}">${tr(st.status === 'synced' ? 'Tersinkron' : st.status === 'error' ? 'Gagal sinkron' : st.status === 'offline' ? 'Offline' : 'Menyinkronkan…')}</small></span></a>`;
+  return `<button type="button" class="rag-profile" aria-haspopup="dialog" aria-expanded="false" aria-label="${label('Menu profil','Profile menu')}">${identity()}</button>`;
+}
+
+export function bindProfile(root, beforeOpen, compareOnly=false) {
+  const trigger = root.querySelector(compareOnly ? '.plan-actions button' : '.rag-profile');
+  if (!trigger) return;
+  trigger.onclick = () => {
+    beforeOpen?.();
+    const d = document.createElement('dialog');
+    d.className = 'profile-pop';
+    document.body.append(d);
+    trigger.setAttribute('aria-expanded','true');
+    const close = () => d.close();
+    window.addEventListener('hashchange',close);
+    d.onclose = () => {
+      window.removeEventListener('hashchange',close);
+      trigger.setAttribute('aria-expanded','false');
+      d.remove();
+      if(!beforeOpen && trigger.isConnected) trigger.focus({preventScroll:true});
+    };
+    d.onclick = e => {
+      if(e.target !== d) return;
+      const box = d.getBoundingClientRect();
+      if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) close();
+    };
+    const row = (id,icon,text) => `<button class="profile-action" data-action="${id}">${ic(icon)}${text}${ic('right')}</button>`;
+    const menu = () => {
+      const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
+      d.classList.remove('plan-pop');
+      d.setAttribute('aria-label',label('Menu profil','Profile menu'));
+      d.innerHTML = `<header>${identity(true)}</header>
+        ${row('profile','settings',label('Profil & pengaturan','Profile & settings'))}
+        ${row('plans','spark',label('Bandingkan paket','Compare plans'))}
+        ${demo ? '' : row('backup','data',label('Data & cadangan','Data & backups'))}
+        <hr>
+        ${row('theme','sun',dark ? label('Mode terang','Light mode') : label('Mode gelap','Dark mode'))}
+        ${row('style','grid',tr('Tampilan'))}
+        ${row('news','gift',label('Yang baru','What’s new'))}
+        <a class="profile-action" href="landing.html#faq">${ic('info')}${label('Bantuan & FAQ','Help & FAQ')}${ic('arrowur')}</a>
+        <hr>
+        ${demo ? row('exit','arrowur',label('Keluar dari demo','Exit demo')) : cloud.currentUser() ? row('logout','arrowur',tr('Keluar')) : row('login','globe',label('Masuk atau daftar','Sign in or register'))}`;
+    };
+    const compare = () => {
+      d.classList.add('plan-pop');
+      d.setAttribute('aria-label',label('Bandingkan paket','Compare plans'));
+      const rows = [tr('Transaksi'),tr('Anggaran'),tr('Laporan'),tr('Zakat & Kebaikan'),tr('Otomasi'),tr('Saran AI')];
+      d.innerHTML = `<div class="compare-title"><button data-action="back" aria-label="${tr('Kembali')}">${ic('left')}</button>
+        <h2>${label('Bandingkan paket','Compare plans')}</h2><button data-action="close" aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+        <div class="compare-grid"><section><span>RAGAD PREMIUM</span><h2>Rp59.000</h2>
+        <p>${label('Rencana harga sekali bayar. Pembelian belum dibuka.','Planned one-time price. Sales are not open yet.')}</p>
+        <p>${label('Saran AI memerlukan kunci API pribadi dengan biaya terpisah.','AI suggestions require your own separately billed API key.')}</p>
+        <a href="landing.html#paket">${label('Lihat detail paket','View plan details')} →</a></section>
+        <table><thead><tr><th>${label('Fitur web','Web features')}</th><th>${label('Gratis','Free')}</th><th>Premium</th></tr></thead>
+        <tbody>${rows.map((name,i)=>`<tr><th scope="row">${name}</th><td>${i<4?'✓':'—'}</td><td>✓</td></tr>`).join('')}</tbody></table></div>`;
+      d.querySelector('[data-action=back]').focus();
+    };
+    d.addEventListener('click',async e=>{
+      const action=e.target.closest('[data-action]')?.dataset.action;
+      if(!action) return;
+      if(action==='plans') return compare();
+      if(action==='back'){menu();d.querySelector('[data-action=plans]').focus();return;}
+      close();
+      if(action==='profile'||action==='style'){
+        state.settingsSection = action==='style'?1:0;
+        if(location.hash==='#settings') render();
+        else location.hash='settings';
+        requestAnimationFrame(()=>document.querySelector(demo ? '.demo-profile' : '.settings-panel[open]')?.scrollIntoView({block:'center'}));
+      }
+      if(action==='backup') location.hash='data';
+      if(action==='news') showReleaseNotes();
+      if(action==='exit') location.href='landing.html';
+      if(action==='login') location.href='index.html?start=1';
+      if(action==='logout') await signOut();
+      if(action==='theme'){
+        const theme=getComputedStyle(document.documentElement).colorScheme==='dark'?'light':'dark';
+        if(demo) {
+          document.documentElement.dataset.theme=theme;
+          document.documentElement.toggleAttribute('data-night',theme==='dark');
+        }
+        else {
+          state.settings.theme=theme;
+          applyTheme();
+          saveSettings().catch(()=>toast(label('Tema belum tersimpan','Theme not saved')));
+        }
+        render();
+      }
+    });
+    if(compareOnly) {compare();d.querySelector('[data-action=back]').remove();}
+    else menu();
+    d.showModal();
+    if(!beforeOpen) {
+      const box = trigger.getBoundingClientRect();
+      d.style.setProperty('--anchor',Math.round(box.right+12)+'px');
+    }
+  };
+}
+
+async function signOut() {
+  if (!confirm(tr('Keluar dari akun Google? Data tetap ada di perangkat ini.'))) return;
+  try { await cloud.signOut(); toast(tr('Sudah keluar')); }
+  catch { toast(label('Gagal keluar. Coba lagi.','Unable to sign out. Try again.')); }
 }
 export function bindAccount(root) {
   bindCloudSetup(root);
   $('#gsign', root)?.addEventListener('click', async () => {
     try { await cloud.signIn(); toast(tr('Berhasil masuk')); } catch (e) { toast(tr('Gagal masuk: ') + (e.message || e)); }
   });
-  $('#gout', root)?.addEventListener('click', async () => {
-    if (!confirm(tr('Keluar dari akun Google? Data tetap ada di perangkat ini.'))) return;
-    await cloud.signOut(); toast(tr('Sudah keluar'));
-  });
+  $('#gout', root)?.addEventListener('click',signOut);
   $('#family-create', root)?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const button = $('button[type="submit"]', e.currentTarget);
