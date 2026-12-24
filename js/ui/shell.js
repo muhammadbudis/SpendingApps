@@ -1,3 +1,4 @@
+import { requiredPlan } from '../config/edition.js';
 import { renderSummary } from '../pages/summary.js';
 import { renderDemoHome } from '../features/demo-home.js';
 import { demoProfile } from '../features/demo.js';
@@ -69,7 +70,7 @@ export function renderNav() {
     `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
   $('#nav').innerHTML = `
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span><button class="icon-btn flat side-toggle" id="side-toggle" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic(sideMini() ? 'right' : 'left')}</button></div>
-    <div class="rag-nav-scroll"><label class="side-search side-only">${ic('search')}<input type="search" placeholder="Cari menu" aria-label="Cari menu"></label>
+    <div class="rag-nav-scroll"><label class="side-search side-only">${ic('search')}<input type="search" placeholder="${tr("Cari menu")}" aria-label="${tr("Cari menu")}"></label>
     <div class="side-label side-only">${tr('Keuangan')}</div>
     ${item('home', 'home', 'Beranda')}
     ${item('summary','calendar','Ringkasan','side-only')}
@@ -94,7 +95,7 @@ export function renderNav() {
     ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
   if (demo) {
     for(const r of ['advisor','automation','data']) $('#nav a[href="#'+r+'"]')?.remove();
-    $('#nav a[href="#settings"] span').textContent='Profil demo';
+    $('#nav a[href="#settings"] span').textContent=tr("Profil demo");
   }
   const search=$('#nav input[type=search]');
   search.oninput=()=>{
@@ -130,12 +131,12 @@ export function renderTop(extra = '') {
     if (state.items.length) extra = `<button class="btn primary desktop-entry" id="tb-add">${ic('plus')}${tr('Transaksi baru')}</button>`;
   }
   if (route === 'reports') sub = tr('Analisa kebiasaan keuanganmu.');
-  if(route==='summary') sub='Dompet dan kalender transaksi';
-  if(demo && route==='settings') title='Profil demo';
+  if(route==='summary') sub=tr("Dompet dan kalender transaksi");
+  if(demo && route==='settings') title=tr("Profil demo");
   if(demo && route==='home'){
-    title='Halo, Keluarga Aruna';
-    sub=new Date().toLocaleDateString('id-ID',{dateStyle:'full'});
-    extra='<button class="btn primary desktop-entry" id="tb-add">'+ic('plus')+'Catat</button>';
+    title=tr("Halo, Keluarga Aruna");
+    sub=new Date().toLocaleDateString(locale(),{dateStyle:'full'});
+    extra=`<button class="btn primary desktop-entry" id="tb-add">`+ic('plus')+tr('Catat')+'</button>';
   }
   const eye = `<button class="icon-btn" id="hide-btn" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;
   if (route === 'reports') extra = `<button class="icon-btn" id="export-btn" aria-label="${tr('Ekspor CSV')}">${ic('download')}</button>` + extra;
@@ -176,7 +177,14 @@ export function render() {
   const pg = $('#page');
   document.documentElement.dataset.route = route;
   observe(route === 'zakat' && !state.zakat.tracker)?.catch(() => toast('Gagal menyimpan riwayat haul.'));
-  if(demo && ['more','settings','advisor','automation','data'].includes(route)) demoProfile(pg);
+  const plan = !demo && requiredPlan(route, state.startedFree);
+  if (plan) {
+    $('#tb-goal')?.remove();
+    $('#export-btn')?.remove();
+    pg.innerHTML = emptyState(r.title, locale()==='en-GB' ? 'Available with '+plan : 'Tersedia mulai paket '+plan,
+      `<a class="btn soft" href="landing.html#paket">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a>`);
+  }
+  else if(demo && ['more','settings','advisor','automation','data'].includes(route)) demoProfile(pg);
   else r.render(pg);
   pg.insertAdjacentHTML('afterbegin', pagerDots());
   if (state.slideDir) { pg.classList.remove('slide-left', 'slide-right'); void pg.offsetWidth; pg.classList.add('slide-' + state.slideDir); state.slideDir = ''; }

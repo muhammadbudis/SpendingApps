@@ -58,8 +58,6 @@
 .family-completed { padding: 14px 16px; }
 .family-completed > summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 650; }
 .family-completed[open] > .family-list-item:first-of-type { margin-top: 10px; }
-.family-month-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-.family-month-head h2 { margin: 0; font-size: 16px; text-align: center; text-transform: capitalize; }
 .family-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .family-weekday { display: grid; place-items: center; min-height: 28px; color: var(--muted); font-size: 10px; font-weight: 650; }
 .family-day {

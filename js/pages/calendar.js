@@ -1,5 +1,6 @@
+import { periodBar } from '../ui/period-bar.js';
 import { locale, t as tr } from '../core/i18n.js';
-import { dayLabel, shiftMonth, today } from '../core/format.js';
+import { dayLabel, today } from '../core/format.js';
 import { familyData, familyId, saveFamilyData } from '../features/family-data.js';
 import { $, $$, esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
@@ -28,6 +29,7 @@ export function renderCalendar(page) {
   const data = familyData();
   const events = data.events.slice().sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
   const days = monthDays(visibleMonth);
+  const bar = periodBar({ id: 'agenda-period', month: visibleMonth });
   const weekdayNames = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, i + 1)).toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }));
   const list = localStorage.getItem('ragad-calendar-view') === 'list';
   const forDay = events.filter(x => list ? x.date >= today() : x.date === selectedDate);
@@ -36,10 +38,8 @@ export function renderCalendar(page) {
       <button data-mode="month" aria-pressed="${!list}">${tr('Kalender')}</button>
       <button data-mode="list" aria-pressed="${list}">${tr('Agenda berikutnya')}</button>
     </div>
+    ${list ? '' : bar.html}
     <section class="family-calendar card" ${list ? 'hidden' : ''}>
-      <div class="family-month-head"><button class="icon-btn flat" type="button" data-month-step="-1" aria-label="${tr('Bulan sebelumnya')}">${ic('left')}</button>
-        <h2>${new Date(`${visibleMonth}-01T00:00:00`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</h2>
-        <button class="icon-btn flat" type="button" data-month-step="1" aria-label="${tr('Bulan berikutnya')}">${ic('right')}</button></div>
       <div class="family-calendar-grid" role="grid" aria-label="${tr('Kalender keluarga')}">
         ${weekdayNames.map((x) => `<span class="family-weekday">${esc(x)}</span>`).join('')}
         ${days.map((d) => `<button type="button" role="gridcell" class="family-day ${d.slice(0, 7) !== visibleMonth ? 'is-other' : ''} ${d === selectedDate ? 'is-selected' : ''} ${events.some((x) => x.date === d) ? 'has-events' : ''}" data-day="${d}" aria-label="${esc(dayLabel(d))}" aria-pressed="${d === selectedDate}"><span>${Number(d.slice(8))}</span>${events.some((x) => x.date === d) ? '<i></i>' : ''}</button>`).join('')}
@@ -87,16 +87,13 @@ export function renderCalendar(page) {
     selectedDate = button.dataset.day;
     render();
   }));
-  $$('[data-month-step]', page).forEach((button) => button.addEventListener('click', () => {
-    visibleMonth = shiftMonth(visibleMonth, Number(button.dataset.monthStep));
-    selectedDate = `${visibleMonth}-01`;
-    render();
-  }));
-  $('#calendar-today', page).onclick = () => {
-    selectedDate = today();
-    visibleMonth = selectedDate.slice(0, 7);
+  const selectMonth = month => {
+    visibleMonth = month;
+    selectedDate = today().startsWith(month) ? today() : month + '-01';
     render();
   };
+  bar.bind(page, { onSelect: selectMonth });
+  $('#calendar-today', page).onclick = () => selectMonth(today().slice(0, 7));
   $$('[data-edit-event]', page).forEach((button) => button.addEventListener('click', () => {
     const item = data.events.find((x) => x.id === button.dataset.editEvent);
     if (!item) return;

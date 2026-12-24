@@ -1,8 +1,8 @@
 // Reusable pieces: transaction rows, donut chart, budget rows.
 import { t as tr } from '../core/i18n.js';
 import { main } from '../app.js';
-import { avatar, colorOf, compact, dayLabel, isHidden, money } from '../core/format.js';
-import { TYPES } from '../core/model.js';
+import { avatar, colorOf, compact, dayLabel, isHidden, money, shiftDay, today } from '../core/format.js';
+import { TYPES, walletBalances } from '../core/model.js';
 import { isExpense, state, sum } from '../core/state.js';
 import { $, esc } from '../core/utils.js';
 import { openTxSheet } from '../pages/transaction-form.js';
@@ -151,4 +151,23 @@ export function sectionPicker(key, labels, panels) {
   panels[0][0].before(picker);
   select(buttons[state[key]] ? state[key] : 0);
   return picker;
+}
+
+export function balanceTrend() {
+  if (isHidden()) return '';
+  const end = today();
+  const dates = Array.from({ length: 14 }, (_, i) => shiftDay(end, i - 13));
+  const entries = new Map(dates.map(day => [day, []]));
+  for (const item of state.items) {
+    if (item.date <= end) entries.get(item.date < dates[0] ? dates[0] : item.date)?.push(item);
+  }
+  let total = 0;
+  const balances = dates.map(day => {
+    for (const [, amount] of walletBalances(entries.get(day))) total += amount;
+    return total;
+  });
+  const low = Math.min(...balances),
+    range = Math.max(...balances) - low || 1;
+  const line = balances.map((v, i) => `${i * 12},${57 - (50 * (v - low)) / range}`).join(' ');
+  return `<svg class="balance-trend" viewBox="0 0 156 65" role="img" aria-label="${tr('Perubahan saldo dompet selama 14 hari')}"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#a8e7c2" stop-opacity=".44"/><stop offset="1" stop-color="#a8e7c2" stop-opacity="0"/></linearGradient></defs><polygon points="0,65 ${line} 156,65" fill="url(#fade)"/><polyline points="${line}" stroke="#a8e7c2" stroke-width="2.4" fill="none" stroke-linejoin="round"/></svg>`;
 }

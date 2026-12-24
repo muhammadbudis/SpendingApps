@@ -88,6 +88,12 @@ async function run() {
     await p.waitForSelector('#txf', { state: 'hidden' });
     assert.equal(await p.evaluate(() => app.state.items.find((t) => t.zis)?.zis), 'infak');
     await snap('home');
+    assert.equal(await p.locator('.balance-head .balance-trend').count(), 0);
+    await click('#hide-btn');
+    await p.waitForSelector('.balance-head .balance-trend');
+    await snap('personal-trend');
+    await click('#hide-btn');
+    assert.equal(await p.locator('.balance-head .balance-trend').count(), 0);
     await p.waitForSelector('.family-snapshot');
     await click('#home-zakat');
     await p.waitForSelector('#period');
@@ -236,6 +242,18 @@ async function run() {
     await click('[data-plan=all]');
     await click('#bedit');
     await p.waitForSelector('#bbf');
+    const visibleGroup = p.locator('#bbf .bulk-g:not([hidden])');
+    assert.equal(await visibleGroup.count(),1);
+    await visibleGroup.locator('[data-k]').first().fill('123000');
+    await p.selectOption('#budget-group','1');
+    await p.selectOption('#budget-group','0');
+    assert.equal((await visibleGroup.locator('[data-k]').first().inputValue()).replace(/\D/g,''),'123000');
+    await visibleGroup.locator('.cap-options').evaluate(el=>el.open=true);
+    await visibleGroup.locator('[data-cap]').fill('100');
+    await p.selectOption('#budget-group','1');
+    await click('#bbf [type=submit]');
+    assert.equal(await p.inputValue('#budget-group'),'0');
+    assert(await visibleGroup.locator('[data-cap]').isVisible());
     await p.keyboard.press('Escape');
     await p.goto(origin + '/index.html?demo=1#reports');
     for (const key of ['expense','income']) {
@@ -290,6 +308,31 @@ async function run() {
     await click('#wl-skip');
     assert(!await p.locator('.app').evaluate(el => el.inert));
     await p.waitForFunction(()=>window.app?.state.items.length===4);
+    assert.equal(await p.evaluate(() => app.state.startedFree), false);
+    await p.evaluate(()=>localStorage.setItem('lang','en'));
+    await p.setViewportSize({width:360,height:800});
+    await p.goto(origin + '/index.html?demo=1#summary');
+    await p.waitForSelector('#summary-period');
+    for (const route of ['summary','budgets','tx','reports','calendar']) {
+      await p.evaluate(route => location.hash=route,route);
+      await p.waitForSelector('html[data-route="'+route+'"] .pb-now');
+      const filter = p.locator('.pbar select');
+      const previous = await filter.locator('option:checked').getAttribute('value');
+      await click('[data-pb=prev]');
+      await filter.selectOption(previous);
+      assert.equal(await filter.inputValue(), previous);
+      await click('[data-pb=now]');
+      assert.equal(await p.getAttribute('.pb-now','aria-pressed'),'true');
+      assert.equal(await p.innerText('.pb-now'),'This month');
+      const expected = await p.evaluate(() => new Date().toLocaleDateString('en-GB', {month:'long', year:'numeric'}));
+      assert.equal(await p.innerText('.pb-label'), expected);
+      assert.equal(await filter.locator('option:checked').innerText(), expected);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    }
+    await p.evaluate(()=>location.hash='zakat');
+    await p.waitForSelector('#period');
+    assert.equal(await p.textContent('#period option:first-child'),'This month');
+    assert.doesNotMatch(await p.innerText('#page'),/bulan ini|tahun ini|menuju haul/i);
     assert.equal(errors.length, 0);
     console.log('Mobile transactions, ZIS, haul, gold, SW offline restore/save and 32 layout checks OK');
   } finally {

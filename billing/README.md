@@ -1,3 +1,14 @@
+# Ragad · Sumopod Sandbox lokal
+
+Jalankan **node billing/sumopod-local.mjs** dari root repo dengan Node 24. Buka http://127.0.0.1:4181/index.html#settings. Versi ini memakai satu pengguna lokal tanpa Firebase. Gunakan data fiktif. Jangan publikasikan port aplikasi atau simpan kunci di repo.
+
+1. Di Managed Payment pilih Sandbox → Quick Start. Isi SUMOPOD_SANDBOX_KEY di %LOCALAPPDATA%\Ragad-Sandbox\sumopod.env. Simpan lalu klik Cek status.
+2. Pilih Uji Premium · Rp59.000 → Buka simulasi QRIS. Gunakan simulasi Sandbox saja. Periksa order di Payments. Jangan gunakan aplikasi bank atau uang asli.
+3. Untuk aktivasi otomatis di sesi uji, siapkan URL HTTPS khusus penerima POST /sumopod/webhook pada port lokal 8789. Daftarkan di Sandbox → Settings → Webhook. Masukkan Webhook Token ke SUMOPOD_WEBHOOK_TOKEN pada file yang sama sebelum checkout. Jangan gunakan Signing Secret sebagai token. Server membaca ulang file setiap permintaan.
+4. Kembali ke Ragad dan pilih Cek status. Status bersumber dari webhook terverifikasi, bukan halaman pengalihan. Jika notifikasi gagal, kirim ulang di tab Webhooks. Tanpa webhook, pesanan tetap menunggu. Restart server menghapus pesanan uji dari memori dan mereset Premium lokal.
+
+Uji otomatis dengan **node --test billing/sumopod.test.mjs**. Panduan API https://docs.sumopod.com/api/managed-payment
+
 # Ragad · persiapan Midtrans Sandbox
 
 Status awal pembayaran adalah off. Tidak ada tagihan nyata, transaksi produksi, atau kunci di repo. Uji otomatis memakai respons buatan. Uji Midtrans asli masih diperlukan.

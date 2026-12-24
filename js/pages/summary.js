@@ -1,5 +1,7 @@
+import { periodBar } from '../ui/period-bar.js';
+import { t as uiText, locale as uiLocale } from "../core/i18n.js";
 import { allWallets, state, isExpense, isIncome, sum } from '../core/state.js';
-import { daysInMonth, monthName, shiftMonth, today, money, isHidden, compact } from '../core/format.js';
+import { daysInMonth, monthName, today, money, isHidden, compact } from '../core/format.js';
 import { walletBalances } from '../core/model.js';
 import { workspaceKey } from '../core/db.js';
 import { esc } from '../core/utils.js';
@@ -44,22 +46,21 @@ export function renderSummary(page) {
     w,
     i,
   ) => `<button class="wallet-select" data-index="${i}" aria-pressed="${i < 0 ? !selected.size : selected.has(w)}">
-    <i>${ic(i === -1 ? 'grid' : 'wallet')}</i><span>${esc(w)}${i === -1 ? `<small>${selected.size || names.length} dompet terpilih</small>` : ''}</span>
+    <i>${ic(i === -1 ? 'grid' : 'wallet')}</i><span>${esc(w)}${i === -1 ? `<small>${selected.size || names.length} ${uiText("dompet terpilih")}</small>` : ''}</span>
     <b>${money(i === -1 ? total : balances.get(w) || 0)}</b></button>`;
+  const bar = periodBar({ id: 'summary-period', month });
   page.innerHTML = `<section class="summary-controls">
-    <div class="month-step"><button data-step="-1" aria-label="Bulan sebelumnya">${ic('left')}</button>
-    <b>${monthName(month)}</b><button data-step="1" aria-label="Bulan berikutnya">${ic('right')}</button></div>
-    <button class="btn soft" id="current-month">Bulan ini</button>
-    <button class="btn primary" id="summary-add" type="button">${ic('plus')} Catat</button></section>
-    <div class="summary-layout"><aside class="wallet-stack"><header><h2>Dompet</h2><a href="#assets">Kelola →</a></header>
-    ${wallet('Semua dompet', -1)}${names.map(wallet).join('')}
-    <small>Pilih satu atau beberapa dompet untuk menyaring kalender.</small></aside>
+    ${bar.html}
+    <button class="btn primary" id="summary-add" type="button">${ic('plus')} ${uiText("Catat")}</button></section>
+    <div class="summary-layout"><aside class="wallet-stack"><header><h2>${uiText("Dompet")}</h2><a href="#assets">${uiText("Kelola →")}</a></header>
+    ${wallet(uiText("Semua dompet"), -1)}${names.map(wallet).join('')}
+    <small>${uiText("Pilih satu atau beberapa dompet untuk menyaring kalender.")}</small></aside>
     <div class="calendar-column"><section class="card cash-calendar ${kind}">
-    <header><h2>Kalender transaksi</h2><div class="flow-switch">${['expense', 'income'].map((k, i) => `<button data-kind="${k}" aria-pressed="${kind === k}">${i ? 'Pemasukan' : 'Pengeluaran'}</button>`).join('')}</div></header>
-    <div class="cal-stats"><div>Total<b>${money(amount)}</b></div><div>Rata-rata / hari<b>${money(Math.round(amount / elapsed))}</b></div>
-    <div>Tertinggi<b>${peak ? money(peak) : '—'}</b>${peak && !isHidden() ? 'Tgl ' + peakDay : ''}</div></div>
-    <div class="days-grid">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => `<small>${d}</small>`).join('')}
-    ${'<span></span>'.repeat(offset)}${amounts
+    <header><h2>${uiText("Kalender transaksi")}</h2><div class="flow-switch">${['expense', 'income'].map((k, i) => `<button data-kind="${k}" aria-pressed="${kind === k}">${uiText(i ? 'Pemasukan' : 'Pengeluaran')}</button>`).join('')}</div></header>
+    <div class="cal-stats"><div>${uiText("Total")}<b>${money(amount)}</b></div><div>${uiText("Rata-rata / hari")}<b>${money(Math.round(amount / elapsed))}</b></div>
+    <div>${uiText("Tertinggi")}<b>${peak ? money(peak) : '—'}</b>${peak && !isHidden() ? uiText("Tgl ") + peakDay : ''}</div></div>
+    <div class="days-grid">${(uiLocale()==='en-GB'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']).map((d) => `<small>${d}</small>`).join('')}
+    ${`<span></span>`.repeat(offset)}${amounts
       .map((n, i) => {
         const d = month + '-' + pad(i + 1);
         const level = n && !isHidden() ? Math.ceil(4 * Math.sqrt(n / peak)) : 0;
@@ -67,12 +68,12 @@ export function renderSummary(page) {
       })
       .join(
         '',
-      )}</div><p class="muted small">Pilih tanggal untuk melihat rincian atau mencatat transaksi.</p></section>
-    <section class="card"><div class="card-head"><h2>${title} · ${day ? Number(day.slice(-2)) + ' ' : ''}${monthName(month, 'short')}</h2>
-    ${day ? '<button class="link" id="clear-day">Semua tanggal</button>' : ''}</div>
-    ${day ? `<button class="btn soft" id="day-add">+ Catat tanggal ${Number(day.slice(-2))}</button>` : ''}
-    <div class="tx-list">${shown.slice(0, limit).map(txRow).join('') || '<p class="muted">Belum ada transaksi untuk pilihan ini.</p>'}</div>
-    ${shown.length > limit ? '<button class="btn soft" id="more-rows">Tampilkan lagi</button>' : ''}
+      )}</div><p class="muted small">${uiText("Pilih tanggal untuk melihat rincian atau mencatat transaksi.")}</p></section>
+    <section class="card"><div class="card-head"><h2>${uiText(title)} · ${day ? Number(day.slice(-2)) + ' ' : ''}${monthName(month)}</h2>
+    ${day ? `<button class="link" id="clear-day">${uiText("Semua tanggal")}</button>` : ''}</div>
+    ${day ? `<button class="btn soft" id="day-add">${uiText("+ Catat tanggal")} ${Number(day.slice(-2))}</button>` : ''}
+    <div class="tx-list">${shown.slice(0, limit).map(txRow).join('') || `<p class="muted">${uiText("Belum ada transaksi untuk pilihan ini.")}</p>`}</div>
+    ${shown.length > limit ? `<button class="btn soft" id="more-rows">${uiText("Tampilkan lagi")}</button>` : ''}
     </section></div></div>`;
   const more = page.querySelector('#more-rows');
   if (more) more.onclick = () => {
@@ -84,7 +85,7 @@ export function renderSummary(page) {
     more.hidden = limit >= shown.length;
   };
   const draw = () => {
-    const controls = 'button[data-index],button[data-kind],button[data-step],#current-month';
+    const controls = 'button[data-index],button[data-kind],[data-pb]';
     const index = [...page.querySelectorAll(controls)].indexOf(document.activeElement);
     renderSummary(page);
     page.querySelectorAll(controls)[index]?.focus({preventScroll:true});
@@ -99,19 +100,11 @@ export function renderSummary(page) {
         draw();
       }),
   );
-  page.querySelectorAll('[data-step]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        month = shiftMonth(month, Number(b.dataset.step));
-        day = '';
-        draw();
-      }),
-  );
-  page.querySelector('#current-month').onclick = () => {
-    month = today().slice(0, 7);
+  bar.bind(page, { onSelect(value) {
+    month = value;
     day = '';
     draw();
-  };
+  } });
   page.querySelectorAll('[data-kind]').forEach(
     (b) =>
       (b.onclick = () => {

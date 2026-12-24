@@ -1,3 +1,4 @@
+import { balanceTrend } from '../ui/widgets.js';
 import { familySnapshot } from '../features/giving.js';
 import { allocation } from '../ui/allocation.js';
 import { validRule } from '../core/sanitize.js';
@@ -5,7 +6,7 @@ import { getKV } from '../core/db.js';
 import { hasAutomation, hasAdvisor } from '../config/edition.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
-import { lang, t as tr } from '../core/i18n.js';
+import { lang, locale, t as tr } from '../core/i18n.js';
 import { walletIcon, daysInMonth, money, monthName, shiftMonth, today } from '../core/format.js';
 import { periodFor } from '../core/periods.js';
 import { allWallets, isExpense, monthStats, state } from '../core/state.js';
@@ -103,13 +104,13 @@ export function renderHome(page) {
   const change = prev.expense ? (s.expense - prev.expense) / prev.expense : 0;
   const z = tracking();
   const zakat = zakatCard(false, z);
-  const status = z.due ? 'Haul · ' + new Date(z.due+'T12:00:00').toLocaleDateString('id-ID',{dateStyle:'medium'}) : !z.fresh ? 'Periksa harga emas' : z.wealth >= z.nisab ? 'Nisab tercapai' : 'Belum mencapai nisab';
+  const status = z.due ? 'Haul · ' + new Date(z.due+'T12:00:00').toLocaleDateString(locale(),{dateStyle:'medium'}) : !z.fresh ? tr("Periksa harga emas") : z.wealth >= z.nisab ? tr("Nisab tercapai") : tr("Belum mencapai nisab");
 
   page.innerHTML = `
     <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
     <a class="card next-bill" hidden href="#automation"></a>
     <div class="overview-body view-content">
-      <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>Zakat & Kebaikan</b><small>${status}</small></span>${ic("right")}</a></div>
+      <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>${tr('Zakat & Kebaikan')}</b><small>${status}</small></span>${ic("right")}</a></div>
       ${familySnapshot(ym, s)}
       ${allocation(s.items)}
       <div class="card"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>
@@ -163,7 +164,7 @@ export function heroHtml(ym, s) {
   const label = ym ? monthName(ym) : '';
   return `<section class="hero">
     <div class="lbl">${tr('Total saldo')}${label ? `<span>${esc(label)}</span>` : ''}</div>
-    <div class="big">${money(total)}</div>
+    <div class="balance-head"><div class="big">${money(total)}</div>${balanceTrend()}</div>
     <div class="split">
       <a class="pill" href="#tx" data-gotx='${JSON.stringify({ type: 'income', month: ym || '' })}'><span class="ic">${ic('down')}</span><div style="min-width:0"><span>${tr('Pemasukan')}</span><b>${money(s?.income || 0)}</b></div></a>
       <a class="pill" href="#tx" data-gotx='${JSON.stringify({ type: 'expense', month: ym || '' })}'><span class="ic">${ic('up')}</span><div style="min-width:0"><span>${tr('Pengeluaran')}</span><b>${money(s?.expense || 0)}</b></div></a>

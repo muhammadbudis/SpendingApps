@@ -29,8 +29,7 @@ for (const dir of ['js', 'assets', 'css']) {
     if (/\.(?:js|css|png|jpg|svg|woff2|mp4)$/.test(file)) files.add(dir + '/' + file.replaceAll('\\', '/'));
   }
 }
-http
-  .createServer((req, res) => {
+function preview(req, res, mode) {
     const file = req.url.split('?')[0].slice(1) || 'landing.html';
     if (!files.has(file) || !['GET', 'HEAD'].includes(req.method)) {
       res.writeHead(404);
@@ -41,6 +40,11 @@ http
     if (file === 'js/config/firebase-config.js')
       return res.end('export const firebaseConfig=null,vapidKey=""');
     const src = path.join(root, file);
+    if (mode === 'sumopod-local' && file === 'index.html') {
+      res.setHeader('Cache-Control','no-store');
+      res.setHeader('Content-Security-Policy',"worker-src 'none'");
+      return res.end(fs.readFileSync(src,'utf8').replace('name="ragad-billing" content="off"', 'name="ragad-billing" content="sumopod-local"'));
+    }
     const size = fs.statSync(src).size;
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
     const start = range ? Number(range[1]) : 0,
@@ -57,5 +61,6 @@ http
     res.setHeader('Content-Length', end - start + 1);
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(src, { start, end }).pipe(res);
-  })
-  .listen(4173, '127.0.0.1');
+}
+module.exports = { preview };
+if (require.main === module) http.createServer(preview).listen(4173, '127.0.0.1');

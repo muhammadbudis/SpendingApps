@@ -80,14 +80,12 @@ export function openPeriodSheet() {
   sheet.innerHTML = `<form class="sheet-in" method="dialog"><div class="grab"></div>
     <div class="sheet-head"><h2>${tr('Pilih periode')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <div class="pick">${presets.map(([k, l]) => `<button type="button" data-preset="${k}" aria-pressed="${p.preset === k && (k !== 'month' || p.month === today().slice(0, 7))}">${tr(l)}</button>`).join('')}</div>
-    <div class="field"><span>${tr('Per bulan')}</span><div class="pick">${months().slice(0, 12).map((m) => `<button type="button" data-month="${m}" aria-pressed="${p.preset === 'month' && p.month === m}">${monthName(m, 'short')}</button>`).join('')}</div></div>
     <div class="row"><label class="field"><span>${tr('Dari tanggal')}</span><input type="date" id="pfrom" value="${p.from}"></label>
       <label class="field"><span>${tr('Sampai tanggal')}</span><input type="date" id="pto" value="${p.to}"></label></div>
     <button type="button" class="btn primary block" id="papply">${tr('Terapkan rentang')}</button></form>`;
   const done = (np) => { state.period = np; sheet.close(); render(); };
   $('[data-close]', sheet).onclick = () => sheet.close();
   $$('[data-preset]', sheet).forEach((b) => b.onclick = () => done(periodFor(b.dataset.preset, b.dataset.preset === 'month' ? today().slice(0, 7) : undefined)));
-  $$('[data-month]', sheet).forEach((b) => b.onclick = () => done(periodFor('month', b.dataset.month)));
   $('#papply', sheet).onclick = () => done(periodFor('custom', { from: $('#pfrom', sheet).value, to: $('#pto', sheet).value }));
   sheet.showModal();
 }
@@ -158,7 +156,11 @@ export function renderReports(page) {
   const top = [...exps].sort((a, b) => b.amount - a.amount).slice(0, 5);
   const activeDays = Math.min(days, Math.round((new Date(Math.min(new Date(p.to), new Date(today()))) - new Date(p.from)) / 86400000) + 1);
 
-  const bar = periodBar({ id: 'rpbar', month: p.preset === 'month' ? p.month : '', label: periodLabel(p), canPrev, canNext, arrows: p.preset === 'month' });
+  const bar = periodBar({
+    id: 'rpbar', month: p.month, label: periodLabel(p), custom: true,
+    options: [...new Set([today().slice(0, 7), ...ms, p.month].filter(Boolean))].sort().reverse(),
+    canPrev, canNext, arrows: p.preset === 'month',
+  });
   page.innerHTML = `
     ${bar.html}
     <div class="view-content report-overview">
@@ -235,6 +237,7 @@ export function renderReports(page) {
   bindTxRows(page);
   bar.bind(page, {
     onPick: openPeriodSheet,
+    onSelect: m => { state.period = periodFor('month', m); render(); },
     onPrev: () => { state.period = periodFor('month', shiftMonth(p.month, -1)); render(); },
     onNext: () => { state.period = periodFor('month', shiftMonth(p.month, 1)); render(); },
   });

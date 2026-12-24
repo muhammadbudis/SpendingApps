@@ -1,4 +1,4 @@
-import { billingUser } from './config/edition.js';
+import { billingUser, sumopodLocal } from './config/edition.js';
 import { demo } from './config/demo.js';
 import { prepareDemo, demoBar } from './features/demo.js';
 import { monitor,eventCount } from './services/metrics.js';
@@ -163,13 +163,14 @@ export async function main() {
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   initAutoHide();
-  initWelcome();
+  if (sumopodLocal) billingUser(null, render);
+  else initWelcome();
   await autoCopyBudget();
   initTitleCase();
   syncGold().then((c) => c && render());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCopyBudget().then((c) => c && render()); syncGold().then((c) => c && render()); });
   go();
-  if ('serviceWorker' in navigator) {
+  if (!sumopodLocal && 'serviceWorker' in navigator) {
     // updateViaCache 'none': the browser never uses its HTTP cache when it looks for a new sw.js
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch((err) => console.warn('SW', err));
   }

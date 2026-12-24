@@ -132,11 +132,9 @@ details.more-rows > .cat-row { border-top: 1px solid var(--line); }
 
 /* Monthly budget editor */
 dialog.sheet:has(.beditor) { max-width:760px; scroll-padding-block:12px 130px; }
-.beditor .cap-nav { display:flex; gap:6px; flex-wrap:wrap; }
-.beditor :is([data-group],[data-jump]) { --tone:var(--primary); }
-.beditor :is([data-group="Keinginan"],[data-jump="Keinginan"]) { --tone:#ce842c; }
-.beditor :is([data-group="Tabungan"],[data-jump="Tabungan"]) { --tone:#6777d0; }
-.beditor .cap-nav button { flex:1; border:1px solid var(--line); border-bottom:3px solid var(--tone); border-radius:12px; min-height:44px; background:var(--surface); color:var(--text); font-size:14px; font-weight:600; padding:6px; }
+.beditor [data-group] { --tone:var(--primary); }
+.beditor [data-group="Keinginan"] { --tone:#ce842c; }
+.beditor [data-group="Tabungan"] { --tone:#6777d0; }
 .beditor .bulk-g { border:1px solid var(--line); border-radius:18px; padding:14px; min-width:0; border-top:4px solid var(--tone); }
 .beditor .bulk-g > summary { gap:8px; min-height:44px; overflow-wrap:anywhere; }
 .beditor .gname { flex:1; }
@@ -164,5 +162,10 @@ dialog.sheet:has(.beditor) { max-width:760px; scroll-padding-block:12px 130px; }
   .beditor .bulk-g { padding:10px; }
   .beditor .cap-panel .brow,.beditor .newrow { grid-template-columns:minmax(0,1fr); }
   .beditor .cap-panel span small { display:inline; margin-left:6px; }
-  .beditor .cap-nav button { font-size:13px; }
 }
+
+.beditor .budget-choice { display:grid; gap:6px; font-size:14px; font-weight:600; }
+.beditor #budget-group { appearance:auto; width:100%; min-height:46px; font-size:16px; color:var(--text); background:var(--surface-2); }
+.beditor .budget-extra { border-block:1px solid var(--line); padding:4px 0; }
+.beditor .budget-extra > summary,.beditor .cap-options > summary { cursor:pointer; padding:12px 0; font-size:14px; font-weight:600; color:var(--primary); display:list-item; list-style:revert; }
+.beditor .budget-extra[open] > * { margin-bottom:10px; }

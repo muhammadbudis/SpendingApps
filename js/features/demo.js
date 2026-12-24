@@ -1,3 +1,4 @@
+import { t as uiText } from "../core/i18n.js";
 import * as db from '../core/db.js';
 import { today, shiftMonth } from '../core/format.js';
 import { load } from '../core/state.js';
@@ -157,38 +158,38 @@ export function demoBar() {
   document.documentElement.dataset.theme = 'light';
   document.body.insertAdjacentHTML(
     'afterbegin',
-    `<aside class="demo-bar"><span>${ic('spark')} Mode demo <span class="wide-label">· Data contoh</span></span>
-    <button id="restart-demo" title="Mulai ulang demo">${ic('refresh')} Reset</button>
-    <a href="landing.html">Keluar</a><a class="demo-start" href="index.html?start=demo">Mulai gratis ${ic('right')}</a></aside>`,
+    `<aside class="demo-bar"><span>${ic('spark')} ${uiText("Mode demo")} <span class="wide-label">${uiText("· Data contoh")}</span></span>
+    <button id="restart-demo" title="${uiText("Mulai ulang demo")}">${ic('refresh')} ${uiText("Reset")}</button>
+    <a href="landing.html">${uiText("Keluar")}</a><a class="demo-start" href="index.html?start=demo">${uiText("Mulai gratis")} ${ic('right')}</a></aside>`,
   );
   document.querySelector('#restart-demo').onclick = async () => {
-    if (!confirm('Kembalikan semua data demo ke contoh awal?')) return;
+    if (!confirm(uiText("Kembalikan semua data demo ke contoh awal?"))) return;
     try {
       await prepareDemo(true);
       history.replaceState(null, '', 'index.html?demo=1#home');
       location.reload();
     } catch {
-      alert('Data demo belum bisa direset. Coba lagi.');
+      alert(uiText("Data demo belum bisa direset. Coba lagi."));
     }
   };
 }
 export function demoProfile(page) {
-  page.innerHTML = `<section class="card demo-profile"><div class="demo-avatar">AR</div><div><h2>Keluarga Aruna</h2><p>Akun contoh · Tersimpan di browser ini</p></div></section>
-  <section class="card"><h2>Tampilan demo</h2><div class="seg">
+  page.innerHTML = `<section class="card demo-profile"><div class="demo-avatar">AR</div><div><h2>${uiText("Keluarga Aruna")}</h2><p>${uiText("Akun contoh · Tersimpan di browser ini")}</p></div></section>
+  <section class="card"><h2>${uiText("Tampilan demo")}</h2><div class="seg">
   <button id="demo-color" aria-pressed="${document.documentElement.dataset.palette === 'burgundy'}">Burgundy</button>
-  <button id="demo-font" aria-pressed="${document.documentElement.dataset.typeface === 'native'}">Font sistem</button>
+  <button id="demo-font" aria-pressed="${document.documentElement.dataset.typeface === 'native'}">${uiText("Font sistem")}</button>
   </div></section>
-  <div class="demo-columns"><section class="card"><h2>Ruang demo</h2><p>Catat transaksi, atur anggaran dan coba pelacak zakat. Semua perubahan hanya berlaku di ruang ini. Gunakan data fiktif.</p>
-  <p>Harga emas awal menggunakan simulasi. Masuk ke ruang pribadi untuk menggunakan harga spot dan sinkronisasi Google.</p>
-  <a class="btn primary" href="index.html?start=demo">Mulai gratis</a></section>
-  <section class="card"><h2>Jelajahi fitur</h2>${[
-    ['summary', 'Dompet & kalender'],
+  <div class="demo-columns"><section class="card"><h2>${uiText("Ruang demo")}</h2><p>${uiText("Catat transaksi, atur anggaran dan coba pelacak zakat. Semua perubahan hanya berlaku di ruang ini. Gunakan data fiktif.")}</p>
+  <p>${uiText("Harga emas awal menggunakan simulasi. Masuk ke ruang pribadi untuk menggunakan harga spot dan sinkronisasi Google.")}</p>
+  <a class="btn primary" href="index.html?start=demo">${uiText("Mulai gratis")}</a></section>
+  <section class="card"><h2>${uiText("Jelajahi fitur")}</h2>${[
+    ['summary', uiText("Dompet & kalender")],
     ['budgets', 'Anggaran'],
-    ['zakat', 'Zakat & Kebaikan'],
-    ['family', 'Agenda keluarga'],
+    ['zakat', uiText("Zakat & Kebaikan")],
+    ['family', uiText("Agenda keluarga")],
     ['reports', 'Laporan'],
   ]
-    .map(([r, label]) => `<a class="demo-row" href="#${r}">${label}${ic('right')}</a>`)
+    .map(([r, label]) => `<a class="demo-row" href="#${r}">${uiText(label)}${ic('right')}</a>`)
     .join('')}</section></div>`;
   for (const [id,key,value] of [['demo-color','palette','burgundy'],['demo-font','typeface','native']]) {
     const button = page.querySelector('#' + id);

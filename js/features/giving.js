@@ -1,3 +1,4 @@
+import { t as uiText, locale as uiLocale } from "../core/i18n.js";
 import { groupRows } from './budget-model.js';
 import { daysInMonth } from '../core/format.js';
 import { lang } from '../core/i18n.js';
@@ -22,18 +23,18 @@ export function payment(zis, amount = 0) {
 export function givingFields(v) {
   const tax = ['mal', 'fitrah'].includes(v.zis);
   return `<div class="zis-fields">
-    <label>Jenis pemberian<select id="zis-kind"><option value="">Pengeluaran biasa</option>
+    <label>${uiText("Jenis pemberian")}<select id="zis-kind"><option value="">${uiText("Pengeluaran biasa")}</option>
     ${Object.entries(Z.kategori)
-      .map(([k, label]) => `<option value="${k}" ${k === v.zis ? 'selected' : ''}>${label}</option>`)
+      .map(([k, label]) => `<option value="${k}" ${k === v.zis ? 'selected' : ''}>${uiText(label)}</option>`)
       .join('')}</select></label>
     ${
       v.zis
-        ? `<label>Penerima atau kegiatan<input id="zis-to" maxlength="120" placeholder="Nama atau jenis penerima" value="${esc(v.recipient)}"></label>
-    <small>Donasi untuk masjid otomatis dicatat sebagai infak. Untuk penerima di luar delapan asnaf, pilih infak atau sedekah.</small>`
+        ? `<label>${uiText("Penerima atau kegiatan")}<input id="zis-to" maxlength="120" placeholder="${uiText("Nama atau jenis penerima")}" value="${esc(v.recipient)}"></label>
+    <small>${uiText("Donasi untuk masjid otomatis dicatat sebagai infak. Untuk penerima di luar delapan asnaf, pilih infak atau sedekah.")}</small>`
         : ''
     }
-    ${tax ? `<label>Asnaf penerima<select id="zis-asnaf"><option value="">Pilih asnaf</option>${Z.daftarDelapanAsnaf.map((a) => `<option ${a === v.asnaf ? 'selected' : ''}>${a}</option>`).join('')}</select></label>` : ''}
-    ${v.zis === 'mal' ? `<label>Tanggal haul terkait (opsional)<input type="date" id="zis-haul" max="${today()}" value="${esc(v.haulRef)}"></label>` : ''}
+    ${tax ? `<label>${uiText("Asnaf penerima")}<select id="zis-asnaf"><option value="">${uiText("Pilih asnaf")}</option>${Z.daftarDelapanAsnaf.map((a) => `<option ${a === v.asnaf ? 'selected' : ''}>${a}</option>`).join('')}</select></label>` : ''}
+    ${v.zis === 'mal' ? `<label>${uiText("Tanggal haul terkait (opsional)")}<input type="date" id="zis-haul" max="${today()}" value="${esc(v.haulRef)}"></label>` : ''}
   </div>`;
 }
 export function summary(period = today().slice(0, 7)) {
@@ -43,29 +44,29 @@ export function summary(period = today().slice(0, 7)) {
     const i = { mal: 0, fitrah: 0, infak: 1, sedekah: 2 }[t.zis];
     if (Number.isInteger(i)) totals[i] += t.amount;
   }
-  return `<div class="zis-grid">${['Zakat', 'Infak', 'Sedekah'].map((name, i) => `<div><small>${name}</small><br><b>${money(totals[i])}</b></div>`).join('')}</div>`;
+  return `<div class="zis-grid">${['Zakat', 'Infak', 'Sedekah'].map((name, i) => `<div><small>${uiText(name)}</small><br><b>${money(totals[i])}</b></div>`).join('')}</div>`;
 }
 export function homeGiving() {
-  return `<section class="card giving"><header><b>Ditunaikan bulan ini</b><a href="#zakat">Riwayat</a></header>${summary()}</section>`;
+  return `<section class="card giving"><header><b>${uiText("Ditunaikan bulan ini")}</b><a href="#zakat">Riwayat</a></header>${summary()}</section>`;
 }
 export function incomeResult(sheet, open, before, wallet) {
   const z = tracking();
-  sheet.innerHTML = `<div class="sheet-in income-result"><h2>Pemasukan tersimpan</h2>
-    <p>Harta tercatat ${money(before)} → ${money(z.wealth)}</p>
-    ${isHidden() ? `<button class="btn soft" id="show-impact">Lihat nominal dan progres</button>` : ''}
+  sheet.innerHTML = `<div class="sheet-in income-result"><h2>${uiText("Pemasukan tersimpan")}</h2>
+    <p>${uiText("Harta tercatat")} ${money(before)} → ${money(z.wealth)}</p>
+    ${isHidden() ? `<button class="btn soft" id="show-impact">${uiText("Lihat nominal dan progres")}</button>` : ''}
     ${zakatCard(false, z)}
-    <p class="small muted">Pemasukan ini memperbarui harta tercatat. Estimasi zakat mal mengikuti nisab dan haul tahunan.</p>
-    <p>Ingin menyisihkan sebagian rezekimu untuk infak atau sedekah? Berapa pun, sesuai kemampuanmu.</p>
-    <div class="mvp-actions"><button class="btn soft" data-give="infak">Infak</button><button class="btn soft" data-give="sedekah">Sedekah</button></div>
-    <button class="btn primary" id="later">Nanti saja</button></div>`;
+    <p class="small muted">${uiText("Pemasukan ini memperbarui harta tercatat. Estimasi zakat mal mengikuti nisab dan haul tahunan.")}</p>
+    <p>${uiText("Ingin menyisihkan sebagian rezekimu untuk infak atau sedekah? Berapa pun, sesuai kemampuanmu.")}</p>
+    <div class="mvp-actions"><button class="btn soft" data-give="infak">${uiText("Infak")}</button><button class="btn soft" data-give="sedekah">${uiText("Sedekah")}</button></div>
+    <button class="btn primary" id="later">${uiText("Nanti saja")}</button></div>`;
   const reveal = sheet.querySelector('#show-impact');
   if (reveal)
     reveal.onclick = () => {
       sheet.querySelector('p').textContent =
-        'Harta tercatat ' + money(before, { force: true }) + ' → ' + money(z.wealth, { force: true });
+        uiText("Harta tercatat ") + money(before, { force: true }) + ' → ' + money(z.wealth, { force: true });
       reveal.textContent = z.price
-        ? z.pct.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '% menuju nisab'
-        : 'Harga belum tersedia';
+        ? z.pct.toLocaleString(uiLocale(), { maximumFractionDigits: 1 }) + uiText("% menuju nisab")
+        : uiText("Harga belum tersedia");
       reveal.disabled = true;
       setTimeout(() => {
         if (reveal.isConnected && sheet.open) sheet.close();
@@ -106,7 +107,7 @@ export function givingReport(items) {
   const entries = items.filter(t => t.type==='expense' && t.date<=today() && Object.hasOwn(Z.kategori,t.zis));
   const rows = Object.entries(Z.kategori).map(([kind,title])=>{
     const selected = entries.filter(t=>t.zis===kind);
-    return `<div class="giving-row"><span>${esc(title)}<small>${selected.length} ${en?'entries':'catatan'}</small></span>
+    return `<div class="giving-row"><span>${esc(uiText(title))}<small>${selected.length} ${en?'entries':'catatan'}</small></span>
       <b>${money(selected.reduce((total,t)=>total+t.amount,0))}</b></div>`;
   });
   return `<div class="view-content giving-report"><div class="giving-head">

@@ -82,7 +82,7 @@ export function budgetMonthNav() {
   const first = [months().at(-1), ...Object.keys(state.mbudgets)].filter(Boolean).sort()[0] || cur;
   const last = shiftMonth(cur, 1);
   const m = state.bmonth;
-  return periodBar({ id: 'bpbar', month: m, label: monthName(m), canPrev: m > first, canNext: m < last, options: monthOptions(first < m ? first : m, last > m ? last : m) });
+  return periodBar({ id: 'bpbar', month: m, canPrev: m > first, canNext: m < last, options: monthOptions(first < m ? first : m, last > m ? last : m) });
 }
 const autoSwitch = () => `<label class="auto-copy"><span class="txt"><b>${tr('Salin otomatis tiap tanggal 1')}</b><small>${tr('Anggaran bulan baru langsung diisi dari bulan sebelumnya. Tetap bisa diubah.')}</small></span>
   <span class="switch"><input type="checkbox" id="bauto" ${state.settings.budgetAutoCopy ? 'checked' : ''}><i></i></span></label>`;
@@ -339,6 +339,7 @@ export function openBudgetSheet(ym, key, group = 'Kebutuhan', presetSub = '') {
 export function openBudgetEditor(ym, startSource) {
   const sheet = $('#sheet');
   const cur = monthBudget(ym);
+  const copy = (id, en) => lang === 'en' ? en : id;
   const groups = budgetGroups(ym);
   const prev = prevBudgetMonth(ym);
   const last = shiftMonth(ym, -1);
@@ -364,12 +365,13 @@ export function openBudgetEditor(ym, startSource) {
     return `<details class="bulk-g" data-group="${esc(g)}" open><summary>
       <span class="gname"><b>${esc(tr(g))}</b><small data-status></small></span>
       <b class="gsum" data-gt="${esc(g)}"></b>${ic('chev')}</summary>
+      <details class="cap-options" ${caps[g] ? 'open' : ''}><summary>${copy('Batas kategori (opsional)', 'Category limit (optional)')}</summary>
       <div class="cap-panel">
         <label class="brow"><span>${tr('Maksimum kategori')}<small>Rp</small></span>
           <input data-cap inputmode="numeric" autocomplete="off" placeholder="${tr('Tanpa batas')}" value="${caps[g] ? num(caps[g]) : ''}"></label>
         <progress max="1" value="0" aria-label="${esc(tr(g))}"></progress>
         <small data-balance aria-live="polite"></small>
-      </div>
+      </div></details>
       <div class="bulk-rows">
       ${cur[g] || prevB[g] ? `<label class="brow"><span>${tr('Semua (total grup)')}</span><input inputmode="numeric" data-k="${esc(g)}" value="${values[g] ? num(values[g]) : ''}" placeholder="0"></label>` : ''}
       ${main.map((s) => fieldHtml(g, s)).join('')}
@@ -381,23 +383,36 @@ export function openBudgetEditor(ym, startSource) {
   const srcBtn = (k) => (k === 'copy' && !prev) || (k === 'last' && !inMonth(last).length) ? '' : `<button type="button" data-fill="${k}" aria-pressed="${src === k}">${sourceLabel(ym, k, 'short')}</button>`;
   sheet.innerHTML = `<form class="sheet-in beditor" id="bbf"><div class="grab"></div>
     <div class="sheet-head"><h2>${tr('Anggaran {m}', { m: monthName(ym) })}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    <label class="budget-choice">${copy('Pilih kategori', 'Choose a category')}
+      <select id="budget-group" class="input">${groups.map((g,i)=>`<option value="${i}">${esc(tr(g))}</option>`).join('')}
+      <option value="all">${copy('Semua kategori', 'All categories')}</option></select>
+    </label>
+    <p class="small muted">${copy('Isi nominal per pos. Pindah kategori untuk mengedit yang lain, lalu simpan sekali.', 'Enter amounts by item. Switch categories to edit more, then save once.')}</p>
+    ${groups.map(groupHtml).join('')}
+    <details class="budget-extra" ${src ? 'open' : ''}><summary>${copy('Isi otomatis & pengaturan bulan ini', 'Autofill & monthly settings')}</summary>
     <div class="fillbox"><span class="small muted">${tr('Isi otomatis dari')}</span>
       <div class="pick" id="bfill">${['copy', 'last', 'avg'].map(srcBtn).join('')}<button type="button" data-fill="clear">${tr('Kosongkan')}</button></div>
       <p class="small muted" id="bfillhint">${src ? sourceLabel(ym, src, 'hint') : tr('Isi batas per sub kategori. Kosongkan yang tidak perlu dianggarkan.')}</p></div>
-    <p class="small muted">${tr('Batas berlaku untuk jumlah seluruh pos dalam kategori bulan ini. Kosongkan jika tidak perlu batas.')}</p>
-    <nav class="cap-nav">${groups.map(g => `<button type="button" data-jump="${esc(g)}">${esc(tr(g))}</button>`).join('')}</nav>
-    ${groups.map(groupHtml).join('')}
     ${autoSwitch()}
     ${hasBudget(ym) || state.budgetCaps[ym] ? `<button type="button" class="link small" id="bclear" style="align-self:center;color:var(--expense)">${ic('trash')}${tr('Hapus anggaran {m}', { m: monthName(ym) })}</button>` : ''}
-    <p class="error" id="bberr"></p>
+    </details><p class="error" role="alert" id="bberr"></p>
     <div class="bfoot"><small id="cap-live" aria-live="polite" hidden></small><div class="tot"><span class="small muted">${tr('Total belanja')}</span><b id="btot"></b><span class="small muted" id="bsav"></span></div>
       <button class="btn primary" type="submit">${tr('Simpan')}</button></div></form>`;
-  $$('[data-jump]', sheet).forEach((btn, i) => btn.onclick = () => {
-    const panel = $$('.bulk-g', sheet)[i];
-    panel.open = true;
-    panel.scrollIntoView({ block: 'start' });
-    $('[data-cap]', panel).focus({ preventScroll: true });
-  });
+  const chooser = $('#budget-group', sheet);
+  const panels = $$('.bulk-g', sheet);
+  const showGroup = () => {
+    panels.forEach((panel, i) => {
+      panel.hidden = chooser.value !== 'all' && Number(chooser.value) !== i;
+      if (!panel.hidden) panel.open = true;
+    });
+  };
+  chooser.onchange = showGroup;
+  showGroup();
+  function revealGroup(panel) {
+    chooser.value = String(panels.indexOf(panel));
+    showGroup();
+    $('.cap-options', panel).open = true;
+  }
   const val = (el) => Number((el?.value || '').replace(/\D/g, '')) || 0;
   const totals = () => {
     let tExp = 0, tSav = 0;
@@ -440,6 +455,10 @@ export function openBudgetEditor(ym, startSource) {
   $('#bbf', sheet).addEventListener('focusin', totals);
   $('#bbf', sheet).addEventListener('input', (e) => { if (e.target.matches('input[inputmode="numeric"]')) { formatInput(e.target); totals(); $('#bberr', sheet).textContent = ''; } });
   $$('[data-fill]', sheet).forEach((b) => b.onclick = () => {
+    if ($$('input[data-k], input[data-amt]', sheet).some(el => el.value) &&
+        !confirm(copy('Ganti nominal di semua kategori bulan ini?', 'Replace amounts across all categories this month?'))) return;
+    chooser.value = 'all';
+    showGroup();
     src = b.dataset.fill === 'clear' ? '' : b.dataset.fill;
     const v = src ? sourceValues(ym, src) : {};
     $$('input[data-k]', sheet).forEach((el) => { el.value = v[el.dataset.k] ? num(v[el.dataset.k]) : ''; });
@@ -447,7 +466,7 @@ export function openBudgetEditor(ym, startSource) {
       for (const box of $$('.bulk-g', sheet)) {
         const limit = $('[data-cap]', box);
         const previous = groupCap(prev, box.dataset.group);
-        if (!limit.value && previous) limit.value = num(previous);
+        if (!limit.value && previous) { limit.value = num(previous); $('.cap-options', box).open = true; }
       }
     }
     if (!src) $$('[data-amt]', sheet).forEach(el => { el.value = ''; });
@@ -476,7 +495,7 @@ export function openBudgetEditor(ym, startSource) {
     const limits = totals();
     const problem = $('.over-cap', sheet);
     if (problem) {
-      problem.open = true;
+      revealGroup(problem);
       problem.scrollIntoView({ block: 'start' });
       const field = $('[aria-invalid="true"]', problem);
       const more = field.closest('details.more-subs');
@@ -491,11 +510,17 @@ export function openBudgetEditor(ym, startSource) {
       const name = row.querySelector('[data-name]').value.trim();
       const v = val(row.querySelector('[data-amt]'));
       if (!name && !v) continue;
-      if (!name) return void ($('#bberr', sheet).textContent = tr('Nama sub kategori wajib diisi.'));
-      if (!v) return void ($('#bberr', sheet).textContent = tr('Isi jumlah untuk sub kategori baru "{x}".', { x: name }));
       const key = `${g}::${name}`;
-      if (name.includes('::') || !safeKey(key)) return void ($('#bberr', sheet).textContent = tr('Nama sub kategori tidak valid.'));
-      if (next[key]) return void ($('#bberr', sheet).textContent = tr('Sub kategori ini sudah punya anggaran bulan ini.'));
+      const error = !name ? tr('Nama sub kategori wajib diisi.')
+        : !v ? tr('Isi jumlah untuk sub kategori baru "{x}".', { x: name })
+        : name.includes('::') || !safeKey(key) ? tr('Nama sub kategori tidak valid.')
+        : next[key] ? tr('Sub kategori ini sudah punya anggaran bulan ini.') : '';
+      if (error) {
+        revealGroup(row.closest('.bulk-g'));
+        $('#bberr', sheet).textContent = error;
+        row.querySelector(name && !v ? '[data-amt]' : '[data-name]').focus();
+        return;
+      }
       next[key] = v;
       additions.push([g, name]);
     }

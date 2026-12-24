@@ -3,7 +3,8 @@ import { allocation } from '../ui/allocation.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr } from '../core/i18n.js';
-import { money, monthName, num, today } from '../core/format.js';
+import { money, num, today } from '../core/format.js';
+import { periodLabel } from '../core/periods.js';
 import { periodBar } from '../ui/period-bar.js';
 import { TYPES } from '../core/model.js';
 import { allWallets, isExpense, isIncome, months, state, sum, uniq } from '../core/state.js';
@@ -47,12 +48,14 @@ export function renderTx(page) {
   const ms = months();
   // open on this month, like Beranda, Laporan and Anggaran
   if (!state.txMonthInit) { state.txMonthInit = true; if (!f.month && !f.from && !f.to) f.month = ms.includes(today().slice(0, 7)) ? today().slice(0, 7) : ms[0] || ''; }
+  if (f.month && !ms.includes(f.month)) ms.push(f.month);
+  ms.sort().reverse();
   const mi = ms.indexOf(f.month);
   const bar = periodBar({
     id: 'txp', month: f.month,
-    label: f.month ? monthName(f.month, 'short') : (f.from || f.to) ? `${f.from || '…'} – ${f.to || '…'}` : tr('Semua bulan'),
+    label: f.from && f.to ? periodLabel(f) : (f.from || f.to) ? `${f.from || '…'} – ${f.to || '…'}` : '',
     canPrev: f.month ? mi < ms.length - 1 : ms.length > 0, canNext: !!f.month && mi > 0,
-    options: [['', tr('Semua bulan')], ...ms.map((m) => [m, monthName(m)])],
+    options: ms, allMonths: true,
   });
   const advanced = f.type || f.cat || f.sub || f.wallet || f.tagGroup || f.from || f.to;
   const chips = [

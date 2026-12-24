@@ -1,3 +1,4 @@
+import { t as uiText, locale as uiLocale } from "../core/i18n.js";
 import { Z, disclaimer } from '../config/zakat-config.js';
 import { evaluate, assetBasis, nextAnnual, days, hijriLabel } from './haul.js';
 import { money, today, isHidden } from '../core/format.js';
@@ -58,16 +59,16 @@ export function observe(enable = false) {
 }
 const rupiah = (n) => money(n, { force: true });
 export function haulLesson(z) {
-  if (!z.fresh) return 'Perbarui harga emas agar posisi terhadap nisab bisa diperiksa.';
-  if (z.wealth < z.nisab) return 'Nisab adalah batas nilai harta. Periksa dompet, deposito, serta berat dan karat emas simpanan yang tercatat.';
-  if (z.gap) return 'Ada jeda dalam riwayat. Pastikan sendiri apakah harta terus mencapai nisab sepanjang haul.';
-  if (z.due && z.due <= today()) return 'Cek harta pada tanggal haul dan pembayaran yang sudah tercatat sebelum menunaikan zakat.';
-  return 'Mencapai nisab adalah langkah awal. Pantau kesinambungan harta hingga genap satu tahun Hijriah.';
+  if (!z.fresh) return uiText("Perbarui harga emas agar posisi terhadap nisab bisa diperiksa.");
+  if (z.wealth < z.nisab) return uiText("Nisab adalah batas nilai harta. Periksa dompet, deposito, serta berat dan karat emas simpanan yang tercatat.");
+  if (z.gap) return uiText("Ada jeda dalam riwayat. Pastikan sendiri apakah harta terus mencapai nisab sepanjang haul.");
+  if (z.due && z.due <= today()) return uiText("Cek harta pada tanggal haul dan pembayaran yang sudah tercatat sebelum menunaikan zakat.");
+  return uiText("Mencapai nisab adalah langkah awal. Pantau kesinambungan harta hingga genap satu tahun Hijriah.");
 }
 
 export function zakatCard(full = false, z = tracking()) {
   if (state.sharedWorkspace)
-    return '<div class="card">Buka ruang pribadi untuk memantau harta dan haul.</div>';
+    return `<div class="card">Buka ruang pribadi untuk memantau harta dan haul.</div>`;
   const day = today(),
     left = z.due ? days(day, z.due) : null;
   const annual = z.annual ? days(day, z.annual) : null;
@@ -79,43 +80,43 @@ export function zakatCard(full = false, z = tracking()) {
         .filter((t) => t.zis === 'mal' && t.haulRef === z.due && t.date <= day)
         .reduce((a, t) => a + t.amount, 0);
   const label = !z.price
-    ? 'Harga emas belum tersedia'
+    ? uiText("Harga emas belum tersedia")
     : !z.fresh
-      ? 'Harga perlu diperbarui'
+      ? uiText("Harga perlu diperbarui")
       : z.wealth >= z.nisab
-        ? 'Nisab tercapai'
-        : 'Belum mencapai nisab';
+        ? uiText("Nisab tercapai")
+        : uiText("Belum mencapai nisab");
   return `<section class="mal card">
-    <div class="track-head"><span>Estimasi · Harta & nisab</span>${full ? '' : '<a href="#zakat">Detail →</a>'}</div>
+    <div class="track-head"><span>${uiText("Estimasi · Harta & nisab")}</span>${full ? '' : `<a href="#zakat">Detail →</a>`}</div>
     <strong>${z.price ? money(z.wealth) : '—'} ${!hidden && z.price ? `<small> / ${rupiah(z.nisab)}</small>` : ''}</strong>
-    ${!hidden && z.price ? `<progress max="100" value="${Math.min(100, z.pct)}" aria-label="Progres nisab"></progress>` : ''}
-    <b>${label} ${!hidden && z.price ? ' · ' + z.pct.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' : ''}</b>
-    <small>${esc(z.source)} · ${esc(z.date || 'tanggal belum tercatat')} · ${z.price ? rupiah(z.price) + '/g' : '—'}</small>
-    ${full && z.source === Z.sumberHarga && state.gold?.usdIdr ? `<small>Kurs USD/IDR ${rupiah(state.gold.usdIdr)} · currency-api · ${esc(state.gold.fxDate || 'tanggal belum tersedia')}</small>` : ''}
-    ${!z.fresh ? '<p>Harga hari ini belum tersedia. Gunakan harga manual bertanggal hari ini. Progres sementara tidak menetapkan awal haul.</p>' : ''}
-    ${z.fresh && z.wealth < z.nisab ? `<p>Berdasarkan harta yang tercatat di Ragad, hartamu belum mencapai nisab (${rupiah(z.nisab)}). Harta yang belum tercatat tidak ikut dihitung. Kamu tetap bisa berinfak atau bersedekah kapan saja.</p>${hidden ? '' : `<small>Selisih ${money(z.nisab - z.wealth)}</small>`}` : ''}
-    ${z.reset ? `<p>Harta turun di bawah nisab pada ${z.reset}. Haul mulai lagi saat nisab tercapai.</p>` : ''}
+    ${!hidden && z.price ? `<progress max="100" value="${Math.min(100, z.pct)}" aria-label="${uiText("Progres nisab")}"></progress>` : ''}
+    <b>${label} ${!hidden && z.price ? ' · ' + z.pct.toLocaleString(uiLocale(), { maximumFractionDigits: 1 }) + '%' : ''}</b>
+    <small>${esc(z.source)} · ${esc(z.date || uiText("tanggal belum tercatat"))} · ${z.price ? rupiah(z.price) + '/g' : '—'}</small>
+    ${full && z.source === Z.sumberHarga && state.gold?.usdIdr ? `<small>${uiText("Kurs USD/IDR")} ${rupiah(state.gold.usdIdr)} · currency-api · ${esc(state.gold.fxDate || uiText("tanggal belum tersedia"))}</small>` : ''}
+    ${!z.fresh ? `<p>${uiText("Harga hari ini belum tersedia. Gunakan harga manual bertanggal hari ini. Progres sementara tidak menetapkan awal haul.")}</p>` : ''}
+    ${z.fresh && z.wealth < z.nisab ? `<p>${uiText("Berdasarkan harta yang tercatat di Ragad, hartamu belum mencapai nisab (")}${rupiah(z.nisab)}${uiText("). Harta yang belum tercatat tidak ikut dihitung. Kamu tetap bisa berinfak atau bersedekah kapan saja.")}</p>${hidden ? '' : `<small>${uiText("Selisih")} ${money(z.nisab - z.wealth)}</small>`}` : ''}
+    ${z.reset ? `<p>${uiText("Harta turun di bawah nisab pada ")}${z.reset}${uiText(". Haul mulai lagi saat nisab tercapai.")}</p>` : ''}
     ${
       z.due
-        ? `<div class="due" role="status"><b>${left > 0 ? `${left <= 7 ? 'Haul mendekat · ' : ''}${left} hari menuju haul` : left === 0 ? 'Haul jatuh tempo hari ini' : 'Tanggal haul telah lewat'}</b>
-      <p>Mulai ${z.start} · Haul ${z.due}<br>${hijriLabel(z.due)}</p>
-      ${z.gap ? '<p>Histori belum lengkap. Konfirmasi kesinambungan harta saat haul.</p>' : ''}
-      ${left <= 0 && z.amount === null ? `<p>${z.assessment && !z.gap ? 'Harta pada tanggal haul di bawah nisab.' : 'Estimasi ditahan sampai data haul dikonfirmasi.'}</p>` : ''}
-      ${z.amount !== null ? `<p>${money(z.assessment.wealth)} × ${(Z.kadarZakat * 100).toLocaleString('id-ID')}% · ${esc(z.assessment.source)} ${rupiah(z.assessment.price)}/g</p><b>Estimasi zakat ${money(z.amount)}</b><p>Ditunaikan untuk periode ini ${money(paid)}</p>${paid >= z.amount ? '<p>Tercatat lunas. Konfirmasikan awal siklus berikutnya di pengaturan haul.</p>' : ''}` : ''}</div>`
-        : '<p>Haul belum dimulai.</p>'
+        ? `<div class="due" role="status"><b>${left > 0 ? `${left <= 7 ? uiText("Haul mendekat · ") : ''}${left}${uiText(" hari menuju haul")}` : left === 0 ? uiText("Haul jatuh tempo hari ini") : uiText("Tanggal haul telah lewat")}</b>
+      <p>${uiText("Mulai")} ${z.start} · Haul ${z.due}<br>${hijriLabel(z.due)}</p>
+      ${z.gap ? `<p>${uiText("Histori belum lengkap. Konfirmasi kesinambungan harta saat haul.")}</p>` : ''}
+      ${left <= 0 && z.amount === null ? `<p>${z.assessment && !z.gap ? uiText("Harta pada tanggal haul di bawah nisab.") : uiText("Estimasi ditahan sampai data haul dikonfirmasi.")}</p>` : ''}
+      ${z.amount !== null ? `<p>${money(z.assessment.wealth)} × ${(Z.kadarZakat * 100).toLocaleString(uiLocale())}% · ${esc(z.assessment.source)} ${rupiah(z.assessment.price)}/g</p><b>${uiText("Estimasi zakat ")}${money(z.amount)}</b><p>${uiText("Ditunaikan untuk periode ini ")}${money(paid)}</p>${paid >= z.amount ? `<p>${uiText("Tercatat lunas. Konfirmasikan awal siklus berikutnya di pengaturan haul.")}</p>` : ''}` : ''}</div>`
+        : `<p>${uiText("Haul belum dimulai.")}</p>`
     }
-    ${annual !== null ? `<div class="due">${annual === 0 ? 'Hari ini' : annual <= 7 ? annual + ' hari lagi' : 'Pengingat tahunan'} · ${hijriLabel(z.annual)} (${z.annual})</div>` : ''}
+    ${annual !== null ? `<div class="due">${annual === 0 ? 'Hari ini' : annual <= 7 ? annual + uiText(" hari lagi") : uiText("Pengingat tahunan")} · ${hijriLabel(z.annual)} (${z.annual})</div>` : ''}
     ${
       full
-        ? `<details class="haul-guide"><summary>Bagaimana membaca pelacak ini?</summary>
-        <p>Ragad memakai ${Z.hariHaul} hari sebagai perkiraan satu tahun Hijriah. Tanggal sebenarnya bisa berbeda. Pengingat tahunan pilihanmu tidak mengubah hitungan haul.</p>
-        <p>Utang belum dikurangkan. Metode ini, aturan saat harta turun, dan tanggal awal siklus berikutnya masih perlu validasi ahli zakat.</p>
-        <p>Infak dan sedekah bersifat sukarela. Pencatatan pemasukan tidak otomatis menimbulkan kewajiban zakat.</p></details>
-      <details><summary>Harta apa yang dihitung?</summary><p>Acuan <a href="${Z.sumberDanTanggalVerifikasi.acuanEmasGram.sumber}" target="_blank" rel="noopener">BAZNAS</a> · kadar ${(100 * Z.kadarZakat).toLocaleString('id-ID')}% setelah haul jika mencapai nisab.</p><p>Dompet positif ${money(z.cash)} · Deposito ${money(z.deposits)} · Emas murni ${hidden ? '••' : z.grams.toLocaleString('id-ID', { maximumFractionDigits: 4 })} g. Emas simpanan dihitung dari berat × karat / ${Z.karatMurni}. Utang belum dikurangkan. Jangan catat deposito yang sama sebagai saldo dompet.</p>
-      <p>Perhiasan pribadi, rumah, kendaraan, investasi, perdagangan, aset lain dan emas tanpa data kadar lengkap belum dihitung di Ragad. Tinjau aset lama di menu Aset.</p></details>
-      <details><summary>Mengapa berbeda dari BAZNAS ${b.tahun}?</summary><p>Ragad menaksir zakat mal dengan ${Z.acuanEmasGram} g emas murni (${Z.karatMurni} karat) pada tanggal perhitungan. <a href="${b.url}" target="_blank" rel="noopener">BAZNAS ${b.tahun}</a> menetapkan nisab penghasilan dan jasa ${rupiah(b.nilai)} per tahun memakai rata-rata harga emas ${b.karat} karat tahun ${b.tahun - 1}. ${z.nisab > b.nilai ? 'Nisab Ragad pada harga ini lebih tinggi.' : ''} Angka BAZNAS ini hanya pembanding.</p></details>`
+        ? `<details class="haul-guide"><summary>${uiText("Bagaimana membaca pelacak ini?")}</summary>
+        <p>${uiText("Ragad memakai ")}${Z.hariHaul}${uiText(" hari sebagai perkiraan satu tahun Hijriah. Tanggal sebenarnya bisa berbeda. Pengingat tahunan pilihanmu tidak mengubah hitungan haul.")}</p>
+        <p>${uiText("Utang belum dikurangkan. Metode ini, aturan saat harta turun, dan tanggal awal siklus berikutnya masih perlu validasi ahli zakat.")}</p>
+        <p>${uiText("Infak dan sedekah bersifat sukarela. Pencatatan pemasukan tidak otomatis menimbulkan kewajiban zakat.")}</p></details>
+      <details><summary>${uiText("Harta apa yang dihitung?")}</summary><p>${uiText("Acuan ")}<a href="${Z.sumberDanTanggalVerifikasi.acuanEmasGram.sumber}" target="_blank" rel="noopener">BAZNAS</a>${uiText(" · kadar ")}${(100 * Z.kadarZakat).toLocaleString(uiLocale())}${uiText("% setelah haul jika mencapai nisab.")}</p><p>${uiText("Dompet positif ")}${money(z.cash)}${uiText(" · Deposito ")}${money(z.deposits)}${uiText(" · Emas murni ")}${hidden ? '••' : z.grams.toLocaleString(uiLocale(), { maximumFractionDigits: 4 })}${uiText(" g. Emas simpanan dihitung dari berat × karat / ")}${Z.karatMurni}${uiText(". Utang belum dikurangkan. Jangan catat deposito yang sama sebagai saldo dompet.")}</p>
+      <p>${uiText("Perhiasan pribadi, rumah, kendaraan, investasi, perdagangan, aset lain dan emas tanpa data kadar lengkap belum dihitung di Ragad. Tinjau aset lama di menu Aset.")}</p></details>
+      <details><summary>${uiText("Mengapa berbeda dari BAZNAS")} ${b.tahun}?</summary><p>${uiText("Ragad menaksir zakat mal dengan ")}${Z.acuanEmasGram}${uiText(" g emas murni (")}${Z.karatMurni}${uiText(" karat) pada tanggal perhitungan. ")}<a href="${b.url}" target="_blank" rel="noopener">BAZNAS ${b.tahun}</a>${uiText(" menetapkan nisab penghasilan dan jasa ")}${rupiah(b.nilai)}${uiText(" per tahun memakai rata-rata harga emas ")}${b.karat}${uiText(" karat tahun ")}${b.tahun - 1}. ${z.nisab > b.nilai ? uiText("Nisab Ragad pada harga ini lebih tinggi.") : ''}${uiText(" Angka BAZNAS ini hanya pembanding.")}</p></details>`
         : ''
     }
-    <small>${full ? disclaimer : 'Estimasi, bukan fatwa. Konsultasikan dengan lembaga zakat resmi.'}</small>
+    <small>${full ? (uiLocale()==="en-GB" ? `This estimate is not a fatwa. Ragad uses a nisab of ${Z.acuanEmasGram} grams of pure gold and a haul of one Hijri year. Consult an official zakat institution to verify your obligations.` : disclaimer) : uiText("Estimasi, bukan fatwa. Konsultasikan dengan lembaga zakat resmi.")}</small>
   </section>`;
 }

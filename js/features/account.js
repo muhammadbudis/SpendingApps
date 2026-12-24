@@ -54,7 +54,7 @@ const label = (id,en) => lang === 'en' ? en : id;
 
 export function identity(full=false) {
   const user = demo ? null : cloud.currentUser();
-  const name = demo ? 'Keluarga Aruna' : user?.displayName || user?.email || label('Profil lokal','Local profile');
+  const name = demo ? label('Keluarga Aruna','Aruna family') : user?.displayName || user?.email || label('Profil lokal','Local profile');
   const initials = demo ? 'AR' : user ? name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase() : 'R';
   const detail = demo ? label('Mode demo','Demo mode') : user?.email || label('Perangkat ini','This device');
   const badge = demo ? 'Demo' : paymentState === 'paid' ? 'Premium' : paymentState === 'free' ? label('Gratis','Free') : 'Ragad';
@@ -107,15 +107,15 @@ export function bindProfile(root, beforeOpen, compareOnly=false) {
     const compare = () => {
       d.classList.add('plan-pop');
       d.setAttribute('aria-label',label('Bandingkan paket','Compare plans'));
-      const rows = [tr('Transaksi'),tr('Anggaran'),tr('Laporan'),tr('Zakat & Kebaikan'),tr('Otomasi'),tr('Saran AI')];
+      const rows = [tr('Transaksi'),tr('Anggaran'),tr('Zakat & Kebaikan'),tr('Target Tabungan'),tr('Laporan'),label('Agenda & fitrah','Planner & fitrah'),tr('Otomasi'),tr('Saran AI')];
       d.innerHTML = `<div class="compare-title"><button data-action="back" aria-label="${tr('Kembali')}">${ic('left')}</button>
         <h2>${label('Bandingkan paket','Compare plans')}</h2><button data-action="close" aria-label="${tr('Tutup')}">${ic('close')}</button></div>
         <div class="compare-grid"><section><span>RAGAD PREMIUM</span><h2>Rp59.000</h2>
         <p>${label('Rencana harga sekali bayar. Pembelian belum dibuka.','Planned one-time price. Sales are not open yet.')}</p>
         <p>${label('Saran AI memerlukan kunci API pribadi dengan biaya terpisah.','AI suggestions require your own separately billed API key.')}</p>
         <a href="landing.html#paket">${label('Lihat detail paket','View plan details')} →</a></section>
-        <table><thead><tr><th>${label('Fitur web','Web features')}</th><th>${label('Gratis','Free')}</th><th>Premium</th></tr></thead>
-        <tbody>${rows.map((name,i)=>`<tr><th scope="row">${name}</th><td>${i<4?'✓':'—'}</td><td>✓</td></tr>`).join('')}</tbody></table></div>`;
+        <table><thead><tr><th>${label('Rencana fitur','Planned features')}</th><th>${label('Gratis','Free')}</th><th>Basic</th><th>Premium</th></tr></thead>
+        <tbody>${rows.map((name,i)=>`<tr><th scope="row">${name}</th><td>${i<3?'✓':'—'}</td><td>${i<5?'✓':'—'}</td><td>✓</td></tr>`).join('')}</tbody></table></div>`;
       d.querySelector('[data-action=back]').focus();
     };
     d.addEventListener('click',async e=>{

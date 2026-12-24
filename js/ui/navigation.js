@@ -48,7 +48,7 @@ export function openDrawer() {
       <p class="muted small" style="padding:10px 14px 0">${tr('Tips: geser layar ke kiri/kanan untuk pindah menu.')}</p></div></aside>`;
   if (demo) {
     for (const r of ['advisor','automation','data']) d.querySelector('a[href="#'+r+'"]')?.remove();
-    d.querySelector('a[href="#settings"] span').textContent='Profil demo';
+    d.querySelector('a[href="#settings"] span').textContent=tr("Profil demo");
   }
   bindProfile(d,closeDrawer);
   d.hidden = false;
