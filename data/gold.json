@@ -1,23 +1,23 @@
 {
-  "updatedAt": "2026-12-23T19:59:54.258Z",
+  "updatedAt": "2026-12-24T06:18:12.564Z",
   "spot": {
-    "perGram": 2140072,
+    "perGram": 2165182,
     "source": "gold-api.com",
     "date": "2026-12-24",
-    "xauUsd": 3611.02002,
+    "xauUsd": 3653.389893,
     "usdIdr": 18433.48080527,
     "fxDate": "2026-12-23",
     "fxSource": "currency-api",
-    "xauUpdatedAt": "2026-12-23T19:59:38Z",
+    "xauUpdatedAt": "2026-12-24T06:18:09Z",
     "gramsPerTroyOunce": 31.1034768
   },
   "antam": {
-    "sell": 2493000,
-    "buyback": 2354000,
+    "sell": 2522000,
+    "buyback": 2382000,
     "date": "2026-12-24",
     "source": "perkiraan",
     "estimated": true,
-    "fetchedAt": "2026-12-23T19:59:54.258Z"
+    "fetchedAt": "2026-12-24T06:18:12.564Z"
   },
   "ratio": {
     "sell": 1.165,
