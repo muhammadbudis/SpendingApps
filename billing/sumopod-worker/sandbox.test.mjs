@@ -34,3 +34,14 @@ test('Sandbox receipts require authentication, exact amount and a matching looku
   assert.deepEqual(await (await lookup()).json(),data);
   assert.equal((await post('status',{key:'0'.repeat(64)},'')).status,404);
 });
+
+test('customer-paid QRIS requires the exact surcharge and a consistent net amount',async()=>{
+  const order_id = 'RAGAD-'+randomUUID();
+  const key = createHmac('sha256',token).update(order_id).digest('hex');
+  const data = {order_id,payment_id:randomUUID(),amount:59713,fee:713,net_amount:59000,status:'completed'};
+  const notify = changes => post('webhook',{event_type:'payment.completed',data:{...data,...changes}});
+  for (const change of [{amount:59712},{fee:712},{fee:undefined},{net_amount:58999}])
+    assert.equal((await notify(change)).status,400);
+  assert.equal((await notify({})).status,200);
+  assert.deepEqual(await (await post('status',{key},'')).json(),data);
+});

@@ -1,3 +1,4 @@
+import { validPremium } from './premium.mjs';
 import { DurableObject } from 'cloudflare:workers';
 
 const orderPattern = /^RAGAD-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -60,12 +61,12 @@ export default {
     if (typeof data?.order_id !== 'string' || !orderPattern.test(data.order_id)) return json(400);
     const { order_id, payment_id, amount, status } = data;
     if (typeof payment_id !== 'string' || !/^[\w-]{1,128}$/.test(payment_id) ||
-        amount !== 59000 || (data.currency != null && data.currency !== 'IDR') ||
+        !validPremium(data) || (data.currency != null && data.currency !== 'IDR') ||
         (data.payment_method != null && String(data.payment_method).toLowerCase() !== 'qris') ||
         !['completed', 'failed', 'expired'].includes(status) || body.event_type !== 'payment.' + status)
       return json(400);
     const key = await lookupKey(token, order_id);
-    const accepted = await env.RECEIPTS.getByName(key).record({ order_id, payment_id, amount, status });
+    const accepted = await env.RECEIPTS.getByName(key).record({ order_id, payment_id, amount, status, ...(amount === 59713 ? {fee:data.fee, net_amount:data.net_amount} : {}) });
     return json(accepted ? 200 : 409, { accepted });
   },
 };
@@ -75,7 +76,7 @@ export class Receipt extends DurableObject {
   async record(data) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const prior = await this.readReceipt();
-      if (prior) return prior.payment_id === data.payment_id && prior.status === data.status;
+      if (prior) return prior.payment_id === data.payment_id && prior.status === data.status && prior.amount === data.amount;
       const expires = Date.now() + 86400000;
       await this.ctx.storage.setAlarm(expires);
       await this.ctx.storage.put('receipt', { data, expires });
