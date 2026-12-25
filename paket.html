@@ -6,12 +6,12 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ragad — Anggaran harian dan zakat keluarga</title>
-  <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Paket sekali bayar mulai Rp39.000.">
+  <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Paket sekali bayar mulai Rp29.000.">
   <meta name="theme-color" content="#f5f7f4">
   <link rel="canonical" href="https://muhammadbudis.github.io/SpendingApps/landing.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Ragad — Anggaran harian dan zakat keluarga">
-  <meta property="og:description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Paket sekali bayar mulai Rp39.000.">
+  <meta property="og:description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun. Paket sekali bayar mulai Rp29.000.">
   <meta property="og:url" content="https://muhammadbudis.github.io/SpendingApps/landing.html">
   <meta property="og:image" content="https://muhammadbudis.github.io/SpendingApps/assets/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
@@ -52,7 +52,7 @@
           <p class="lp-lead">Pantau sisa anggaran harian dan catat banyak transaksi sekaligus di web. Dengan Premium, jadwalkan tagihan rutin dan hitung zakat keluarga.</p>
           <div class="lp-actions">
             <a class="lp-button" href="#demo">Coba demo gratis <span aria-hidden="true">→</span></a>
-            <a class="lp-button lp-button-quiet" href="#paket">Lihat paket mulai Rp39.000</a>
+            <a class="lp-button lp-button-quiet" href="#paket">Lihat paket mulai Rp29.000</a>
           </div>
           <p class="lp-hero-note">Demo tanpa akun · Bisa dicoba di ponsel dan laptop</p>
         </div>
@@ -104,7 +104,7 @@
                 <label>Jenis transaksi<select id="trial-kind"><option value="Belanja">Belanja</option><option value="Infak">Infak</option><option value="Sedekah">Sedekah</option></select></label>
                 <label>Jumlah (Rp)<input id="trial-amount" type="number" min="1" max="1000000000" required value="50000"></label>
               </div><button class="lp-button">Catat transaksi</button></form>
-              <ul id="trial-history" aria-label="Riwayat percobaan"></ul><button type="button" id="trial-reset">Ulangi demo</button>
+              <p id="trial-next" hidden><a class="lp-text-link" href="./index.html?start=1">Mulai anggaran keluargaku →</a></p><ul id="trial-history" aria-label="Riwayat percobaan"></ul><button type="button" id="trial-reset">Ulangi demo</button>
             </div>
           </article>
           <article class="trial-panel trial-charity">
@@ -125,7 +125,7 @@
         <div class="lp-section-heading">
           <p class="lp-eyebrow">Paket sekali bayar</p>
           <h2>Satu kali bayar. Pilih sesuai kebutuhan keluarga.</h2>
-          <p>Mulai gratis untuk mencatat pengeluaran. Premium menambahkan otomasi, zakat keluarga, dan saran AI. Paket yang dibeli berlaku tanpa batas waktu untuk versi tersebut.</p>
+          <p>Promo akhir tahun: harga perkenalan berlaku selama 7 hari pertama sejak pembelian dibuka. Saat ini kamu bisa mencoba Ragad gratis.</p>
         </div>
         <div class="lp-plan-grid">
           <article class="lp-plan">
@@ -136,14 +136,14 @@
           </article>
           <article class="lp-plan">
             <p class="lp-plan-label">Basic</p><h3>Catatan harian</h3>
-            <p class="lp-plan-price" data-price="basic">Rp39.000</p>
+            <p class="lp-plan-price" data-price="basic">Rp29.000</p><small>Rencana harga reguler Rp39.000</small>
             <p>Untuk mengatur uang belanja dan target tabungan.</p>
             <ul><li>Catat transaksi dan atur anggaran</li><li>Pantau target tabungan dan laporan</li><li>Impor dan ekspor catatan</li></ul>
           <button type="button" class="lp-button" data-order="Basic">Lihat detail Basic</button>
           </article>
           <article class="lp-plan lp-plan-premium" id="premium">
             <p class="lp-plan-label">Premium</p><h3>Otomasi dan zakat keluarga</h3>
-            <p class="lp-plan-price" data-price="premium">Rp59.000</p>
+            <p class="lp-plan-price" data-price="premium">Rp49.000</p><small>Rencana harga reguler Rp59.000</small>
             <p>Tambah Rp20.000 untuk merencanakan zakat keluarga dan melihat peluang hemat.</p>
             <ul><li>Semua fitur Basic</li><li>Aturan tanpa batas untuk tagihan rutin, pengingat, dan pencatatan otomatis saat aplikasi aktif</li><li>Saran anggaran AI berdasarkan ringkasan bulanan dengan kunci API Anthropic pribadi. Biaya API terpisah.</li><li>Kalkulator zakat mal dengan nisab dan haul</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li><li>Pencatatan pembayaran zakat, infak, dan sedekah beserta riwayatnya</li><li>Bandingkan tiga skenario penghematan dan dampaknya pada arus kas</li></ul>
           <a class="lp-text-link" href="./index.html#advisor">Coba contoh saran anggaran →</a>
@@ -179,7 +179,7 @@
       <div class="order-price" aria-live="polite"><b id="order-name"></b><strong id="order-price"></strong><p>Sekali bayar untuk versi yang dibeli.</p></div>
       <p id="order-description"></p>
     </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan, target tabungan, dan ekspor</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>0</td><td>∞</td></tr><tr><th scope="row">Zakat mal dan fitrah keluarga</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Riwayat zakat, infak, dan sedekah</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Simulasi penghematan</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Saran AI dengan API pribadi</th><td>—</td><td>Ya</td></tr></tbody></table></div>
-    <p>Basic dan Premium segera hadir.</p>
+    <p>Promo akhir tahun: harga perkenalan berlaku selama 7 hari pertama sejak pembelian dibuka. Saat ini kamu bisa mencoba Ragad gratis.</p>
     <p>Selama beta, gunakan paket Gratis untuk mulai mencatat keuangan keluarga.</p>
     <a class="lp-button" href="./index.html?start=1">Mulai gratis</a>
     <button class="lp-button lp-button-quiet">Tutup</button></form>

@@ -4,9 +4,11 @@ const field = id => document.getElementById('trial-' + id);
 const rupiah = value => 'Rp' + value.toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'id-ID');
 const entries = [];
 
+// Display-only launch offer while paid checkout is closed.
+const launchPrices = { basic: 29000, premium: 49000 };
 function renderPrices() {
   for (const price of document.querySelectorAll('[data-price]')) {
-    price.textContent = rupiah(plans[price.dataset.price].price);
+    price.textContent = rupiah(launchPrices[price.dataset.price] ?? plans[price.dataset.price].price);
   }
 }
 renderPrices();
@@ -20,6 +22,7 @@ function renderWallet() {
   for (const el of document.querySelectorAll('[data-budget]')) {
     el.textContent = document.documentElement.lang === 'en' ? rupiah(Math.abs(remaining)) + (remaining < 0 ? ' over budget' : ' left') : (remaining < 0 ? 'Melebihi anggaran ' : 'Sisa ') + rupiah(Math.abs(remaining));
   }
+  field('next').hidden = entries.length === 0;
   field('pace').textContent = rupiah(Math.floor(Math.max(0, remaining) / 7));
   document.querySelector('.lp-live-budget progress').value = groceries;
   updateFitrah();

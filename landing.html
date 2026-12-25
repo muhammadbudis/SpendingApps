@@ -172,7 +172,7 @@
                 <label>Jenis transaksi<select id="trial-kind"><option value="Belanja">Belanja</option><option value="Infak">Infak</option><option value="Sedekah">Sedekah</option></select></label>
                 <label>Jumlah (Rp)<input id="trial-amount" type="number" min="1" max="1000000000" required value="50000"></label>
               </div><button class="lp-button">Catat transaksi</button></form>
-              <ul id="trial-history" aria-label="Riwayat percobaan"></ul><button type="button" id="trial-reset">Ulangi demo</button>
+              <p id="trial-next" hidden><a class="lp-text-link" href="./index.html?start=1">Mulai anggaran keluargaku →</a></p><ul id="trial-history" aria-label="Riwayat percobaan"></ul><button type="button" id="trial-reset">Ulangi demo</button>
             </div>
           </article>
           <article class="trial-panel trial-charity">
@@ -193,7 +193,7 @@
         <div class="lp-section-heading">
           <p class="lp-eyebrow">Paket sekali bayar</p>
           <h2>Mulai gratis hari ini.</h2>
-          <p>Rencana paket untuk pengguna baru. Basic dan Premium belum dijual. Harga sekali bayar untuk versi yang dibeli. Akses web lama tetap berlaku.</p>
+          <p>Promo akhir tahun: harga perkenalan berlaku selama 7 hari pertama sejak pembelian dibuka. Saat ini kamu bisa mencoba Ragad gratis.</p>
         </div>
         <div class="lp-plan-grid">
           <article class="lp-plan">
@@ -204,13 +204,13 @@
           </article>
           <article class="lp-plan">
             <p class="lp-plan-label">Basic</p><h3>Keuangan harian</h3>
-            <p class="lp-plan-price" data-price="basic">Rp39.000</p>
+            <p class="lp-plan-price" data-price="basic">Rp29.000</p><small>Rencana harga reguler Rp39.000</small>
             <ul><li>Semua fitur Gratis</li><li>Target tabungan</li><li>Laporan dan tren</li><li>Analisis kesehatan keuangan</li></ul>
           <button type="button" class="lp-button" data-order="Basic">Lihat detail Basic</button>
           </article>
           <article class="lp-plan lp-plan-premium" id="premium">
             <p class="lp-plan-label">Premium</p><h3>Untuk keluarga</h3>
-            <p class="lp-plan-price" data-price="premium">Rp59.000</p>
+            <p class="lp-plan-price" data-price="premium">Rp49.000</p><small>Rencana harga reguler Rp59.000</small>
             <ul><li>Semua fitur Basic</li><li>Agenda dan zakat fitrah keluarga</li><li>Tagihan dan pencatatan otomatis</li><li>Simulasi dan saran AI¹</li></ul>
             <button type="button" class="lp-button" data-order="Premium">Lihat detail Premium</button>
           </article>
@@ -250,7 +250,7 @@
       <div class="order-price" aria-live="polite"><b id="order-name"></b><strong id="order-price"></strong><p>Sekali bayar untuk versi yang dibeli.</p></div>
       <p id="order-description"></p>
     </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan, target tabungan, dan ekspor</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Zakat fitrah keluarga</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Riwayat zakat, infak, dan sedekah</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Agenda dan jurnal</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Simulasi penghematan</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Saran AI dengan API pribadi</th><td>—</td><td>Ya</td></tr></tbody></table></div>
-    <p>Basic dan Premium segera hadir.</p>
+    <p>Promo akhir tahun: harga perkenalan berlaku selama 7 hari pertama sejak pembelian dibuka. Saat ini kamu bisa mencoba Ragad gratis.</p>
     <p>Selama beta, gunakan paket Gratis untuk mulai mencatat keuangan keluarga.</p>
     <a class="lp-button" href="./index.html?start=1">Mulai gratis</a>
     <button class="lp-button lp-button-quiet">Tutup</button></form>
