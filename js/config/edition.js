@@ -11,7 +11,7 @@ const edition = plans.legacy;
 // The installed edition determines access. Demo and older builds retain their features.
 export function requiredPlan(route, startedFree = false) {
   const tier = startedFree && edition === plans.legacy ? plans.free : edition;
-  if (tier === plans.legacy || tier === plans.premium || paymentState === 'paid') return '';
+  if (tier === plans.legacy || tier === plans.premium || paymentState === 'paid' || paymentState === 'complimentary') return '';
   if (['family', 'calendar', 'maintenance', 'couple', 'fitrah'].includes(route)) return 'Premium';
   return tier === plans.free && ['goals', 'reports'].includes(route) ? 'Basic' : '';
 }
@@ -31,8 +31,9 @@ let repaint = () => {};
 
 function apply(state) {
   paymentState = state;
-  hasAutomation = edition.automation || state === 'paid';
-  hasAdvisor = edition.advisor || state === 'paid';
+  const premium = state === 'paid' || state === 'complimentary';
+  hasAutomation = edition.automation || premium;
+  hasAdvisor = edition.advisor || premium;
 }
 
 async function call(action) {
@@ -80,6 +81,15 @@ export function billingUser(user, render) {
   if (sandbox && (user || sumopodLocal)) {
     apply('checking');
     void refresh(true);
+  } else if (user && !sandbox) {
+    const version = generation;
+    void (async () => {
+      let token;
+      try { token = await user.getIdTokenResult(); } catch { return; }
+      if (generation !== version || token.claims?.ragadComplimentaryPremium !== true) return;
+      apply('complimentary');
+      repaint();
+    })();
   }
 }
 
@@ -114,7 +124,9 @@ export function mountPlan(page, lang) {
     b.onclick = onClick;
     controls.append(b);
   };
-  if (!sandbox) {
+  if (paymentState === 'complimentary') {
+    card.querySelector('p').textContent = en ? 'Your account has complimentary Premium access.' : 'Akunmu mendapat akses Premium gratis.';
+  } else if (!sandbox) {
     button(en ? 'Compare plans' : 'Bandingkan paket', null);
   } else if (sumopodLocal) {
     card.querySelector('small').textContent = 'SUMOPOD · SANDBOX QRIS';

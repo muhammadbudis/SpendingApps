@@ -57,7 +57,7 @@ export function identity(full=false) {
   const name = demo ? label('Keluarga Aruna','Aruna family') : user?.displayName || user?.email || label('Profil lokal','Local profile');
   const initials = demo ? 'AR' : user ? name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase() : 'R';
   const detail = demo ? label('Mode demo','Demo mode') : user?.email || label('Perangkat ini','This device');
-  const badge = demo ? 'Demo' : paymentState === 'paid' ? 'Premium' : paymentState === 'free' ? label('Gratis','Free') : 'Ragad';
+  const badge = demo ? 'Demo' : ['paid','complimentary'].includes(paymentState) ? 'Premium' : paymentState === 'free' ? label('Gratis','Free') : 'Ragad';
   return `<b class="rag-avatar">${esc(initials)}</b><span class="rag-id"><strong>${esc(name)}</strong><small>${esc(detail)}</small></span>${full ? '<em>'+badge+'</em>' : ic('chev')}`;
 }
 
