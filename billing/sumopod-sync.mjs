@@ -18,7 +18,7 @@ async function sync() {
     'Ragad-Sandbox','sumopod.env'),'utf8'));
   const token = config.SUMOPOD_WEBHOOK_TOKEN;
   const url = process.argv[2] || config.SUMOPOD_WORKER_URL;
-  if (!/^https:\/\/ragad-payment-sandbox\.[a-z0-9-]+\.workers\.dev\/?$/.test(url || ''))
+  if (!['https://ragad-payment-sandbox.csragad.workers.dev', 'https://ragad-payment-sandbox.csragad.workers.dev/'].includes(url))
     return 'Masukkan URL Worker sandbox yang sudah di-deploy.';
   if (!/^whtok_\S{10,}$/.test(token || '')) return 'Webhook Token belum siap.';
   const current = await post(origin+'/api/ragad/status', {}, {origin});

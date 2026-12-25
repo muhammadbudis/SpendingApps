@@ -60,7 +60,6 @@ field('reset').addEventListener('click', () => {
 });
 
 const dialog = document.getElementById('order-detail');
-const save = document.getElementById('order-save');
 function selectPlan(plan) {
   const card = document.querySelector(`[data-order="${plan}"]`).closest('article');
   const price = card.querySelector('.lp-plan-price').textContent;
@@ -73,11 +72,6 @@ function selectPlan(plan) {
   for (const button of dialog.querySelectorAll('[data-plan]')) {
     button.setAttribute('aria-pressed', String(button.dataset.plan === plan));
   }
-  const features = Array.from(card.querySelectorAll('li'), li => li.textContent);
-  const summary = ['Ragad ' + plan + ' · ' + price, ...Array.from(dialog.querySelectorAll('p'), p => p.textContent), '', ...features].join('\n');
-  if (save.hasAttribute('href')) URL.revokeObjectURL(save.href);
-  save.href = URL.createObjectURL(new Blob([summary], { type: 'text/plain;charset=utf-8' }));
-  save.download = 'Ragad-' + plan + '-rincian.txt';
 }
 for (const button of document.querySelectorAll('[data-order]')) {
   button.onclick = () => { selectPlan(button.dataset.order); dialog.showModal(); };
@@ -85,7 +79,6 @@ for (const button of document.querySelectorAll('[data-order]')) {
 for (const button of dialog.querySelectorAll('[data-plan]')) {
   button.onclick = () => selectPlan(button.dataset.plan);
 }
-dialog.addEventListener('close', () => { URL.revokeObjectURL(save.href); save.removeAttribute('href'); });
 
 document.addEventListener('landing-language-change', () => {
   renderPrices();
@@ -156,10 +149,12 @@ costs.forEach(b=>b.addEventListener('click',()=>{
   b.setAttribute('aria-pressed',String(!enabled(b)));
   paintBudget();
 }));
-document.getElementById('pay-reset').onclick=()=>{
+document.getElementById('pay-reset')?.addEventListener('click',()=>{
   inputs.forEach(input=>input.value=input.defaultValue);
   costs.forEach(b=>b.setAttribute('aria-pressed','true'));
   paintBudget();
-};
-document.addEventListener('landing-language-change',paintBudget);
-paintBudget();
+});
+if (inputs.length) {
+  document.addEventListener('landing-language-change',paintBudget);
+  paintBudget();
+}

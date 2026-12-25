@@ -17,6 +17,7 @@ const types = {
 };
 const files = new Set([
   'landing.html',
+  'paket.html',
   'index.html',
   'privasi.html',
   'version.json',

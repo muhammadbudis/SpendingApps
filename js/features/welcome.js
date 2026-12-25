@@ -71,9 +71,13 @@ function show() {
       if (!el) return;
       const notice = $('.wl-err',el);
       notice.hidden = false;
-      notice.textContent = err.code === 'auth/popup-blocked'
-        ? copyFor('Izinkan pop-up untuk Ragad, lalu coba lagi.','Allow pop-ups for Ragad and retry.')
-        : copyFor('Belum berhasil masuk. Coba lagi atau mulai di perangkat ini.','Sign-in did not finish. Retry or start on this device.');
+      const messages = {
+        'auth/popup-blocked': ['Izinkan pop-up untuk Ragad, lalu coba lagi.', 'Allow pop-ups for Ragad and retry.'],
+        'auth/popup-closed-by-user': ['Jendela Google ditutup. Pilih Lanjut dengan Google untuk mencoba lagi.', 'The Google window was closed. Choose Continue with Google to try again.'],
+        'auth/unauthorized-domain': ['Login Google belum tersedia di alamat ini. Buka ragad.id untuk masuk.', 'Google sign-in is unavailable on this domain. Open ragad.id to sign in.'],
+        'auth/network-request-failed': ['Periksa koneksi internet lalu coba masuk kembali.', 'Check your internet connection and try signing in again.'],
+      };
+      notice.textContent = copyFor(...(messages[err.code] || ['Belum berhasil masuk. Coba lagi atau mulai di perangkat ini.', 'Sign-in did not finish. Retry or start on this device.']));
     } finally {
       button.innerHTML = label;
       button.disabled = false;
