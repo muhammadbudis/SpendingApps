@@ -1,26 +1,133 @@
-/* ---------- v6.4: first screen (login Google) and Firebase setup ---------- */
+/* ---------- Welcome / Sign-in card (snapshot-inspired, light & dark safe) ---------- */
 .welcome {
   position: fixed; inset: 0; z-index: 60; overflow-y: auto;
   display: grid; place-items: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-  background: linear-gradient(160deg, var(--hero-1), var(--hero-2));
+  background: var(--bg);
 }
 :root.wl-open body { overflow: hidden; }
+
 .wl-card {
   width: 100%; max-width: 420px; background: var(--surface); color: var(--text);
-  border-radius: 28px; padding: 32px 24px 24px; box-shadow: var(--shadow-lg, 0 18px 48px rgb(0 0 0 / 0.2));
+  border: 1px solid var(--line);
+  border-radius: 24px; padding: 34px 28px 24px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 36px rgb(15 23 42 / 0.07);
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
 }
-.wl-logo { width: 72px; height: 72px; border-radius: 20px; }
-.wl-card h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.4px; }
-.wl-lead { color: var(--muted); font-size: 15px; line-height: 1.5; margin-top: -6px; }
-.wl-points { list-style: none; padding: 0; display: grid; gap: 10px; width: 100%; text-align: left; margin: 4px 0; }
-.wl-points li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 14px; }
-.wl-points svg.i { width: 20px; height: 20px; color: var(--primary); flex: none; }
-.wl-main { width: 100%; min-height: 52px; font-size: 16px; font-weight: 600; }
-.wl-main svg.g { width: 22px; height: 22px; }
-.wl-skip { color: var(--primary); font-weight: 600; padding: 6px 10px; }
-.wl-note { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: -6px; }
-.wl-err { color: var(--expense); font-size: 13px; overflow-wrap: anywhere; }
+:root[data-theme="dark"] .wl-card { box-shadow: 0 18px 48px rgb(0 0 0 / 0.45); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wl-card { box-shadow: 0 18px 48px rgb(0 0 0 / 0.45); }
+}
+
+.wl-logo { width: 48px; height: 48px; border-radius: 14px; }
+.wl-head { display: grid; gap: 6px; }
+.wl-card h1 { font-size: 27px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.2; }
+.wl-lead { color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+
+.wl-main { width: 100%; min-height: 48px; font-size: 15px; font-weight: 600; justify-content: center; }
+.wl-pill { border-radius: 999px; }
+.wl-main svg.g { width: 20px; height: 20px; flex: none; }
+
+#wl-google.google {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--line);
+  gap: 10px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+#wl-google.google:hover:not(:disabled) { background: var(--surface-2); }
+#wl-google.google:active:not(:disabled) { transform: scale(0.99); }
+#wl-google.google:disabled { opacity: 0.7; cursor: wait; }
+
+.wl-divider {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  color: var(--muted); font-size: 12.5px; margin: 2px 0;
+}
+.wl-divider::before, .wl-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--line);
+}
+
+.wl-form { width: 100%; display: grid; gap: 12px; text-align: left; }
+.wl-field { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.wl-input-wrap {
+  display: flex; align-items: center; gap: 10px;
+  height: 48px; padding: 0 14px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.wl-input-wrap:focus-within {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgb(29 78 216 / 0.16);
+}
+.wl-input-wrap svg.i { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.wl-input-wrap input {
+  flex: 1; min-width: 0; border: 0; background: transparent; padding: 0;
+  font-size: 15px; font-weight: 400; color: var(--text);
+}
+.wl-input-wrap input:focus { outline: none; }
+.wl-input-wrap input::placeholder { color: var(--muted); opacity: 0.8; }
+
+.wl-security { display: grid; gap: 8px; }
+.wl-security-label { font-size: 13px; font-weight: 600; color: var(--text); }
+#wl-turnstile { min-height: 65px; display: flex; justify-content: center; }
+
+.wl-cta {
+  width: 100%; min-height: 48px; padding: 0 20px;
+  background: #1440c7; color: #ffffff;
+  border-radius: 999px; font-size: 15px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.wl-cta:hover:not(:disabled) { background: #1033a3; }
+.wl-cta:active:not(:disabled) { transform: scale(0.99); }
+.wl-cta:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.wl-err {
+  width: 100%; text-align: left; font-size: 13px; line-height: 1.45;
+  color: var(--expense); background: var(--expense-soft);
+  padding: 10px 12px; border-radius: 10px; overflow-wrap: anywhere;
+}
+.wl-ok {
+  width: 100%; text-align: left; font-size: 13px; line-height: 1.45;
+  color: var(--income); background: var(--income-soft);
+  padding: 10px 12px; border-radius: 10px; overflow-wrap: anywhere;
+}
+
+.wl-switch { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+.wl-switch-btn, .wl-text-link {
+  color: #1440c7; font-weight: 600; font-size: 13.5px;
+  padding: 2px 4px; border-radius: 6px;
+}
+.wl-switch-btn:hover, .wl-text-link:hover { text-decoration: underline; }
+:root[data-theme="dark"] .wl-switch-btn, :root[data-theme="dark"] .wl-text-link { color: #7aa2ff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wl-switch-btn,
+  :root:not([data-theme="light"]) .wl-text-link { color: #7aa2ff; }
+}
+
+.wl-trust {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted);
+}
+.wl-trust svg.i { width: 13px; height: 13px; color: var(--income); }
+
+.wl-local-box {
+  width: 100%; display: grid; gap: 6px;
+  padding-top: 12px; border-top: 1px solid var(--line);
+}
+.wl-local-btn {
+  border-radius: 999px; background: var(--surface-2); color: var(--text);
+  font-size: 14px; min-height: 44px; font-weight: 600;
+}
+.wl-local-btn:hover { filter: brightness(0.97); }
+.wl-note { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+.wl-links {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px; font-size: 13px; color: var(--muted);
+}
+.wl-links a:hover, .wl-skip:hover { color: var(--text); text-decoration: underline; }
+.wl-skip { color: var(--primary); font-weight: 600; padding: 2px 4px; }
+.wl-advanced { width: 100%; font-size: 12.5px; color: var(--muted); }
+.wl-advanced summary { cursor: pointer; padding: 4px; }
 
 /* setup steps */
 .cs-steps { counter-reset: s; list-style: none; padding: 0; min-width: 0; display: grid; gap: 14px; margin: 6px 0 4px; }
@@ -41,3 +148,8 @@
 .cs-extra small { flex-basis: 100%; }
 .cs-steps li > * { max-width: 100%; }
 .cs-steps span { overflow-wrap: anywhere; }
+
+@media (max-width: 420px) {
+  .wl-card { padding: 28px 20px 20px; border-radius: 20px; }
+  .wl-card h1 { font-size: 24px; }
+}

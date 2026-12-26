@@ -169,7 +169,7 @@ async function signOut() {
 export function bindAccount(root) {
   bindCloudSetup(root);
   $('#gsign', root)?.addEventListener('click', async () => {
-    try { await cloud.signIn(); toast(tr('Berhasil masuk')); } catch (e) { toast(tr('Gagal masuk: ') + (e.message || e)); }
+    try { await cloud.signIn(); toast(tr('Berhasil masuk')); } catch (e) { toast(cloud.authErrorMessage(e, lang)); }
   });
   $('#gout', root)?.addEventListener('click',signOut);
   $('#family-create', root)?.addEventListener('submit', async (e) => {

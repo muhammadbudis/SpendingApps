@@ -12,7 +12,16 @@ import { newOnly } from '../core/model.js';
 
 // ----- config: file first, else the one pasted in the app -----
 const LS_KEY = 'firebaseConfig';
-const FIELDS = { apiKey: /^AIza[\w-]{30,45}$/, authDomain: /^[a-z0-9-]+\.firebaseapp\.com$/, projectId: /^[a-z0-9-]{4,40}$/, appId: /^1:\d{5,20}:web:[a-f0-9]{6,40}$/, storageBucket: /^[a-z0-9.-]{4,80}$/, messagingSenderId: /^\d{5,20}$/, measurementId: /^G-[A-Z0-9]{4,15}$/ };
+const FIELDS = {
+  apiKey: /^AIza[\w-]{30,45}$/,
+  // Allow *.firebaseapp.com or a strict lowercase custom domain (e.g. ragad.id / auth.ragad.id).
+  authDomain: /^(?:[a-z0-9-]+\.firebaseapp\.com|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})$/,
+  projectId: /^[a-z0-9-]{4,40}$/,
+  appId: /^1:\d{5,20}:web:[a-f0-9]{6,40}$/,
+  storageBucket: /^[a-z0-9.-]{4,80}$/,
+  messagingSenderId: /^\d{5,20}$/,
+  measurementId: /^G-[A-Z0-9]{4,15}$/,
+};
 // accept the snippet as Firebase shows it ("const firebaseConfig = { apiKey: "...", ... };"), JSON, or a plain object;
 // keep only known fields with the expected shape, so nothing else can ride along
 export function parseConfig(input) {
@@ -37,6 +46,28 @@ export const configSource = () => (parseConfig(fileConfig || {}) ? 'file' : stor
 export function saveConfig(cfg) { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }
 export function forgetConfig() { localStorage.removeItem(LS_KEY); }
 export const projectId = () => firebaseConfig?.projectId || '';
+export const authDomain = () => firebaseConfig?.authDomain || '';
+const cleanErr = (msg) => String(msg || '').replace(/^Firebase:\s*/i, '').replace(/\s*\(auth\/[^)]+\)\.?$/i, '').trim();
+export function authErrorMessage(err, lang = 'id') {
+  const code = err?.code || '';
+  const map = {
+    'auth/popup-blocked': ['Izinkan pop-up untuk Ragad, lalu coba lagi.', 'Allow pop-ups for Ragad and retry.'],
+    'auth/popup-closed-by-user': ['Jendela Google ditutup. Pilih Lanjut dengan Google untuk mencoba lagi.', 'The Google window was closed. Choose Continue with Google to try again.'],
+    'auth/cancelled-popup-request': ['Permintaan masuk dibatalkan. Silakan coba lagi.', 'Sign-in request was cancelled. Please try again.'],
+    'auth/unauthorized-domain': ['Login belum tersedia di alamat ini. Buka ragad.id untuk masuk.', 'Sign-in is unavailable on this domain. Open ragad.id to sign in.'],
+    'auth/network-request-failed': ['Periksa koneksi internet lalu coba masuk kembali.', 'Check your internet connection and try signing in again.'],
+    'auth/too-many-requests': ['Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.', 'Too many attempts. Please wait a moment and try again.'],
+    'auth/invalid-email': ['Masukkan alamat email yang valid.', 'Please enter a valid email address.'],
+    'auth/operation-not-allowed': ['Masuk lewat email belum diaktifkan. Gunakan Google untuk saat ini.', 'Email sign-in is not enabled yet. Use Google for now.'],
+    'auth/invalid-action-code': ['Tautan masuk tidak valid atau sudah kedaluwarsa. Minta tautan baru.', 'This sign-in link is invalid or expired. Request a new link.'],
+    'auth/expired-action-code': ['Tautan masuk sudah kedaluwarsa. Minta tautan baru.', 'This sign-in link has expired. Request a new link.'],
+    'auth/user-disabled': ['Akun ini dinonaktifkan. Hubungi dukungan Ragad.', 'This account is disabled. Contact Ragad support.'],
+    'auth/email-already-in-use': ['Email ini sudah terdaftar. Silakan masuk.', 'This email is already registered. Please sign in.'],
+    'auth/account-exists-with-different-credential': ['Email ini terhubung dengan metode masuk lain. Gunakan Google.', 'This email uses a different sign-in method. Try Google.'],
+  };
+  const pair = map[code] || ['Belum berhasil masuk. Coba lagi atau mulai di perangkat ini.', 'Sign-in did not finish. Retry or start on this device.'];
+  return lang === 'en' ? pair[1] : pair[0];
+}
 // a link that sets up another device: the config travels in the #hash, which is never sent to a server
 export const setupLink = () => (firebaseConfig ? `${location.origin}${location.pathname}#fb=${btoa(JSON.stringify(firebaseConfig)).replace(/=+$/, '')}` : '');
 // called once at start: take a config from "#fb=..." if present; returns true when the page should reload
@@ -94,6 +125,89 @@ async function load() {
   return fb;
 }
 
+const EMAIL_STORE_KEY = 'ragadEmailLink';
+const EMAIL_COOLDOWN_KEY = 'ragadEmailCooldown';
+const EMAIL_COOLDOWN_MS = 60000;
+const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+let pendingEmailLink = false;
+
+export const hasPendingEmailLink = () => pendingEmailLink;
+export const emailCooldownLeft = () => {
+  try {
+    const until = Number(localStorage.getItem(EMAIL_COOLDOWN_KEY) || 0);
+    return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  } catch { return 0; }
+};
+export const startEmailCooldown = () => {
+  try { localStorage.setItem(EMAIL_COOLDOWN_KEY, String(Date.now() + EMAIL_COOLDOWN_MS)); } catch {}
+};
+export const storedEmailForLink = () => {
+  try { return sessionStorage.getItem(EMAIL_STORE_KEY) || ''; } catch { return ''; }
+};
+function scrubAuthParams() {
+  try {
+    const url = new URL(location.href);
+    let changed = false;
+    for (const k of ['apiKey', 'oobCode', 'mode', 'lang', 'continueUrl', 'tenantId']) {
+      if (url.searchParams.has(k)) { url.searchParams.delete(k); changed = true; }
+    }
+    if (changed) history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  } catch {}
+}
+
+export async function sendEmailLink(rawEmail) {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  if (!email || email.length > 254 || !EMAIL_RX.test(email)) {
+    throw Object.assign(new Error('invalid-email'), { code: 'auth/invalid-email' });
+  }
+  if (emailCooldownLeft() > 0) {
+    throw Object.assign(new Error('cooldown'), { code: 'auth/too-many-requests' });
+  }
+  const { auth, authMod } = await load();
+  if (typeof authMod.sendSignInLinkToEmail !== 'function') {
+    throw Object.assign(new Error('not-enabled'), { code: 'auth/operation-not-allowed' });
+  }
+  // Strictly same-origin continue URL to prevent open redirects.
+  const continueUrl = `${location.origin}${location.pathname}?start=login`;
+  await authMod.sendSignInLinkToEmail(auth, email, { url: continueUrl, handleCodeInApp: true });
+  try {
+    sessionStorage.setItem(EMAIL_STORE_KEY, email);
+    localStorage.setItem(EMAIL_COOLDOWN_KEY, String(Date.now() + EMAIL_COOLDOWN_MS));
+  } catch {}
+  lastError = '';
+}
+
+export async function completeEmailLink(rawEmail) {
+  const email = String(rawEmail || storedEmailForLink() || '').trim().toLowerCase();
+  if (!email || email.length > 254 || !EMAIL_RX.test(email)) {
+    throw Object.assign(new Error('invalid-email'), { code: 'auth/invalid-email' });
+  }
+  const { auth, authMod } = await load();
+  if (typeof authMod.signInWithEmailLink !== 'function') {
+    throw Object.assign(new Error('not-enabled'), { code: 'auth/operation-not-allowed' });
+  }
+  try {
+    await authMod.signInWithEmailLink(auth, email, location.href);
+    pendingEmailLink = false;
+    try { sessionStorage.removeItem(EMAIL_STORE_KEY); } catch {}
+    scrubAuthParams();
+    lastError = '';
+  } catch (e) {
+    if (e?.code === 'auth/invalid-action-code' || e?.code === 'auth/expired-action-code') {
+      pendingEmailLink = false;
+      scrubAuthParams();
+    }
+    throw e;
+  }
+}
+
+export function cancelPendingEmailLink() {
+  pendingEmailLink = false;
+  try { sessionStorage.removeItem(EMAIL_STORE_KEY); } catch {}
+  scrubAuthParams();
+  emit();
+}
+
 export async function init(appHooks) {
   hooks = appHooks;
   if (!enabled()) { setStatus('off'); return; }
@@ -108,13 +222,30 @@ export async function init(appHooks) {
   };
   try {
     const { auth, authMod } = await load();
+    // Handle passwordless email-link callback without allowing blind cross-device session fixation.
+    if (typeof authMod.isSignInWithEmailLink === 'function' && authMod.isSignInWithEmailLink(auth, location.href)) {
+      const remembered = storedEmailForLink();
+      if (remembered) {
+        try {
+          await authMod.signInWithEmailLink(auth, remembered, location.href);
+          try { sessionStorage.removeItem(EMAIL_STORE_KEY); } catch {}
+          scrubAuthParams();
+          lastError = '';
+        } catch (e) {
+          scrubAuthParams();
+          setStatus('error', authErrorMessage(e));
+        }
+      } else {
+        pendingEmailLink = true;
+      }
+    }
     // Resolve the redirect before declaring initial auth complete. Some browsers restore the
     // redirect result after onAuthStateChanged has already reported a signed-out user.
     const redirectResult = authMod.getRedirectResult(auth).then((result) => {
       if (result?.user) lastError = '';
       return result;
     }).catch((e) => {
-      setStatus('error', e.message || String(e));
+      setStatus('error', cleanErr(e?.message) || authErrorMessage(e));
       return null;
     });
     authMod.onAuthStateChanged(auth, async (u) => {
@@ -187,7 +318,7 @@ export async function signIn() {
     await authMod.signInWithPopup(auth, provider);
     lastError = '';
   } catch (e) {
-    setStatus('error', e.message || String(e));
+    setStatus('error', authErrorMessage(e));
     throw e;
   }
 }

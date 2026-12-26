@@ -58,6 +58,7 @@ const SHELL = [
   'assets/ragad-3d.jpg',
   'js/app.js',
   'js/boot.js',
+  'js/config/auth-config.js',
   'js/config/firebase-config.js',
   'js/config/catalog.js',
   'js/config/edition.js',

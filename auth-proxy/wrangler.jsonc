@@ -1,0 +1,14 @@
+{
+  "name": "ragad-auth-proxy",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "ALLOWED_HOST": "ragad.id"
+  },
+  "routes": [
+    { "pattern": "ragad.id/__/auth/*", "zone_name": "ragad.id" },
+    { "pattern": "ragad.id/__/firebase/*", "zone_name": "ragad.id" }
+  ]
+}
