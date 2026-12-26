@@ -1,6 +1,6 @@
 import { t as uiText, locale as uiLocale } from "../core/i18n.js";
 import { groupRows } from './budget-model.js';
-import { daysInMonth } from '../core/format.js';
+import { dailyPlan } from './daily.js';
 import { lang } from '../core/i18n.js';
 import { Z } from '../config/zakat-config.js';
 import { state, allWallets } from '../core/state.js';
@@ -87,14 +87,12 @@ export function incomeResult(sheet, open, before, wallet) {
 // The same budgeted spending groups used by Anggaran, including today's allowance.
 export function familySnapshot(ym, stats) {
   const groups = groupRows(ym);
-  const left = groups.reduce((n, g) => n + g.amount - g.spent, 0);
-  const remaining = daysInMonth(ym) - Number(today().slice(-2)) + 1;
-  const daily = Math.floor(Math.max(0, left) / remaining);
+  const plan = dailyPlan(groups, ym, today());
   const given = stats.items.reduce((n,t) => t.type === 'expense' && t.date <= today() &&
     Object.hasOwn(Z.kategori,t.zis) ? n+t.amount : n,0);
   const en = lang === 'en';
   const tiles = [
-    ['budgets', en?'Daily budget':'Patokan hari ini', groups.length ? money(daily) : (en?'Set budget':'Atur anggaran')],
+    ['budgets', en?'Daily budget':'Patokan hari ini', plan ? money(plan.daily) : (en?'Set budget':'Atur anggaran')],
     ['goals', en?'Saved this month':'Ditabung bulan ini', money(stats.saved)],
     ['zakat', en?'Given this month':'Berbagi bulan ini',money(given)]
   ];

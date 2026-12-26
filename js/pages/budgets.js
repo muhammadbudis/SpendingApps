@@ -1,3 +1,4 @@
+import { dailyPlan } from '../features/daily.js';
 // Anggaran (monthly budgets) page, the month editor, and the single-row sheet.
 // Numbers come from js/features/budget-model.js, the same functions the Transaksi page uses.
 import { demo } from '../config/demo.js';
@@ -154,12 +155,10 @@ function setGroupOpen(g, open) {
   try { const o = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}'); o[g] = open; localStorage.setItem(OPEN_KEY, JSON.stringify(o)); } catch {}
 }
 
-function dailyBudgetHint(month, budget, spent) {
-  const date = today();
-  if (!budget || month !== date.slice(0, 7)) return '';
-  const [year, monthNumber, day] = date.split('-').map(Number);
-  const daysLeft = new Date(year, monthNumber, 0).getDate() - day + 1;
-  const daily = Math.floor(Math.max(0, budget - spent) / daysLeft);
+function dailyBudgetHint(month, groups) {
+  const plan = dailyPlan(groups, month, today());
+  if (!plan) return '';
+  const { daily, days: daysLeft } = plan;
   return `<p class="small">${tr('Patokan harian {amount} · {days} hari tersisa termasuk hari ini', { amount: money(daily), days: daysLeft })}</p>`;
 }
 
@@ -182,7 +181,7 @@ export function renderBudgets(page) {
     <section class="hero plan-hero" ${rows.length ? "" : "hidden"}><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
       <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
     ${tb ? `<div class="plan-used"><span>${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}</span><b>${isHidden() ? '' : used + '%'}</b></div>
-    <div class="progress"><i style="width:${isHidden() ? 0 : Math.min(100,used)}%"></i></div>${dailyBudgetHint(ym,tb,ts)}` : ''}
+    <div class="progress"><i style="width:${isHidden() ? 0 : Math.min(100,used)}%"></i></div>${dailyBudgetHint(ym,exp)}` : ''}
     ${sb ? `<p class="small">${tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) })}</p>` : ''}</section>
     <div class="plan-tabs">
       <button data-plan="all" aria-pressed="true">${tr('Semua')}</button>

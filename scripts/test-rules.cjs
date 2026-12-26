@@ -3,7 +3,10 @@ const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@fir
 const { doc, getDoc, setDoc, deleteDoc, setLogLevel } = require('firebase/firestore');
 async function run() {
   setLogLevel('silent');
-  const rules = require('node:fs').readFileSync('firestore.rules', 'utf8');
+  const file = process.env.RAGAD_RULES_FILE;
+  const rules = file ? require('node:fs').readFileSync(file,'utf8') : process.env.RAGAD_EMULATOR_RULES;
+  if (!rules) throw new Error('Provide an external RAGAD_RULES_FILE for emulator testing.');
+  delete process.env.RAGAD_EMULATOR_RULES;
   const env = await initializeTestEnvironment({
     projectId: 'demo-ragad',
     firestore: { host: '127.0.0.1', port: 18587, rules },
@@ -44,6 +47,6 @@ async function run() {
   }
 }
 run().catch((e) => {
-  console.error(e);
+  console.error('Emulator checks failed. Verify local configuration and test assertions.');
   process.exitCode = 1;
 });

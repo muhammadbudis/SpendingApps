@@ -1,9 +1,12 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
 const PREFIX = 'ragad-shell:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v6.10.0';
+const CACHE = PREFIX + 'v6.11.0';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
+  'css/support.css',
+  'js/support.js',
+  'js/support-model.js',
   'css/studio.css',
   'js/config/demo.js',
   'js/features/demo.js',
@@ -17,6 +20,7 @@ const SHELL = [
   'js/features/giving.js',
   'js/services/metrics.js',
   'privasi.html',
+  'paket.html',
   'css/intro.css',
   './',
   'js/pages/automation.js',
@@ -55,6 +59,7 @@ const SHELL = [
   'js/app.js',
   'js/boot.js',
   'js/config/firebase-config.js',
+  'js/config/catalog.js',
   'js/config/edition.js',
   'js/trial.js',
   'js/landing-language.js',
@@ -73,6 +78,9 @@ const SHELL = [
   'js/features/welcome.js',
   'js/features/autohide.js',
   'js/features/budget-alerts.js',
+  'js/features/purchase.js',
+  'js/features/first-budget.js',
+  'js/features/daily.js',
   'js/features/budget-model.js',
   'js/features/categories.js',
   'js/features/greeting.js',
@@ -147,13 +155,14 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // the update check must always ask the server
   const url = new URL(req.url);
-  if (url.pathname.endsWith('/version.json') || !publicPaths.has(url.pathname)) return;
+  const path = publicPaths.has(url.pathname) ? url.pathname : url.pathname + '.html';
+  if (url.pathname.endsWith('/version.json') || !publicPaths.has(path)) return;
   // network first (so new versions show up right away), cache when offline or slow
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const appPath = new URL('./', self.registration.scope).pathname;
       const isAppEntry = url.pathname === appPath || url.pathname === `${appPath}index.html`;
-      const key = isAppEntry ? 'index.html' : url.pathname;
+      const key = isAppEntry ? 'index.html' : path;
       const cached = await cache.match(key, { ignoreSearch: true });
       const network = fetch(req, { cache: 'no-cache' }).then((res) => {
         if (res.ok && !res.redirected && res.type === 'basic' && !url.search &&

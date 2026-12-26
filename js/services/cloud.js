@@ -580,7 +580,6 @@ export function saveMeta() {
 // The GitHub Actions job in .github/workflows/push-notifications.yml 
 // (pushUsers/{uid}) and sends notifications to the saved tokens, even when the app is closed.
 const pushDoc = () => fb.fs.doc(fb.db, 'pushUsers', user.uid);
-// Production rules currently authorize only users/{uid}.
 const pushRulesEnabled = false;
 export const pushConfigured = () => pushRulesEnabled && enabled() && !!vapidKey;
 let pushToken = '';

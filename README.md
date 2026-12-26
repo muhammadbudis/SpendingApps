@@ -1,40 +1,16 @@
-# Ragad (PWA) v6.6.1
+# Ragad (PWA) v6.11.0
 
 Ragad adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
-Live: https://muhammadbudis.github.io/SpendingApps/
-Halaman produk: https://muhammadbudis.github.io/SpendingApps/landing.html
+Live: https://ragad.id/
+Halaman produk: https://ragad.id/landing.html
 
-v6.6.1 membagi Beranda dan Laporan ke dalam tab, mendahulukan ringkasan Anggaran, serta memperbaiki tampilan angka, filter, dan daftar panjang di ponsel dan web.
+v6.11.0 menambahkan simulasi belanja di Beranda. Lihat [panduan pengujian](RILIS-6.11.0.md).
 
-v6.6.0 menambahkan Otomasi Premium, input massal dari Excel atau CSV, Beranda baru, perlindungan penyimpanan, dan riwayat pembaruan di Pengaturan → Aplikasi.
+Chat bantuan di halaman produk dan paket memproses pertanyaan di browser. Kontak resmi adalah csragad@gmail.com.
 
-v6.5.3 menonjolkan sisa atau kelebihan alokasi pada ringkasan budget dan menampilkan kategori transaksi massal berkelompok dengan ikon. v6.5.2 memperbaiki login Google di GitHub Pages dengan alur popup agar tidak bergantung pada penyimpanan lintas domain. v6.5.1 merapikan bulk entry di mobile dan memperbaiki pemulihan hasil login. v6.5.0 menambahkan workspace keluarga dengan undangan email Google, pemisahan ruang pribadi, serta privasi transaksi dan dompet. Data lama tetap pribadi dan tidak dipindahkan otomatis. v6.4.19 menambahkan halaman produk publik yang responsif tanpa mengubah titik masuk PWA. v6.4.18 memperbarui input massal menjadi tabel per baris untuk pengeluaran, pemasukan, tabungan, dan transfer; impor transaksi kini menerima CSV selain Excel.
+## Pengujian akses
 
-v6.4.17 memakai alur redirect untuk login Google agar lebih kompatibel dengan browser yang membatasi popup, dan menampilkan kegagalan hasil redirect sebagai status login.
-
-v6.4.16 merapikan keterangan notifikasi dan sinkronisasi agar pengguna cukup memakai login Google tanpa perlu memahami konfigurasi layanan di balik aplikasi.
-
-v6.4.15 mengaktifkan login Google langsung untuk pengguna aplikasi publik; konfigurasi Firebase disediakan oleh aplikasi, bukan dimasukkan pengguna.
-
-v6.4.14 merapikan kontrol urut pada layar mobile agar dropdown memenuhi lebar yang tersedia dan tidak meluber karena opsi panjang.
-
-v6.4.13 menambahkan input massal beberapa transaksi dengan detail per baris, serta opsi urut transaksi berdasarkan nominal, kategori, dan catatan. Tampilan input dan pengurutan disesuaikan untuk web dan ponsel.
-
-v6.4.12 merapikan grid akses cepat di web agar sembilan fitur tersusun seimbang dalam tiga kolom.
-
-v6.4.11 merapikan tampilan Zakat di ponsel: teks dipersingkat, nilai dipisahkan dari label, serta jarak dan keterbacaan form diperbaiki.
-
-v6.4.5 menambahkan saran Note dari catatan yang paling sering dipakai, grup tag yang bisa dipakai untuk memfilter transaksi, dan memperjelas petunjuk pindah/gabung subkategori agar hanya mencakup kategori dengan jenis transaksi yang sama.
-
-v6.4.6 memperbaiki input jumlah Dinar agar menerima pecahan seperti 1/2 dan 1/4, selain format desimal, serta menambahkan pilihan urutan pada daftar transaksi, aset, anggaran, kategori, target, dan menu Lainnya.
-
-v6.4.7 menambahkan akses cepat berbentuk grid di Beranda untuk membuka fitur keuangan yang sudah tersedia.
-
-v6.4.8 menambahkan halaman Zakat & Kebaikan untuk perkiraan zakat mal dan fitrah, pengaturan nilai lokal yang dapat diedit, serta pencatatan infaq dan sedekah sebagai transaksi biasa. Pengaturan ikut tersinkron ke Firebase dan tercakup dalam backup/reset. Beranda juga menyediakan akses cepat ke fitur utama.
-
-v6.4.9 menambahkan Family Hub dengan kalender/agenda, jadwal perawatan rumah berulang, momen, jurnal, dan tautan penting. Data keluarga ikut tersinkron ke Firebase dan tercakup dalam backup/reset. Pengingat zakat fitrah H-7, H-1, dan 2 jam sebelum salat Id hanya aktif jika tanggal Hari Raya dan waktu salat sudah diisi.
-
-Nama Ragad digunakan pada tampilan, metadata PWA, dan notifikasi. Nama database dan penyimpanan lama tetap dipertahankan agar data pengguna tidak berubah.
+Simpan kebijakan Firestore di luar repositori. Untuk uji emulator lokal, arahkan RAGAD_RULES_FILE ke salinan eksternal dan jalankan node scripts/test-rules.cjs dengan emulator di 127.0.0.1 port 18587. Job emulator di GitHub hanya aktif pada pemicu manual di main jika variabel RAGAD_TEST_RULES bernilai true dan secret RAGAD_EMULATOR_RULES disediakan.
 
 ## Struktur folder
 

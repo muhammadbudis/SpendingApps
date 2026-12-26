@@ -433,6 +433,7 @@ export function openTxSheet(existing, preset = {}) {
     toast(goal ? tr('Ditambahkan ke target {g}', { g: goal.name }) : tr(existing ? 'Transaksi diperbarui' : 'Transaksi disimpan'));
     render();
     if (item.privacy !== 'private' && item.type === 'expense') checkBudgets(item.date.slice(0, 7), item);
+    if (!existing) eventCount('transaction_saved');
     if (first) eventCount('first_transaction_created');
     if (item.zis && !existing) eventCount('zis_recorded');
     if (showImpact) incomeResult(sheet,openTxSheet,before,item.wallet);

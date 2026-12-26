@@ -8,15 +8,16 @@
   <title>Ragad — Anggaran harian dan zakat keluarga</title>
   <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun.">
   <meta name="theme-color" content="#f5f7f4">
-  <link rel="canonical" href="https://muhammadbudis.github.io/SpendingApps/landing.html">
+  <link rel="canonical" href="https://ragad.id/landing">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Ragad — Anggaran harian dan zakat keluarga">
   <meta property="og:description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun.">
-  <meta property="og:url" content="https://muhammadbudis.github.io/SpendingApps/landing.html">
-  <meta property="og:image" content="https://muhammadbudis.github.io/SpendingApps/assets/icons/icon-512.png">
+  <meta property="og:url" content="https://ragad.id/landing">
+  <meta property="og:image" content="https://ragad.id/assets/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/landing.css">
+  <link rel="stylesheet" href="./css/support.css">
 </head>
 <body>
   <a class="skip-link" href="#konten">Lewati ke konten</a>
@@ -37,7 +38,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 9h18M3 15h18"/></svg>
           <span>ID</span>
         </button>
-        <a class="header-login" href="./index.html?start=1">Masuk</a>
+        <a class="header-login" href="./index.html?start=login">Masuk</a>
         <a class="lp-button lp-button-small" href="./index.html?start=1">Mulai gratis</a>
       </div>
     </div>
@@ -193,13 +194,13 @@
         <div class="lp-section-heading">
           <p class="lp-eyebrow">Paket sekali bayar</p>
           <h2>Mulai gratis hari ini.</h2>
-          <p>Promo akhir tahun: harga perkenalan berlaku selama 7 hari pertama sejak pembelian dibuka. Saat ini kamu bisa mencoba Ragad gratis.</p>
+          <p>Pembelian belum dibuka. Harga perkenalan direncanakan untuk 7 hari pertama. Selama beta, gunakan Gratis untuk satu akun. Sinkronisasi antaranggota keluarga belum tersedia.</p>
         </div>
         <div class="lp-plan-grid">
           <article class="lp-plan">
             <p class="lp-plan-label">Gratis</p><h3>Mulai mencatat</h3>
             <p class="lp-plan-price" data-price="free">Rp0</p>
-            <ul><li>Transaksi manual</li><li>Anggaran per kategori</li><li>Saldo dan kalender</li><li>Nisab, haul dan catatan ZIS</li></ul>
+            <ul><li>Transaksi manual</li><li>Anggaran per kategori</li><li>Saldo dan kalender transaksi</li><li>Nisab, haul dan catatan ZIS</li></ul>
             <a href="./index.html?start=1" class="lp-button">Mulai gratis</a>
           </article>
           <article class="lp-plan">
@@ -250,7 +251,7 @@
       <div class="order-price" aria-live="polite"><b id="order-name"></b><strong id="order-price"></strong><p>Sekali bayar untuk versi yang dibeli.</p></div>
       <p id="order-description"></p>
     </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan, target tabungan, dan ekspor</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Zakat fitrah keluarga</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Riwayat zakat, infak, dan sedekah</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Agenda dan jurnal</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Simulasi penghematan</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Saran AI dengan API pribadi</th><td>—</td><td>Ya</td></tr></tbody></table></div>
-    <p>Promo akhir tahun: harga perkenalan berlaku selama 7 hari pertama sejak pembelian dibuka. Saat ini kamu bisa mencoba Ragad gratis.</p>
+    <p>Pembelian belum dibuka. Harga perkenalan direncanakan untuk 7 hari pertama. Selama beta, gunakan Gratis untuk satu akun. Sinkronisasi antaranggota keluarga belum tersedia.</p>
     <p>Selama beta, gunakan paket Gratis untuk mulai mencatat keuangan keluarga.</p>
     <a class="lp-button" href="./index.html?start=1">Mulai gratis</a>
     <button class="lp-button lp-button-quiet">Tutup</button></form>
@@ -258,9 +259,14 @@
   <footer class="site-footer"><div class="lp-wrap">
     <div class="footer-columns"><div><a class="lp-brand" href="#konten"><img src="./assets/icons/icon.svg" alt="" width="36" height="36">Ragad</a><p>Anggaran harian dan zakat dalam satu dompet keluarga.</p></div>
     <div><h3>Produk</h3><a href="#fitur">Fitur</a><a href="./index.html?demo=1">Demo interaktif</a><a href="#paket">Harga</a></div>
-    <div><h3>Bantuan</h3><a href="#faq">Pertanyaan umum</a><a href="./index.html">Buka aplikasi</a><a href="./privasi.html">Privasi &amp; syarat</a></div></div>
+    <div><h3>Bantuan</h3><a href="mailto:csragad@gmail.com">csragad@gmail.com</a><a href="#faq">Pertanyaan umum</a><a href="./index.html">Buka aplikasi</a><a href="./privasi.html">Privasi &amp; syarat</a></div></div>
     <small>© 2026 Ragad</small></div></footer>
   <script src="./js/landing-language.js" defer></script>
   <script type="module" src="./js/trial.js"></script>
+  <button id="support-open" type="button" hidden aria-haspopup="dialog" aria-controls="ragad-support">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.4-5a9 9 0 1 1 16.6-4.5Z"/><path d="M8 10h8M8 14h5"/></svg>
+    <span>Tanya Ragad</span>
+  </button>
+  <script type="module" src="./js/support.js"></script>
 </body>
 </html>

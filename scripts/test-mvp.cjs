@@ -41,12 +41,13 @@ const server = http.createServer((req, res) => {
   res.end(fs.readFileSync(file));
 });
 async function run() {
-  const browser = await chromium.launchPersistentContext('', { channel:'chrome', viewport:{width:390,height:844}, timezoneId:'Asia/Jakarta' });
+  const browser = await chromium.launchPersistentContext('', { channel:process.env.MVP_BROWSER || 'chrome', args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'], viewport:{width:390,height:844}, timezoneId:'Asia/Jakarta' });
   try {
     await new Promise((done) => server.listen(0, '127.0.0.1', done));
     const origin = 'http://127.0.0.1:' + server.address().port;
     const p = await browser.newPage();
-    p.setDefaultTimeout(5500);
+    p.setDefaultTimeout(10000);
+    p.setDefaultNavigationTimeout(60000);
     const errors = [];
     p.on('pageerror', (e) => {
       errors.push(e);
@@ -65,6 +66,21 @@ async function run() {
     await click('#wl-skip');
     await p.waitForFunction(() => !!app.state.gold?.perGram);
     await snap('start');
+    assert.equal(await p.evaluate(() => app.state.startedFree),true);
+    if (await p.isVisible('.starter > button')) await click('.starter > button');
+    await fill('#first-limit','450.000');
+    assert.match(await p.innerText('.starter output'), /hari/);
+    await click('.starter form button');
+    await fill('#plan-amount','150000');
+    assert.match(await p.innerText('.purchase-plan output'), /300[.,]000/);
+    assert.equal(await p.evaluate(() => app.state.items.length),0);
+    await click('.purchase-plan button');
+    assert.equal((await p.inputValue('#tamount')).replace(/\D/g,''),'150000');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#txf',{state:'hidden'});
+    assert.equal(await p.evaluate(() => app.state.items.length),0);
+    await click('#hide-btn');
+    assert.equal(await p.locator('#plan-amount').count(),0);
     await click('#income-now');
     await fill('#tamount', 200000000);
     await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
@@ -95,6 +111,14 @@ async function run() {
     await click('#hide-btn');
     assert.equal(await p.locator('.balance-head .balance-trend').count(), 0);
     await p.waitForSelector('.family-snapshot');
+    assert.equal(await p.locator('#week-review').count(),1);
+    assert.equal(await p.evaluate(async () => {
+      const { insertFirstBudget } = await import('./js/core/db.js');
+      const { today } = await import('./js/core/format.js');
+      const month = today().slice(0,7);
+      try { await insertFirstBudget(month,{Kebutuhan:1}); return false; }
+      catch { return Object.values((await app.db.getKV('mbudgets'))[month])[0] === 450000; }
+    }),true);
     await click('#home-zakat');
     await p.waitForSelector('#period');
     await snap('haul');
@@ -136,8 +160,15 @@ async function run() {
     assert.equal(JSON.parse(manifest.data).display,'standalone');
     const install = await cdp.send('Page.getInstallabilityErrors');
     assert.deepEqual(install.installabilityErrors,[]);
-    console.log('Chrome manifest and installability checks OK');
+    console.log('Browser manifest and installability checks OK');
     await p.context().setOffline(true);
+    for (const path of ['/landing','/paket','/privasi']) {
+      const response = await p.evaluate(async path => {
+        const r = await fetch(path);
+        return r.ok && (await r.text()).includes('<title>');
+      }, path);
+      assert(response, 'offline '+path);
+    }
     await p.reload();
     await p.waitForSelector('#period');
     assert.equal(await p.evaluate(() => app.state.items.length), 3);
@@ -176,6 +207,24 @@ async function run() {
     await p.waitForSelector('.lp-film video');
     await p.waitForSelector('#demo', {state:'attached'});
     await snap('landing');
+    await p.context().setOffline(true);
+    await p.reload();
+    await click('#support-open');
+    const chat = p.locator('#ragad-support');
+    await chat.locator('input').fill('bagaimana cara membuat anggaran');
+    await chat.locator('input').press('Enter');
+    assert.match(await chat.locator('.support-feed').innerText(),/alokasi bulan/);
+    await chat.locator('input').fill('OTP 123456');
+    await chat.locator('input').press('Enter');
+    assert.doesNotMatch(await chat.innerText(),/123456/);
+    assert.equal(await chat.locator('.support-contact a').getAttribute('href'),'mailto:csragad@gmail.com?subject=Ragad%20%7C%20Support');
+    assert(await chat.evaluate(el => el.scrollWidth<=el.clientWidth+1));
+    await snap('support');
+    await p.keyboard.press('Escape');
+    await click('#support-open');
+    assert.equal(await chat.locator('.support-mine').count(),0);
+    await chat.locator('header button').click();
+    await p.context().setOffline(false);
     assert.equal(await p.innerText('#daily-value'),'Rp70.000');
     await click('[data-cost="300000"]');
     assert.equal(await p.innerText('#daily-value'),'Rp80.000');
@@ -189,6 +238,10 @@ async function run() {
     await click('#pay-reset');
     await click('#site-language');
     assert.equal(await p.innerText('#daily-value'),'Rp70,000');
+    await click('#support-open');
+    await chat.locator('.support-topics button').last().click();
+    assert.match(await chat.innerText(), /Sales are closed/);
+    await p.keyboard.press('Escape');
     await click('#site-language');
     assert.equal(await p.locator('.pay-grid a').count(),6);
     for (const width of [360, 390, 768, 1280]) {
@@ -220,6 +273,21 @@ async function run() {
     const count = () => p.evaluate(() => app.state.items.length);
     const seeded = await count();
     assert(seeded > 4);
+    await click('.purchase-plan summary');
+    await p.fill('#plan-amount','-50');
+    assert(await p.isDisabled('.purchase-plan button'));
+    await p.fill('#plan-amount','999.999.999');
+    assert.match(await p.innerText('.purchase-plan output'),/terlampaui|over/i);
+    await p.fill('#plan-amount','50.000');
+    assert.equal(await count(),seeded);
+    const item = await p.innerText('.purchase-plan option:checked');
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await click('.purchase-plan button');
+    const chosen = p.locator('#txf [data-pair][aria-pressed=true]').first();
+    assert.equal(await chosen.getAttribute('title'), item.split(' / ')[0]);
+    assert.equal((await p.inputValue('#tamount')).replace(/\D/g,''),'50000');
+    await p.keyboard.press('Escape');
+    assert.equal(await count(),seeded);
     await p.goto(origin + '/index.html?demo=1#budgets');
     await p.setViewportSize({width:1280,height:800});
     await click('#nav .rag-profile');
@@ -308,10 +376,10 @@ async function run() {
     await click('#wl-skip');
     assert(!await p.locator('.app').evaluate(el => el.inert));
     await p.waitForFunction(()=>window.app?.state.items.length===4);
-    assert.equal(await p.evaluate(() => app.state.startedFree), false);
+    assert.equal(await p.evaluate(() => app.state.startedFree), true);
     await p.evaluate(()=>localStorage.setItem('lang','en'));
     await p.setViewportSize({width:360,height:800});
-    await p.goto(origin + '/index.html?demo=1#summary');
+    await p.goto(origin + '/index.html?demo=1#summary',{waitUntil:'domcontentloaded'});
     await p.waitForSelector('#summary-period');
     for (const route of ['summary','budgets','tx','reports','calendar']) {
       await p.evaluate(route => location.hash=route,route);

@@ -11,26 +11,17 @@ const SKIP = 'welcomeSkip';
 const skipped = () => { try { return !!localStorage.getItem(SKIP); } catch { return false; } };
 const setSkip = (on) => { try { if (on) localStorage.setItem(SKIP, '1'); else localStorage.removeItem(SKIP); } catch {} };
 
-export const RULES = `rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-`;
-
 const copyFor = (id,en) => lang === 'en' ? en : id;
 const start = new URLSearchParams(location.search).get('start');
-let requested = start === '1' || start === 'demo';
+const login = start === 'login';
+let requested = login || start === '1' || start === 'demo';
 
 function screen() {
   const on = cloud.enabled();
   const fromDemo = requested && start === 'demo';
   return `<div class="wl-card" role="dialog" aria-modal="true" aria-labelledby="wl-title">
     <img class="wl-logo" src="assets/icons/icon-192.png" alt="Ragad">
-    <h1 id="wl-title">${copyFor('Mulai pakai Ragad','Get started with Ragad')}</h1>
+    <h1 id="wl-title">${login ? copyFor('Masuk ke Ragad','Sign in to Ragad') : copyFor('Mulai pakai Ragad','Get started with Ragad')}</h1>
     <p class="wl-lead">${fromDemo ? copyFor('Data contoh tetap di demo. Di sini kamu bisa mulai dengan catatan sendiri.','Demo data stays in the demo. Start your own records here.') : copyFor('Catat belanja dan pantau sisa anggaran. Mulai gratis.','Track spending and see your budget balance. Start for free.')}</p>
     ${on ? `<button class="btn google wl-main" id="wl-google">${googleLogo()}${copyFor('Lanjut dengan Google','Continue with Google')}</button>
       <p class="wl-note">${copyFor('Daftar atau masuk untuk menyinkronkan catatan antarperangkat. Data lokal awal bisa ikut tersinkron saat pertama masuk.','Sign up or sign in to sync across devices. Existing local records may sync on first sign-in.')}</p>` : ''}
@@ -124,7 +115,6 @@ export function openCloudSetup() {
         <div class="cs-copy"><code>${esc(host)}</code><button type="button" class="btn ghost sm" data-copy="host">${ic('copy')}${tr('Salin')}</button></div>
         <a class="btn ghost sm" href="${C}/project/_/authentication/providers" target="_blank" rel="noopener">${tr('Buka Authentication')}${ic('arrowur')}</a></li>
       <li><b>${tr('Buat database')}</b><span>${tr('Firestore Database → Create database → lokasi Jakarta (asia-southeast2) → production mode. Untuk proyek baru, periksa aturan akses pribadi sebelum menerbitkannya.')}</span>
-        <div class="cs-copy"><code>${tr('Aturan akses pribadi')}</code><button type="button" class="btn ghost sm" data-copy="rules">${ic('copy')}${tr('Salin aturan')}</button></div>
         <a class="btn ghost sm" href="${C}/project/_/firestore" target="_blank" rel="noopener">${tr('Buka Firestore')}${ic('arrowur')}</a></li>
       <li><b>${tr('Tempel konfigurasi')}</b><span>${tr('Project settings → Your apps → ikon </> → beri nama web → Register app. Salin kode firebaseConfig yang muncul, tempel di bawah.')}</span>
         <a class="btn ghost sm" href="${C}/project/_/settings/general" target="_blank" rel="noopener">${tr('Buka Project settings')}${ic('arrowur')}</a>
@@ -133,7 +123,7 @@ export function openCloudSetup() {
     <p class="error" id="cs-err"></p>
     <button class="btn primary block" type="submit">${ic('check')}${tr('Sambungkan')}</button></form>`;
   $('[data-close]', sheet).onclick = () => sheet.close();
-  sheet.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => (b.dataset.copy === 'host' ? copy(host, 'Domain disalin') : copy(RULES, 'Aturan disalin')));
+  $('[data-copy="host"]', sheet).onclick = () => copy(host, 'Domain disalin');
   $('#cs-form', sheet).onsubmit = (e) => {
     e.preventDefault();
     const cfg = cloud.parseConfig($('#cs-config', sheet).value);

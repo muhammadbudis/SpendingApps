@@ -1,0 +1,17 @@
+# Local credentials, policy files and build state
+.env
+.env.*
+*.env
+*.pem
+*.p12
+*.key
+*.rules
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+credentials.json
+.dev.vars*
+.wrangler/
+.firebase/
+node_modules/
+*.log

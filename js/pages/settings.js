@@ -85,6 +85,8 @@ export function renderSettings(page) {
     <div class="menu">
       ${standalone ? `<div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Aplikasi sudah terpasang')}</span></div>`
         : `<button id="install"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Pasang di perangkat')}<small>${tr(state.deferredInstall ? 'Tambahkan ke layar utama' : 'Di Chrome: menu ⋮ → Install app / Add to Home screen')}</small></span><span class="chev">${ic('right')}</span></button>`}
+      <button id="help-beta"><span class="mi">${ic('info')}</span><span class="txt">${lang==='en'?'Support and privacy':'Bantuan dan privasi'}</span></button>
+      <button id="copy-feedback"><span class="mi">${ic('copy')}</span><span class="txt">${lang==='en'?'Copy feedback template':'Salin format masukan'}<small>${lang==='en'?'No personal data or automatic sending':'Tanpa data pribadi atau pengiriman otomatis'}</small></span></button>
       <button id="release-history"><span class="mi">${ic('spark')}</span><span class="txt">${tr('Riwayat pembaruan')}<small>${tr('Fitur baru dan perbaikan tiap versi')}</small></span><span class="chev">${ic('right')}</span></button>
       <button id="supdate"><span class="mi">${ic('info')}</span><span class="txt">${APP_NAME} v${VERSION}<small>${tr('Ketuk untuk cek versi terbaru dan muat ulang')}</small></span><span class="chev">${ic('refresh')}</span></button>
     </div>`;
@@ -119,6 +121,12 @@ export function renderSettings(page) {
   if (!sandbox) bindProfile(page,null,true);
   page.querySelector('.plan-account').insertAdjacentHTML('afterbegin','<header class="profile-identity">'+identity(true)+'</header>');
   bindAccount(page);
+  $('#help-beta',page).onclick = () => location.assign('privasi.html#bantuan');
+  $('#copy-feedback',page).onclick = async () => {
+    const text = 'Ragad v'+VERSION+'\n'+(lang==='en'?'What I tried ...\nWhat happened ...\nMy suggestion ...':'Saya mencoba ...\nYang terjadi ...\nSaran saya ...');
+    try { await navigator.clipboard.writeText(text); toast(lang==='en'?'Template copied':'Format disalin'); }
+    catch { prompt(lang==='en'?'Copy template':'Salin format',text); }
+  };
   $('#release-history', page).onclick = () => showReleaseNotes();
   $('#supdate', page).onclick = async () => {
     const v = await serverVersion();

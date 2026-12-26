@@ -1,4 +1,5 @@
 import { demo } from '../config/demo.js';
+import { catalog } from '../config/catalog.js';
 import { paymentState } from '../config/edition.js';
 import { showReleaseNotes } from '../ui/release-notes.js';
 import { applyTheme } from '../pages/settings.js';
@@ -57,7 +58,7 @@ export function identity(full=false) {
   const name = demo ? label('Keluarga Aruna','Aruna family') : user?.displayName || user?.email || label('Profil lokal','Local profile');
   const initials = demo ? 'AR' : user ? name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase() : 'R';
   const detail = demo ? label('Mode demo','Demo mode') : user?.email || label('Perangkat ini','This device');
-  const badge = demo ? 'Demo' : ['paid','complimentary'].includes(paymentState) ? 'Premium' : paymentState === 'free' ? label('Gratis','Free') : 'Ragad';
+  const badge = demo ? 'Demo' : ['paid','complimentary'].includes(paymentState) ? 'Premium' : paymentState === 'basic' ? 'Basic' : paymentState === 'free' ? (state.startedFree ? label('Gratis','Free') : 'Legacy') : 'Ragad';
   return `<b class="rag-avatar">${esc(initials)}</b><span class="rag-id"><strong>${esc(name)}</strong><small>${esc(detail)}</small></span>${full ? '<em>'+badge+'</em>' : ic('chev')}`;
 }
 
@@ -110,7 +111,8 @@ export function bindProfile(root, beforeOpen, compareOnly=false) {
       const rows = [tr('Transaksi'),tr('Anggaran'),tr('Zakat & Kebaikan'),tr('Target Tabungan'),tr('Laporan'),label('Agenda & fitrah','Planner & fitrah'),tr('Otomasi'),tr('Saran AI')];
       d.innerHTML = `<div class="compare-title"><button data-action="back" aria-label="${tr('Kembali')}">${ic('left')}</button>
         <h2>${label('Bandingkan paket','Compare plans')}</h2><button data-action="close" aria-label="${tr('Tutup')}">${ic('close')}</button></div>
-        <div class="compare-grid"><section><span>RAGAD PREMIUM</span><h2>Rp59.000</h2>
+        <div class="compare-grid"><section><span>RAGAD PREMIUM</span><h2>Rp${catalog.premium.launch.toLocaleString('id-ID')}</h2>
+        <p>Basic Rp${catalog.basic.launch.toLocaleString('id-ID')} &middot; ${label('Harga perkenalan','Introductory prices')}</p>
         <p>${label('Rencana harga sekali bayar. Pembelian belum dibuka.','Planned one-time price. Sales are not open yet.')}</p>
         <p>${label('Saran AI memerlukan kunci API pribadi dengan biaya terpisah.','AI suggestions require your own separately billed API key.')}</p>
         <a href="landing.html#paket">${label('Lihat detail paket','View plan details')} →</a></section>

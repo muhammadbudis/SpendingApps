@@ -90,6 +90,27 @@ export async function commitLedger(items, { replace = false, meta = {}, insertOn
   });
 }
 
+// Do not overwrite a budget created in another tab during onboarding.
+export async function insertFirstBudget(month, entry) {
+  const name = activeName;
+  const db = await open(name);
+  if (name !== activeName) throw new Error('Workspace changed');
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(KV, 'readwrite');
+    const store = tx.objectStore(KV);
+    const request = store.get('mbudgets');
+    let budgets;
+    request.onsuccess = () => {
+      budgets = request.result || {};
+      if (name !== activeName || Object.keys(budgets[month] || {}).length) return tx.abort();
+      budgets[month] = entry;
+      store.put(budgets, 'mbudgets');
+    };
+    tx.oncomplete = () => resolve(budgets);
+    tx.onabort = () => reject(tx.error || new Error('Budget changed'));
+  });
+}
+
 export const getAll = () => run(TX, 'readonly', (s) => s.getAll());
 export const getAllInNamespace = (namespace = '') => runIn(namespaceName(namespace), TX, 'readonly', (s) => s.getAll());
 export const put = (item) => run(TX, 'readwrite', (s) => { s.put(item); });

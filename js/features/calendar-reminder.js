@@ -31,8 +31,19 @@ export function calendarText({ due, annual }) {
   }
   return [...lines, 'END:VCALENDAR', ''].join('\r\n');
 }
+export function weeklyReview(date, english = false) {
+  const day = date.replaceAll('-', '');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ragad//Weekly//ID',
+    'BEGIN:VEVENT','UID:weekly-review@ragad.id','DTSTAMP:'+stamp,
+    'DTSTART;VALUE=DATE:'+day,'RRULE:FREQ=WEEKLY',
+    'SUMMARY:'+(english ? 'Review Ragad' : 'Tinjau Ragad'),
+    'BEGIN:VALARM','TRIGGER:PT9H','ACTION:DISPLAY','DESCRIPTION:Ragad',
+    'END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+}
+
 export function downloadCalendar(z) {
-  const url = URL.createObjectURL(new Blob([calendarText(z)], { type: 'text/calendar;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([z.weekly ? weeklyReview(z.weekly,z.english) : calendarText(z)], { type: 'text/calendar;charset=utf-8' }));
   const link = Object.assign(document.createElement('a'), { href: url, download: 'ragad-pengingat.ics' });
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);

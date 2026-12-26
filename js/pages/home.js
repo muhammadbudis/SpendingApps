@@ -1,3 +1,7 @@
+import { eventCount } from '../services/metrics.js';
+import { downloadCalendar } from '../features/calendar-reminder.js';
+import { firstBudget } from '../features/first-budget.js';
+import { mountPurchase } from '../features/purchase.js';
 import { balanceTrend } from '../ui/widgets.js';
 import { familySnapshot } from '../features/giving.js';
 import { allocation } from '../ui/allocation.js';
@@ -7,7 +11,7 @@ import { hasAutomation, hasAdvisor } from '../config/edition.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
 import { lang, locale, t as tr } from '../core/i18n.js';
-import { walletIcon, daysInMonth, money, monthName, shiftMonth, today } from '../core/format.js';
+import { walletIcon, shiftDay, daysInMonth, money, monthName, shiftMonth, today } from '../core/format.js';
 import { periodFor } from '../core/periods.js';
 import { allWallets, isExpense, monthStats, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
@@ -80,6 +84,7 @@ function bindQuick(page) {
 }
 export function renderHome(page) {
   if (!state.items.length) {
+    const month = alertMonth();
     page.innerHTML = `<section class="card first-entry">
       <div class="start-logo"><img src="assets/icons/icon-192.png" alt="" width="34" height="34">Ragad</div>
       <h2>${tr('Catat transaksi pertama')}</h2>
@@ -89,9 +94,11 @@ export function renderHome(page) {
         <button class="link" id="first-wallet">${ic('wallet')}${tr('Tambah dompet')}</button>
         <a class="link" href="#data">${ic('upload')}${tr('Impor data')}</a>
         <a class="link" href="index.html?demo=1">${lang === 'en' ? 'Try the demo' : 'Coba demo'}</a>
-      </div></section>${heroHtml()}${moduleLauncher()}`;
+      </div></section>${familySnapshot(month, monthStats(month))}${heroHtml()}${moduleLauncher()}`;
     $('#first-wallet', page).onclick = () => import('./assets-sheets.js').then(m => m.openWalletSheet());
     bindQuick(page);
+    firstBudget(page, month);
+    mountPurchase(page, month, openTxSheet);
     return;
   }
   const ym = alertMonth();
@@ -144,12 +151,19 @@ export function renderHome(page) {
     <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}<div>${zakat}${homeGiving()}</div></div>`;
   sectionPicker('dashboardView', ['Ringkasan', 'Dompet', 'Analisis', 'Kebiasaan'],
     $$('.view-content', page).map(panel => [panel])).classList.add('view-switch');
+  firstBudget(page, ym);
+  mountPurchase(page, ym, openTxSheet);
   if (hasAutomation) upcoming($('.next-bill', page));
   if (hasAdvisor) bindAdvisor(page, s);
   bindTxRows($('.overview-body', page));
   $$('[data-wallet]', page).forEach((a) => a.addEventListener('click', () => { resetFilter(); state.filter.wallet = a.dataset.wallet; }));
   $$('[data-budget]', page).forEach((b) => b.addEventListener('click', () => (location.hash = 'budgets')));
   $$('[data-alert]', page).forEach((b) => b.addEventListener('click', () => (location.hash = 'budgets')));
+  $('#week-review',page)?.addEventListener('toggle', e => {
+    if (e.target.open) eventCount('week_review_opened');
+  });
+  $('#review-ics',page)?.addEventListener('click', () =>
+    downloadCalendar({ weekly: shiftDay(today(),1), english:lang === 'en' }));
   const quick = quickTemplates();
   $$('[data-quick]', page).forEach((b) => b.addEventListener('click', () => openTxSheet(null, { ...quick[b.dataset.quick], date: today() })));
   $$('[data-hday]', page).forEach((b) => b.addEventListener('click', () => {

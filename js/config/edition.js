@@ -1,8 +1,9 @@
+import { catalog, routePlan } from './catalog.js';
 // Packaging selects the edition. Legacy preserves the rights of this web build.
 export const plans = {
   free: { price: 0, charity: false, advisor: false, automation: false },
-  basic: { price: 39000, charity: false, advisor: false, automation: false },
-  premium: { price: 59000, charity: true, advisor: true, automation: true },
+  basic: { price: catalog.basic.regular, charity: false, advisor: false, automation: false },
+  premium: { price: catalog.premium.regular, charity: true, advisor: true, automation: true },
   legacy: { charity: true, advisor: false, automation: false },
 };
 
@@ -12,8 +13,7 @@ const edition = plans.legacy;
 export function requiredPlan(route, startedFree = false) {
   const tier = startedFree && edition === plans.legacy ? plans.free : edition;
   if (tier === plans.legacy || tier === plans.premium || paymentState === 'paid' || paymentState === 'complimentary') return '';
-  if (['family', 'calendar', 'maintenance', 'couple', 'fitrah'].includes(route)) return 'Premium';
-  return tier === plans.free && ['goals', 'reports'].includes(route) ? 'Basic' : '';
+  return routePlan(route, tier === plans.basic || paymentState === 'basic' ? 'basic' : 'free');
 }
 export const hasCharityTools = edition.charity;
 export let hasAdvisor = edition.advisor;
@@ -65,6 +65,12 @@ async function refresh(check = true) {
     ready = data.ready;
     webhookReady = data.webhookReady;
     orderId = data.order;
+    // Existing sandbox endpoints sell Premium only and may omit the tier.
+    if (state === 'paid' && data.plan != null && data.plan !== 'premium') {
+      apply(data.plan === 'basic' ? 'basic' : 'error');
+      repaint();
+      return;
+    }
     apply(['paid', 'pending', 'closed', 'revoked', 'free'].includes(state) ? state : 'error');
   } catch {
     if (version !== generation) return;
@@ -105,6 +111,7 @@ export function mountPlan(page, lang) {
   const status = {
     free: en ? 'Free' : 'Gratis',
     checking: en ? 'Checking…' : 'Memeriksa…',
+    basic: 'Basic',
     paid: 'Premium',
     pending: en ? 'Payment pending' : 'Menunggu pembayaran',
     error: en ? 'Unable to verify' : 'Status belum terverifikasi',
@@ -126,6 +133,8 @@ export function mountPlan(page, lang) {
   };
   if (paymentState === 'complimentary') {
     card.querySelector('p').textContent = en ? 'Your account has complimentary Premium access.' : 'Akunmu mendapat akses Premium gratis.';
+  } else if (paymentState === 'basic') {
+    card.querySelector('p').textContent = en ? 'Basic active' : 'Basic aktif';
   } else if (!sandbox) {
     button(en ? 'Compare plans' : 'Bandingkan paket', null);
   } else if (sumopodLocal) {

@@ -1,8 +1,8 @@
 // "Rajin mencatat": a daily streak, the last 7 days at a glance, and one-tap
 // quick entries built from the transactions the user records most often.
-import { locale, t as tr } from '../core/i18n.js';
-import { colorOf, compact, initials, isHidden, shiftDay, today, avText } from '../core/format.js';
-import { isAdjustment, state } from '../core/state.js';
+import { lang, locale, t as tr } from '../core/i18n.js';
+import { colorOf, money, compact, initials, isHidden, shiftDay, today, avText } from '../core/format.js';
+import { isExpense, isAdjustment, state } from '../core/state.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
 
@@ -45,6 +45,9 @@ export function habitCard() {
   const s = streakInfo();
   const quick = quickTemplates();
   const wd = (d) => new Date(d + 'T00:00:00').toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '').slice(0, 3);
+  const en = lang === 'en';
+  const expenses = state.items.filter(i => isExpense(i) && i.date >= s.week[0].day && i.date <= today());
+  const total = expenses.reduce((sum,i) => sum+i.amount,0);
   const msg = s.doneToday ? tr('Mantap! Hari ini sudah tercatat.')
     : s.current ? tr('Catat 1 transaksi hari ini supaya rangkaian tidak putus.')
       : tr('Mulai lagi hari ini, cukup 1 transaksi.');
@@ -54,6 +57,13 @@ export function habitCard() {
       <div class="hb-txt"><b class="hb-title">${tr('{n} hari berturut-turut', { n: s.current })}</b><small>${msg}</small></div>
       <span class="hb-best">${tr('Rekor')}<b>${tr('{n} hari', { n: s.best })}</b></span>
     </div>
+    <details id="week-review">
+      <summary>${en ? 'Review the last 7 days' : 'Tinjau 7 hari terakhir'}</summary>
+      <p>${expenses.length} ${en ? 'expenses' : 'pengeluaran'} &middot; <b>${money(total)}</b></p>
+      <a class="link" href="#tx">${tr('Lihat transaksi')}</a>
+      <p class="small">${en ? 'Optional weekly reminder starting tomorrow. No amounts included.' : 'Pengingat mingguan opsional mulai besok. Impor ke kalender tanpa nominal.'}</p>
+      <button class="btn soft" id="review-ics">${en ? 'Download reminder' : 'Unduh pengingat'}</button>
+    </details>
     <div class="hb-week">${s.week.map((d) => `<button type="button" class="hb-day ${d.on ? 'on' : ''} ${d.today ? 'today' : ''}" data-hday="${d.day}" data-on="${d.on}" title="${d.on ? tr('Lihat transaksi') : tr('Catat untuk hari ini')}">
       <small>${esc(wd(d.day))}</small><i>${d.on ? ic('check') : Number(d.day.slice(8))}</i></button>`).join('')}</div>
     ${quick.length ? `<div class="hb-quick"><span class="flabel">${tr('Catat cepat')}</span><div class="tchips">${quick.map((q, i) => {

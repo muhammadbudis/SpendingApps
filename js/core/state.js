@@ -43,18 +43,17 @@ export const state = {
 export function sortItems() {
   state.items.sort((a, b) => (a.date === b.date ? (b.time || '').localeCompare(a.time || '') || (b.createdAt || 0) - (a.createdAt || 0) : a.date < b.date ? 1 : -1));
 }
-// The welcome screen removes the query before sign-in can finish.
-const startingFree = typeof location !== 'undefined' && ['1', 'demo'].includes(new URLSearchParams(location.search).get('start'));
+import { demo } from '../config/demo.js';
 export async function load() {
   const workspace = db.workspaceKey();
   const [items, settings, budgets, wallets, goals, notified, storedTagGroups, zakatConfig, familyData, privateWallets] = await Promise.all([db.getAll(), db.getKV('settings'), db.getKV('budgets'), db.getKV('wallets'), db.getKV('goals'), db.getKV('notified'), db.getKV('tagGroups'), db.getKV('zakatConfig'), db.getKV('familyData'), db.getKV('privateWallets')]);
   const meta = cleanMeta({ budgets, budgetCaps: await db.getKV('budgetCaps'), mbudgets: await db.getKV('mbudgets'), budgetSubs: await db.getKV('budgetSubs'), tagGroups: storedTagGroups, cats: await db.getKV('cats'), wallets, goals, assets: await db.getKV('assets'), zakatConfig, familyData });
   if (workspace !== db.workspaceKey()) return;
-  // Enrol only empty workspaces created through Start free. Existing ledgers keep their access.
+  // Use the same policy for direct, installed and campaign entries. Existing ledgers keep their access.
   let free = await db.getKV('startedFree');
   if (workspace !== db.workspaceKey()) return;
-  if (free == null && startingFree && !state.sharedWorkspace &&
-      !items.length && !settings && !budgets && !wallets && !goals && !zakatConfig && !familyData &&
+  if (free == null && !demo && !state.sharedWorkspace &&
+      !items.length && !storedTagGroups && !privateWallets && !settings && !budgets && !wallets && !goals && !zakatConfig && !familyData &&
       !meta.assets.length && !Object.keys(meta.mbudgets).length) {
     await db.setKV('startedFree', true);
     if (workspace !== db.workspaceKey()) return;

@@ -1,3 +1,4 @@
+import { mountPurchase } from './purchase.js';
 import { t as uiText } from "../core/i18n.js";
 import { state, monthStats, allWallets } from '../core/state.js';
 import { today, money, monthName, isHidden } from '../core/format.js';
@@ -60,6 +61,7 @@ export function renderDemoHome(page) {
       if (error.name !== 'AbortError') status.textContent = uiText("Salin tautan demo ini: ") + url;
     }
   };
+  mountPurchase(page, month, openTxSheet);
   const tip = page.querySelector('#try-income');
   if (tip) {
     tip.onclick = () => {

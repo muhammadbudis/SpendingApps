@@ -22,7 +22,7 @@ Status awal pembayaran adalah off. Tidak ada tagihan nyata, transaksi produksi, 
 
 ## Setelah punya domain
 
-1. Gunakan subdomain HTTPS khusus pengujian dan proyek Firebase uji terpisah. Tambahkan host ke Authorized domains di Firebase Authentication, aktifkan Google dan gunakan konfigurasi web proyek uji. Terapkan firestore.rules ke proyek uji. Koleksi ragadSandboxAccounts dan ragadSandboxOrders hanya dapat diakses server.
+1. Gunakan subdomain HTTPS khusus pengujian dan proyek Firebase uji terpisah. Tambahkan host ke Authorized domains di Firebase Authentication, aktifkan Google dan gunakan konfigurasi web proyek uji. Kelola konfigurasi akses proyek uji di luar repositori. Koleksi ragadSandboxAccounts dan ragadSandboxOrders hanya dapat diakses server.
 2. Jalankan Node 22.13+ atau 24 di server. Dari folder billing jalankan npm ci dan npm test. Jangan sajikan direktori billing sebagai berkas statis. GitHub Pages saja tidak menjalankan API Node. Gunakan reverse proxy yang meneruskan POST /api/ragad/* ke 127.0.0.1:8787 dengan path, Origin dan Authorization utuh. Batasi ukuran body dan permintaan di proxy, nonaktifkan cache API, jangan log token, body, atau tautan Snap.
 3. Atur GOOGLE_CLOUD_PROJECT ke ID proyek uji. Gunakan Application Default Credentials untuk akun layanan dengan izin Firestore dan baca Firebase Auth. Simpan kredensial di luar repo. Atur RAGAD_APP_URL ke alamat lengkap aplikasi uji, misalnya https://uji.example.org/index.html tanpa query atau hash.
 4. Buka dashboard Midtrans Sandbox. Simpan MIDTRANS_SERVER_KEY khusus Sandbox di pengelola rahasia server. Jangan kirim kunci ke chat, GitHub, frontend atau browser. Jalankan npm start. API menolak kunci produksi. Mode redirect Snap tidak membutuhkan Client Key di browser.

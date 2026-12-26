@@ -1,3 +1,4 @@
+import { catalog } from './config/catalog.js';
 import { plans } from './config/edition.js';
 
 const field = id => document.getElementById('trial-' + id);
@@ -5,7 +6,7 @@ const rupiah = value => 'Rp' + value.toLocaleString(document.documentElement.lan
 const entries = [];
 
 // Display-only launch offer while paid checkout is closed.
-const launchPrices = { basic: 29000, premium: 49000 };
+const launchPrices = { basic: catalog.basic.launch, premium: catalog.premium.launch };
 function renderPrices() {
   for (const price of document.querySelectorAll('[data-price]')) {
     price.textContent = rupiah(launchPrices[price.dataset.price] ?? plans[price.dataset.price].price);

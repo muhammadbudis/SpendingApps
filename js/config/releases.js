@@ -1,6 +1,17 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.11.0',
+    id: {
+      features: ['Tanya Ragad di halaman produk dan hubungi CS melalui email.', 'Buat anggaran pertama di Beranda dan unduh pengingat mingguan.', 'Simulasikan belanja dari Beranda dan lanjutkan ke formulir dengan nominal serta pos terisi.'],
+      fixes: ['Beranda dan Anggaran memakai patokan harian yang sama.']
+    },
+    en: {
+      features: ['Ask Ragad on the product page and reach support by email.', 'Set your first budget from Home and download weekly reminders.', 'Preview a purchase on Home and review a prefilled expense.'],
+      fixes: ['Home and Budgets share the same daily calculation.']
+    }
+  },
+  {
     version: '6.10.0',
     id: {
       features: [

@@ -1,0 +1,57 @@
+name: MVP checks
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          node scripts/test-version.mjs
+          node scripts/test-daily.mjs
+          node scripts/test-haul.mjs
+          node scripts/test-release.mjs
+          node scripts/test-support.mjs
+          node scripts/audit-mvp.mjs --strict
+          node --test billing/test.mjs billing/sumopod.test.mjs
+      - run: npm install --prefix "$RUNNER_TEMP/browser" --no-fund --no-audit playwright@1.66.1
+      - run: |
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          node scripts/test-support-ui.cjs
+          node scripts/test-mvp.cjs
+          node scripts/test-backup.cjs scripts/fixture-v3.json
+  rules:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.RAGAD_TEST_RULES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/rules" --no-fund --no-audit @firebase/rules-unit-testing@6.0.0 firebase@13.5.1
+          export NODE_PATH="$RUNNER_TEMP/rules/node_modules"
+          curl -fsSL https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.19.8.jar -o "$RUNNER_TEMP/firestore.jar"
+          echo "9d43599ed6151199e8d604dc87fac51218e49e5f3a48519b1ae560bbe5e3382d  $RUNNER_TEMP/firestore.jar" | sha256sum -c -
+      - run: |
+          export NODE_PATH="$RUNNER_TEMP/rules/node_modules"
+          java -jar "$RUNNER_TEMP/firestore.jar" --host 127.0.0.1 --port 18587 --project_id demo-ragad > "$RUNNER_TEMP/firestore.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for attempt in {1..30}; do
+            if curl -s -o /dev/null http://127.0.0.1:18587/; then break; fi
+            sleep 1
+          done
+          node scripts/test-rules.cjs
+        env:
+          RAGAD_EMULATOR_RULES: ${{ secrets.RAGAD_EMULATOR_RULES }}

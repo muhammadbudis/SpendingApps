@@ -12,6 +12,11 @@ export function eventCount(name) {
       const day = Math.floor((now - data.firstOpen) / 86400000);
       if (day === 1 || day === 7) data['retained_d' + day] = true;
     }
+    if (name === 'purchase_previewed') data.activatedAt ??= now;
+    if (data.activatedAt && ['week_review_opened','purchase_previewed','transaction_saved'].includes(name)) {
+      const day = Math.floor((now-data.activatedAt)/86400000);
+      if (day === 1 || day === 7) data['active_d'+day] = true;
+    }
     if (name === 'first_transaction_created')
       data.activationSeconds ??= Math.round((now - (data.loginAt || data.firstOpen)) / 1000);
     if (name === 'signed_in') data.loginAt ??= now;

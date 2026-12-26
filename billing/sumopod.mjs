@@ -6,7 +6,8 @@ import { parseEnv } from 'node:util';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 
-const amount = 59000;
+import { catalog } from '../js/config/catalog.js';
+const amount = catalog.premium.regular;
 const api = 'https://api-pay-sandbox.sumopod.com/api/v1/payments';
 function config() {
   const file = join(process.env.LOCALAPPDATA || homedir(), 'Ragad-Sandbox', 'sumopod.env');
@@ -19,6 +20,7 @@ export function createSandbox(secrets = config, send = fetch) {
     const { SUMOPOD_SANDBOX_KEY: key, SUMOPOD_WEBHOOK_TOKEN: token } = secrets();
     return {
       state: order?.state || 'free',
+      plan: 'premium',
       ready: !!key,
       webhookReady: !!token?.startsWith('whtok_') && token.length > 10,
       order: order?.id,

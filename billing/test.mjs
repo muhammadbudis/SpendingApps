@@ -115,6 +115,13 @@ test('A late response cannot grant Premium to a different account', async () => 
     globalThis.fetch = async () => Response.json({ state: 'paid' });
     await new Promise((r) => edition.billingUser({ getIdToken: async () => 'mock' }, r));
     assert(edition.hasAutomation && edition.hasAdvisor);
+    for (const plan of ['basic','unknown']) {
+      globalThis.fetch = async () => Response.json({ state:'paid', plan });
+      await new Promise(r => edition.billingUser({ getIdToken: async () => 'mock' }, r));
+      assert.equal(edition.requiredPlan('reports',true), plan === 'basic' ? '' : 'Basic');
+      assert.equal(edition.requiredPlan('calendar',true),'Premium');
+      assert(!edition.hasAutomation && !edition.hasAdvisor);
+    }
     edition.billingUser(null, () => {});
     assert(!edition.hasAutomation && !edition.hasAdvisor);
   } finally {
