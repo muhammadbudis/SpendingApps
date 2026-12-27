@@ -25,7 +25,7 @@
     {
       "binding": "DB",
       "database_name": "ragad-ai",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+      "database_id": "6dca0331-152c-4be7-b616-756262550744"
     }
   ],
   "routes": [
