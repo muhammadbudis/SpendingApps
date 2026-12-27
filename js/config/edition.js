@@ -65,13 +65,18 @@ async function refresh(check = true) {
     ready = data.ready;
     webhookReady = data.webhookReady;
     orderId = data.order;
-    // Existing sandbox endpoints sell Premium only and may omit the tier.
+    // Distinguish Basic vs Premium entitlements strictly across devices.
     if (state === 'paid' && data.plan != null && data.plan !== 'premium') {
       apply(data.plan === 'basic' ? 'basic' : 'error');
       repaint();
       return;
     }
-    apply(['paid', 'pending', 'closed', 'revoked', 'free'].includes(state) ? state : 'error');
+    if (state === 'refunded') {
+      apply('revoked');
+      repaint();
+      return;
+    }
+    apply(['paid', 'basic', 'pending', 'closed', 'revoked', 'free'].includes(state) ? state : 'error');
   } catch {
     if (version !== generation) return;
     apply('error');
@@ -92,9 +97,21 @@ export function billingUser(user, render) {
     void (async () => {
       let token;
       try { token = await user.getIdTokenResult(); } catch { return; }
-      if (generation !== version || token.claims?.ragadComplimentaryPremium !== true) return;
-      apply('complimentary');
-      repaint();
+      if (generation !== version) return;
+      const claims = token.claims || {};
+      if (claims.ragadComplimentaryPremium === true) {
+        apply('complimentary');
+        repaint();
+        return;
+      }
+      // Cross-device entitlement synced from verified server-issued custom claims only.
+      if (claims.ragadPlan === 'premium') {
+        apply('paid');
+        repaint();
+      } else if (claims.ragadPlan === 'basic') {
+        apply('basic');
+        repaint();
+      }
     })();
   }
 }

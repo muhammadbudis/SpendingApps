@@ -1,6 +1,29 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.11.1',
+    id: {
+      features: [
+        'Tampilan masuk baru dengan login Google tanpa nama domain teknis, tautan masuk email, dan verifikasi keamanan Cloudflare Turnstile.',
+        'Daftar tunggu promo peluncuran di halaman paket dan halaman Syarat & Ketentuan resmi.',
+        'Kesiapan pemisahan hak akses Basic vs Premium dan status refund untuk peluncuran pembayaran.'
+      ],
+      fixes: [
+        'Pesan galat masuk lebih jelas tanpa menampilkan teks teknis penyedia.'
+      ]
+    },
+    en: {
+      features: [
+        'Redesigned sign-in card with first-party Google login domain, email sign-in links, and Cloudflare Turnstile verification.',
+        'Launch pricing waitlist on the plans page and official Terms of Service page.',
+        'Prepared Basic vs Premium entitlement separation and refund status handling ahead of checkout launch.'
+      ],
+      fixes: [
+        'Clearer sign-in error messages without exposing internal provider wording.'
+      ]
+    }
+  },
+  {
     version: '6.11.0',
     id: {
       features: ['Tanya Ragad di halaman produk dan hubungi CS melalui email.', 'Buat anggaran pertama di Beranda dan unduh pengingat mingguan.', 'Simulasikan belanja dari Beranda dan lanjutkan ke formulir dengan nominal serta pos terisi.'],

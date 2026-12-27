@@ -1,4 +1,4 @@
-import { validPremium } from './premium.mjs';
+import { validPlanPayment, validPremium, qrisFee } from './premium.mjs';
 import { DurableObject } from 'cloudflare:workers';
 
 const orderPattern = /^RAGAD-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -6,6 +6,8 @@ const encoder = new TextEncoder();
 const json = (status, result = {}) => Response.json(result, {
   status, headers: { 'Cache-Control': 'no-store' },
 });
+
+const TERMINAL_EVENTS = new Set(['completed', 'failed', 'expired', 'refunded']);
 
 // Use an order-specific lookup key. The webhook token never travels back to the Worker on reads.
 async function lookupKey(token, id) {
@@ -35,18 +37,26 @@ export default {
     const path = new URL(request.url).pathname;
     const token = env.SUMOPOD_WEBHOOK_TOKEN;
     const configured = /^whtok_\S{10,}$/.test(token || '');
-    if (request.method === 'GET' && path === '/health')
-      return json(200, { sandbox: true, configured });
-    if (request.method !== 'POST' || !['/sumopod/webhook', '/sumopod/status'].includes(path))
+    const sandbox = String(env.RAGAD_PRODUCTION || '').toLowerCase() !== 'true';
+    const configuredFee = Number.isSafeInteger(Number(env.SUMOPOD_QRIS_FEE)) && Number(env.SUMOPOD_QRIS_FEE) >= 0
+      ? Number(env.SUMOPOD_QRIS_FEE)
+      : (sandbox ? qrisFee : null);
+
+    if (request.method === 'GET' && path === '/health') {
+      return json(200, { sandbox, configured, plans: ['basic', 'premium'] });
+    }
+    if (request.method !== 'POST' || !['/sumopod/webhook', '/sumopod/status'].includes(path)) {
       return json(404);
+    }
     if (!configured) return json(503);
 
     const lookup = path === '/sumopod/status';
     if (!lookup) {
       const supplied = encoder.encode(request.headers.get('X-Webhook-Token') || '');
       const expected = encoder.encode(token);
-      if (expected.length !== supplied.length || !crypto.subtle.timingSafeEqual(expected, supplied))
+      if (expected.length !== supplied.length || !crypto.subtle.timingSafeEqual(expected, supplied)) {
         return json(401);
+      }
     }
     let body;
     try { body = await readBody(request); } catch { return json(400); }
@@ -60,23 +70,55 @@ export default {
     const data = body?.data;
     if (typeof data?.order_id !== 'string' || !orderPattern.test(data.order_id)) return json(400);
     const { order_id, payment_id, amount, status } = data;
-    if (typeof payment_id !== 'string' || !/^[\w-]{1,128}$/.test(payment_id) ||
-        !validPremium(data) || (data.currency != null && data.currency !== 'IDR') ||
-        (data.payment_method != null && String(data.payment_method).toLowerCase() !== 'qris') ||
-        !['completed', 'failed', 'expired'].includes(status) || body.event_type !== 'payment.' + status)
+    if (
+      typeof payment_id !== 'string' ||
+      !/^[\w-]{1,128}$/.test(payment_id) ||
+      (data.currency != null && data.currency !== 'IDR') ||
+      (data.payment_method != null && String(data.payment_method).toLowerCase() !== 'qris') ||
+      !TERMINAL_EVENTS.has(status) ||
+      body.event_type !== 'payment.' + status
+    ) {
       return json(400);
+    }
+
+    // In sandbox mode, keep strict Premium-only compatibility for existing sandbox tests unless
+    // multi-plan mode is explicitly enabled via env.ALLOW_MULTI_PLAN === 'true'.
+    const allowMulti = String(env.ALLOW_MULTI_PLAN || '').toLowerCase() === 'true';
+    const matched = allowMulti ? validPlanPayment(data, configuredFee) : (validPremium(data) ? { tier: 'premium', phase: 'regular', base: 59000 } : null);
+    if (!matched) return json(400);
+
+    const recordPayload = {
+      order_id,
+      payment_id,
+      amount,
+      status,
+      ...(allowMulti ? { plan: matched.tier, phase: matched.phase } : {}),
+      ...(amount === matched.base + (configuredFee || 0) && configuredFee > 0 ? { fee: data.fee, net_amount: data.net_amount } : {}),
+    };
     const key = await lookupKey(token, order_id);
-    const accepted = await env.RECEIPTS.getByName(key).record({ order_id, payment_id, amount, status, ...(amount === 59713 ? {fee:data.fee, net_amount:data.net_amount} : {}) });
+    const accepted = await env.RECEIPTS.getByName(key).record(recordPayload);
     return json(accepted ? 200 : 409, { accepted });
   },
 };
 
-// Only terminal sandbox events, never a production licence. Duplicate delivery is harmless.
+// Idempotent terminal receipts. Refund may transition a prior completed receipt to revoked;
+// all other conflicting transitions are rejected with 409.
 export class Receipt extends DurableObject {
   async record(data) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const prior = await this.readReceipt();
-      if (prior) return prior.payment_id === data.payment_id && prior.status === data.status && prior.amount === data.amount;
+      if (prior) {
+        if (prior.payment_id !== data.payment_id || prior.amount !== data.amount) return false;
+        if (prior.status === data.status) return true;
+        // Allow completed -> refunded so verified refunds revoke access cleanly.
+        if (prior.status === 'completed' && data.status === 'refunded') {
+          const expires = Date.now() + 30 * 86400000;
+          await this.ctx.storage.setAlarm(expires);
+          await this.ctx.storage.put('receipt', { data: { ...prior, status: 'refunded' }, expires });
+          return true;
+        }
+        return false;
+      }
       const expires = Date.now() + 86400000;
       await this.ctx.storage.setAlarm(expires);
       await this.ctx.storage.put('receipt', { data, expires });

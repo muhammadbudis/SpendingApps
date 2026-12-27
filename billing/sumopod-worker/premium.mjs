@@ -1,8 +1,13 @@
-// Sandbox Premium only. Require the exact customer surcharge and check settlement if provided.
+// Sandbox Premium compatibility helpers + multi-plan catalog validation.
+import { matchCatalogAmount, matchesAmount } from './catalog.mjs';
+
 export const price = 59000;
 export const qrisFee = 713;
-export function validPremium({amount, fee, net_amount}) {
-  if (amount === price) return true;
-  return amount === price + qrisFee && fee === qrisFee &&
-    (net_amount == null || net_amount === price);
+
+export function validPremium(payload) {
+  return matchesAmount(payload, price, qrisFee);
+}
+
+export function validPlanPayment(payload, allowedFee = qrisFee) {
+  return matchCatalogAmount(payload, allowedFee);
 }
