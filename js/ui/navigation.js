@@ -40,7 +40,7 @@ export function openDrawer() {
     <a href="#assets" class="dw-nw"><span>${tr('Kekayaan bersih')}</span><b>${money(netWorth().total)}</b></a>
     <nav class="dw-list"><div class="side-label">${tr('Keuangan')}</div>${MENU.filter(([key]) => key !== 'zakat').map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
     <div class="dw-bottom">
-      ${a(['advisor', 'spark', 'Saran AI'])}
+      ${a(['advisor', 'bot', 'AI Advisor'])}
       <div class="side-label">${tr('Keluarga')}</div>
       ${a(['family', 'home', 'Family Hub'])}${a(['zakat', 'gift', 'Zakat & Kebaikan'])}
       <div class="side-label">${tr('Pengaturan')}</div>

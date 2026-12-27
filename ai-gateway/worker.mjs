@@ -95,6 +95,15 @@ function safeMoney(v) {
   return Number.isFinite(n) ? Math.max(-1e12, Math.min(1e12, Math.round(n))) : null;
 }
 
+function cleanHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .slice(-6)
+    .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 600) }))
+    .filter((m) => m.content.length > 0);
+}
+
 function cleanContext(raw) {
   if (!raw || typeof raw !== 'object') return {};
   const out = {};
@@ -219,6 +228,7 @@ export default {
       const prompt = String(body?.message || '').trim().slice(0, MAX_PROMPT_CHARS);
       const lang = body?.lang === 'en' ? 'en' : 'id';
       const context = cleanContext(body?.context);
+      const history = cleanHistory(body?.history);
       if (!prompt) return json({ ok: false, error: 'empty-message' }, 400);
 
       await ensureWallet(env, user.uid, starterCoins);
@@ -243,9 +253,10 @@ export default {
         const result = await env.AI.run(model, {
           messages: [
             { role: 'system', content: system },
+            ...history,
             { role: 'user', content: userContent },
           ],
-          max_tokens: 400,
+          max_tokens: 450,
           temperature: 0.4,
         });
         const reply = String(result?.response || result?.choices?.[0]?.message?.content || '').trim();

@@ -1,4 +1,4 @@
-﻿// Built-in Ragad AI Chat powered by server-side Cloudflare Workers AI + D1 coin ledger.
+// Built-in Ragad AI Chat powered by server-side Cloudflare Workers AI + D1 coin ledger.
 // Zero browser API keys. Chat bubbles use textContent exclusively (XSS-safe).
 import { lang } from '../core/i18n.js';
 import { monthName, today } from '../core/format.js';
@@ -6,9 +6,79 @@ import { currentUser } from '../services/cloud.js';
 import { state } from '../core/state.js';
 import { groupRows } from './budget-model.js';
 import { dailyPlan, normalizePayday } from './daily.js';
+import { COIN_PACKS } from '../config/catalog.js';
+import { ic } from '../ui/icons.js';
 import { esc } from '../core/utils.js';
 
 const l = (id, en) => (lang === 'en' ? en : id);
+
+export function openCoinModal(coins = 0) {
+  const prev = document.querySelector('.coin-modal');
+  if (prev) prev.remove();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'coin-modal';
+  dialog.setAttribute('aria-labelledby', 'coin-modal-title');
+  const selectedDefault = COIN_PACKS.find((p) => p.popular)?.id || COIN_PACKS[0].id;
+  const rp = (n) => 'Rp' + n.toLocaleString('id-ID');
+
+  dialog.innerHTML = `<div class="coin-modal-in">
+    <div class="coin-modal-head">
+      <div class="coin-modal-title">${ic('coins')}<h2 id="coin-modal-title">${l('Tambah Koin AI', 'Add AI Coins')}</h2></div>
+      <button type="button" class="icon-btn flat" data-close aria-label="${l('Tutup', 'Close')}">${ic('close')}</button>
+    </div>
+    <p class="coin-modal-desc">${l(
+      'Koin tidak kedaluwarsa. Gunakan untuk AI Advisor, analisa anggaran, dan (segera) scan struk AI.',
+      'Coins never expire. Use them for AI Advisor, budget analysis, and (soon) AI receipt scanning.',
+    )}</p>
+    <p class="coin-modal-bal">${l(`${coins} koin tersisa`, `${coins} coins remaining`)}</p>
+    <div class="coin-pack-list" role="radiogroup" aria-label="${l('Pilih paket koin', 'Choose a coin pack')}">
+      ${COIN_PACKS.map((p) => {
+        const active = p.id === selectedDefault;
+        return `<button type="button" class="coin-pack${active ? ' active' : ''}" role="radio" aria-checked="${active}" data-pack="${esc(p.id)}">
+          ${p.popular ? `<span class="coin-badge">★ ${l('Paling Laris', 'Most Popular')}</span>` : ''}
+          <span class="coin-pack-left">
+            <b>${esc(p.name)}</b>
+            <small>${l(`${p.coins} koin`, `${p.coins} coins`)}</small>
+          </span>
+          <span class="coin-pack-right">
+            <strong>${rp(p.price)}</strong>
+            <span class="coin-check" aria-hidden="true">${ic('check')}</span>
+          </span>
+        </button>`;
+      }).join('')}
+    </div>
+    <button type="button" class="coin-buy-btn" id="coin-buy-cta">${ic('coins')}<span>${l('Kabari saat top-up dibuka', 'Notify me when top-up opens')}</span></button>
+    <p class="coin-modal-note">${l('Pratinjau harga resmi. Pembelian koin via QRIS dibuka segera setelah verifikasi pembayaran selesai.', 'Planned pricing preview. QRIS coin purchases open once merchant verification completes.')}</p>
+  </div>`;
+
+  document.body.append(dialog);
+  const close = () => { dialog.close(); dialog.remove(); };
+  dialog.querySelector('[data-close]').onclick = close;
+  dialog.addEventListener('click', (e) => {
+    if (e.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+  });
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.querySelectorAll('.coin-pack').forEach((btn) => {
+    btn.onclick = () => {
+      dialog.querySelectorAll('.coin-pack').forEach((el) => {
+        const on = el === btn;
+        el.classList.toggle('active', on);
+        el.setAttribute('aria-checked', String(on));
+      });
+    };
+  });
+  dialog.querySelector('#coin-buy-cta').onclick = () => {
+    close();
+    location.href = './paket.html#waitlist';
+  };
+  dialog.showModal();
+}
+
+export function buildAiContext(month, stats) {
+  return summaryContext(month, stats);
+}
 
 function summaryContext(month, stats) {
   const payday = normalizePayday(state.settings.payday);

@@ -1,6 +1,29 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.1',
+    id: {
+      features: [
+        'Halaman AI Advisor dua kolom baru dengan riwayat chat tersimpan lokal, tombol Chat Baru, Pro tip, dan chip pertanyaan cepat.',
+        'Modal Tambah Koin AI (Bibit, Tumbuh, Mekar, Panen) yang bisa dibuka dari pill saldo koin.',
+        'Percakapan multi-turn di server AI agar jawaban mengikuti konteks obrolan sebelumnya.'
+      ],
+      fixes: [
+        'Tampilan responsif mobile untuk daftar riwayat chat AI Advisor.'
+      ]
+    },
+    en: {
+      features: [
+        'New two-column AI Advisor workspace with local chat history, New Chat, Pro tip card, and quick prompts.',
+        'Add AI Coins modal (Bibit, Tumbuh, Mekar, Panen) accessible from the live coin badge.',
+        'Multi-turn server context so AI replies follow earlier messages in the thread.'
+      ],
+      fixes: [
+        'Responsive mobile layout for AI Advisor chat threads.'
+      ]
+    }
+  },
+  {
     version: '6.12.0',
     id: {
       features: [

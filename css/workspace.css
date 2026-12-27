@@ -263,7 +263,8 @@
 .chart-pair > :only-child { grid-column:1/-1; }
 @media(min-width:900px) {
   :root[data-route] :is(.page,.topbar) { max-width:1180px; padding-inline:clamp(32px,4vw,68px); }
-  :root:is([data-route="settings"],[data-route="more"],[data-route="data"],[data-route="automation"],[data-route="advisor"],[data-route="couple"],[data-route="maintenance"],[data-route="categories"]) :is(.page,.topbar) { max-width:940px; }
+  :root:is([data-route="settings"],[data-route="more"],[data-route="data"],[data-route="automation"],[data-route="couple"],[data-route="maintenance"],[data-route="categories"]) :is(.page,.topbar) { max-width:940px; }
+  :root[data-route="advisor"] :is(.page,.topbar) { max-width:1120px; }
   .topbar { padding-block:32px 28px; }
   .topbar .desktop-entry { display:flex; padding-inline:20px; }
   .nav .side-bottom { margin-top:18px; }

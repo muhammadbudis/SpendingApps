@@ -40,7 +40,7 @@ export const ROUTES = {
   summary: { title:'Ringkasan', render:renderSummary, nav:'summary' },
   home: { title: 'Beranda', render: demo ? renderDemoHome : renderHome, nav: 'home' },
   tx: { title: 'Transaksi', render: renderTx, nav: 'tx' },
-  advisor: { title: 'Saran AI', render: renderAdvisor, nav: 'advisor', back: 'more' },
+  advisor: { title: 'AI Advisor', render: renderAdvisor, nav: 'advisor', back: 'more' },
   reports: { title: 'Laporan', render: renderReports, nav: 'reports' },
   more: { title: 'Lainnya', render: renderMore, nav: 'more' },
   assets: { title: 'Aset', render: renderAssets, nav: 'assets' },
@@ -81,7 +81,7 @@ export function renderNav() {
     ${item('budgets', 'target', 'Anggaran', 'side-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}
     ${item('automation', 'clock', 'Otomasi', 'side-only')}
     ${item('goals', 'flag', 'Target Tabungan', 'side-only')}
-    ${item('advisor', 'spark', 'Saran AI', 'side-only')}
+    ${item('advisor', 'bot', 'AI Advisor', 'side-only')}
     <div class="side-bottom side-only"><div class="side-label">${tr('Keluarga')}</div>
       ${item('family', 'home', 'Family Hub')}
       ${item('zakat', 'gift', 'Zakat & Kebaikan')}
