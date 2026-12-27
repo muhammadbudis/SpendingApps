@@ -60,6 +60,7 @@ async function mountTurnstile(root) {
     if (turnstileWidgetId !== null && window.turnstile?.remove) window.turnstile.remove(turnstileWidgetId);
     turnstileWidgetId = window.turnstile.render(box, {
       sitekey: key,
+      action: 'login',
       theme: dark ? 'dark' : 'light',
       callback: (token) => { turnstileToken = String(token || ''); },
       'expired-callback': () => { turnstileToken = ''; },
@@ -144,7 +145,9 @@ function screen() {
       <span aria-hidden="true">·</span>
       <a href="index.html?demo=1">${copyFor(fromDemo ? 'Kembali ke demo' : 'Coba demo', fromDemo ? 'Back to demo' : 'Try demo')}</a>
       <span aria-hidden="true">·</span>
-      <a href="privasi.html">${copyFor('Privasi & syarat', 'Privacy & terms')}</a>
+      <a href="privasi.html">${copyFor('Privasi', 'Privacy')}</a>
+      <span aria-hidden="true">·</span>
+      <a href="syarat.html">${copyFor('Syarat', 'Terms')}</a>
     </div>
     ${on ? '' : `<details class="wl-advanced"><summary>${copyFor('Pengaturan lanjutan', 'Advanced setup')}</summary><button type="button" class="link wl-skip" id="wl-setup">${copyFor('Sambungkan server sinkronisasi', 'Connect a sync server')}</button></details>`}
   </div>`;
@@ -278,6 +281,20 @@ function show() {
         cloud.startEmailCooldown();
         showNotice(el, copyFor('Kode verifikasi dikirim jika alamat email valid. Cek kotak masuk atau spam.', 'A verification code has been sent if the email is valid. Check your inbox or spam.'), true);
       } else {
+        if (turnstileKey()) {
+          const check = await fetch('/__/auth/verify-turnstile', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ token: turnstileToken, action: 'login' }),
+          });
+          if (!check.ok) {
+            showNotice(el, copyFor('Verifikasi keamanan gagal. Selesaikan ulang verifikasi lalu coba lagi.', 'Security verification failed. Complete verification again and retry.'), false);
+            resetTurnstile();
+            btn.disabled = false;
+            btn.textContent = label;
+            return;
+          }
+        }
         await cloud.sendEmailLink(email);
         showNotice(el, copyFor('Tautan masuk dikirim. Buka emailmu di perangkat ini untuk melanjutkan.', 'Sign-in link sent. Open your email on this device to continue.'), true);
       }

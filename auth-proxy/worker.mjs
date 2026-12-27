@@ -14,7 +14,100 @@ const FORWARD_HEADERS = [
   'user-agent',
 ];
 const MAX_POST_BYTES = 64 * 1024;
+const MAX_VERIFY_BYTES = 4 * 1024;
+const ALLOWED_TURNSTILE_ACTIONS = new Set(['login']);
 const UNSAFE_PATH_RX = /(\\|%5c|%2f|%00|\.\.|%2e%2e)/i;
+
+function jsonResp(body, status) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store, max-age=0',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+    },
+  });
+}
+
+async function handleTurnstileVerify(request, env, allowedHost) {
+  if (request.method.toUpperCase() !== 'POST') {
+    return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'POST' } });
+  }
+  const publicOrigin = `https://${allowedHost}`;
+  const origin = request.headers.get('origin');
+  if (origin !== publicOrigin) {
+    return jsonResp({ ok: false, error: 'forbidden' }, 403);
+  }
+  const ct = (request.headers.get('content-type') || '').toLowerCase();
+  if (!ct.startsWith('application/json')) {
+    return jsonResp({ ok: false, error: 'bad-content-type' }, 415);
+  }
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > MAX_VERIFY_BYTES) {
+    return jsonResp({ ok: false, error: 'payload-too-large' }, 413);
+  }
+  const raw = await request.arrayBuffer();
+  if (raw.byteLength > MAX_VERIFY_BYTES) {
+    return jsonResp({ ok: false, error: 'payload-too-large' }, 413);
+  }
+  let payload;
+  try { payload = JSON.parse(new TextDecoder().decode(raw)); } catch {
+    return jsonResp({ ok: false, error: 'invalid-json' }, 400);
+  }
+  const token = payload?.token;
+  const action = typeof payload?.action === 'string' ? payload.action : '';
+  const expectedHostnames = new Set(
+    String(env?.TURNSTILE_HOSTNAMES || allowedHost)
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  if (
+    typeof token !== 'string' ||
+    token.length === 0 ||
+    token.length > 2048 ||
+    !ALLOWED_TURNSTILE_ACTIONS.has(action) ||
+    expectedHostnames.size === 0
+  ) {
+    return jsonResp({ ok: false, error: 'forbidden' }, 403);
+  }
+  const secret = env?.TURNSTILE_SECRET;
+  if (typeof secret !== 'string' || !secret.trim()) {
+    console.error(JSON.stringify({ event: 'turnstile_missing_secret' }));
+    return jsonResp({ ok: false, error: 'unavailable' }, 503);
+  }
+  let result;
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      signal: AbortSignal.timeout(10_000),
+      body: new URLSearchParams({
+        secret,
+        response: token,
+        remoteip: request.headers.get('cf-connecting-ip') || '',
+      }),
+    });
+    if (!r.ok) throw new Error(`siteverify ${r.status}`);
+    result = await r.json();
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'turnstile_upstream_error', message: String(err?.message || err) }));
+    return jsonResp({ ok: false, error: 'forbidden' }, 403);
+  }
+  const returnedHost = String(result?.hostname || '').toLowerCase();
+  if (
+    result?.success !== true ||
+    result?.action !== action ||
+    !expectedHostnames.has(returnedHost)
+  ) {
+    const codes = Array.isArray(result?.['error-codes']) ? result['error-codes'] : [];
+    console.warn(JSON.stringify({ event: 'turnstile_rejected', action, returnedHost, codes }));
+    return jsonResp({ ok: false, error: 'forbidden' }, 403);
+  }
+  return jsonResp({ ok: true }, 200);
+}
 
 function isAllowedPath(rawPathname) {
   if (UNSAFE_PATH_RX.test(rawPathname)) return false;
@@ -79,6 +172,10 @@ export default {
     const rawPathname = rawPathAndQuery.split(/[?#]/, 1)[0];
     if (!isAllowedPath(rawPathname) || !isAllowedPath(url.pathname)) {
       return new Response('Not Found', { status: 404 });
+    }
+
+    if (url.pathname === '/__/auth/verify-turnstile') {
+      return handleTurnstileVerify(request, env, allowedHost);
     }
 
     const outHeaders = new Headers();

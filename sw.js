@@ -20,6 +20,7 @@ const SHELL = [
   'js/features/giving.js',
   'js/services/metrics.js',
   'privasi.html',
+  'syarat.html',
   'paket.html',
   'css/intro.css',
   './',

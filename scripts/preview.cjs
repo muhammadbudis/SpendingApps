@@ -20,6 +20,7 @@ const files = new Set([
   'paket.html',
   'index.html',
   'privasi.html',
+  'syarat.html',
   'version.json',
   'sw.js',
   'manifest.webmanifest',

@@ -11,7 +11,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
-    "ALLOWED_HOST": "ragad.id"
+    "ALLOWED_HOST": "ragad.id",
+    "TURNSTILE_HOSTNAMES": "ragad.id"
   },
   "routes": [
     { "pattern": "ragad.id/__/auth/*", "zone_name": "ragad.id" },
