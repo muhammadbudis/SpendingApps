@@ -235,7 +235,17 @@ const landingEnglish = {
   "Di web, tempel transaksi dari Excel atau CSV dan periksa total sebelum menyimpan.": "On the web, paste transactions from Excel or CSV and check the total before saving.",
   "Premium mencatat tagihan terjadwal saat aplikasi aktif atau dibuka kembali.": "Premium records scheduled bills while the app is active or when you reopen it.",
   "Hitung zakat fitrah per anggota keluarga dan simpan riwayat pembayaran dengan Premium.": "Calculate zakat al-fitr per family member and save payment history with Premium.",
-  "Video 3D · 20 detik": "3D video · 20 seconds"
+  "Video 3D · 20 detik": "3D video · 20 seconds",
+  "Kabari saya saat harga perkenalan dibuka": "Notify me when launch pricing opens",
+  "Daftar sekali untuk menerima email saat pembelian resmi Ragad dibuka (Basic & Premium, promo 7 hari pertama).": "Sign up once to get an email when official Ragad purchases open (Basic & Premium, 7-day launch promo).",
+  "Alamat email": "Email address",
+  "Paket minat": "Plan interest",
+  "Basic (Rp29.000 promo)": "Basic (Rp29,000 launch)",
+  "Premium (Rp49.000 promo)": "Premium (Rp49,000 launch)",
+  "Daftar notifikasi promo": "Join launch waitlist",
+  "Verifikasi keamanan": "Security verification",
+  "Kebijakan Privasi": "Privacy Policy",
+  "Syarat": "Terms"
 };
 const landingLanguage = document.querySelector('#site-language');
 const landingText = original => document.documentElement.lang === 'en' ? landingEnglish[original] ?? original : original;

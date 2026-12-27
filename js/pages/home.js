@@ -7,7 +7,8 @@ import { familySnapshot } from '../features/giving.js';
 import { allocation } from '../ui/allocation.js';
 import { validRule } from '../core/sanitize.js';
 import { getKV } from '../core/db.js';
-import { hasAutomation, hasAdvisor } from '../config/edition.js';
+import { hasAutomation, hasAdvisor, requiredPlan } from '../config/edition.js';
+import { dailyPlan, normalizePayday, paceStatus } from '../features/daily.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
 import { lang, locale, t as tr } from '../core/i18n.js';
@@ -30,24 +31,40 @@ import { bindTxRows, donutCard, sectionPicker, txRow } from '../ui/widgets.js';
 const HOME_MODULES = [
   ['wallets', 'wallet', 'Dompet', 'gold'],
   ['budgets', 'target', 'Anggaran', 'orange'],
-  ['summary','calendar','Ringkasan','blue'],
+  ['summary', 'chart', 'Ringkasan', 'blue'],
   ['calendar', 'calendar', 'Agenda', 'green'],
 ];
 
 function moduleLauncher() {
   return `<section class="home-modules card">
     <div class="card-head"><h2>${tr('Akses cepat')}</h2><a class="link" href="#more">${tr('Lainnya')} →</a></div>
-    <div class="home-modules-grid">${HOME_MODULES.map(([route, icon, label, tone]) => `<a class="home-module tone-${tone}" href="#${route}">
-      <span class="home-module-icon">${ic(icon)}</span><span>${tr(label)}</span>
-    </a>`).join('')}</div>
+    <div class="home-modules-grid">${HOME_MODULES.map(([route, icon, label, tone]) => {
+      const need = requiredPlan(route, state.startedFree);
+      const badge = need ? `<span class="mod-lock" title="${esc(need)}" aria-label="${esc(need)}">${ic('lock')}</span>` : '';
+      return `<a class="home-module tone-${tone}" href="#${route}">
+        <span class="home-module-icon">${ic(icon)}${badge}</span><span>${tr(label)}</span>
+      </a>`;
+    }).join('')}</div>
   </section>`;
 }
 
 function overview(ym) {
   const groups = groupRows(ym);
+  const payday = normalizePayday(state.settings.payday);
   const remaining = groups.reduce((total, group) => total + group.amount - group.spent, 0);
   const limit = groups.reduce((total, group) => total + group.amount, 0);
   const percent = limit ? Math.round((limit - remaining) / limit * 100) : 0;
+  const plan = dailyPlan(groups, ym, today(), 0, payday);
+  const pace = paceStatus(groups, ym, today(), payday);
+  const en = lang === 'en';
+  const paceText = pace && (pace.spentTotal > 0 || pace.status === 'over') ? (() => {
+    const abs = money(Math.abs(pace.diffPerDay));
+    if (pace.status === 'over') return { cls: 'over', text: en ? 'Over budget' : 'Melebihi batas' };
+    if (pace.status === 'ahead') return { cls: 'ahead', text: en ? `Saving ~${abs}/day` : `Hemat ~${abs}/hr` };
+    if (pace.status === 'on') return { cls: 'on', text: en ? 'Right on pace' : 'Pas sesuai rencana' };
+    return { cls: 'fast', text: en ? `~${abs}/day faster` : `Agak cepat ~${abs}/hr` };
+  })() : null;
+  const cycleHint = payday ? (en ? `payday ${payday}` : `siklus tgl ${payday}`) : (en ? 'month end' : 'akhir bulan');
   const alerts = state.settings.budgetAlerts ? alertRows(ym).filter(row => row.pct * 100 >= state.settings.alertAt) : [];
   const over = alerts.filter(row => row.pct > 1).length;
   const warning = [
@@ -57,6 +74,7 @@ function overview(ym) {
   return `<a href="#budgets" class="card budget-glance">
     <div class="glance-title">${ic('target')}${tr(remaining < 0 ? 'Anggaran terlampaui' : 'Sisa anggaran')}${ic('right')}</div>
     <strong class="${remaining < 0 ? 'neg' : ''}">${limit ? money(Math.abs(remaining)) : tr('Atur anggaran')}</strong>
+    ${plan ? `<div class="glance-daily"><span>~<b>${money(plan.daily)}</b>/${en ? 'day' : 'hr'} · ${plan.days} ${en ? 'days left' : 'hari'} (${cycleHint})</span>${paceText ? `<em class="pace-pill ${paceText.cls}">${paceText.text}</em>` : ''}</div>` : ''}
     ${limit ? `<div class="glance-track">
       <div class="glance-label"><span>${monthName(ym)}</span><b>${tr('{n}% terpakai', { n: percent })}</b></div>
       <progress class="${percent >= 100 ? 'full' : ''}" max="${limit}" value="${Math.max(0, limit - remaining)}" aria-label="${tr('Anggaran')}"></progress>

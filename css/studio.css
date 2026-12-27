@@ -989,3 +989,25 @@ html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transitio
 .starter > button {margin:0 14px 14px;white-space:normal;max-width:calc(100% - 28px)}
 .purchase-plan label {font-size:.86rem}
 .purchase-plan :is(input,select) {box-sizing:border-box}
+.plan-sum-hint {display:inline-block;margin-left:6px;font-size:.78rem;font-weight:500;color:var(--muted)}
+.plan-reveal {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 15px}
+.plan-reveal span {font-weight:700}
+.plan-chips {display:flex;flex-wrap:wrap;gap:6px}
+.plan-chip {padding:6px 12px;border-radius:999px;background:var(--surface-2);color:var(--text);font-size:.82rem;font-weight:600;border:1px solid var(--line);transition:background-color .15s ease,border-color .15s ease}
+.plan-chip:hover {background:var(--primary-soft);border-color:var(--primary)}
+.plan-out-head {display:flex;align-items:center;justify-content:flex-start}
+.plan-badge {display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:.76rem;font-weight:700}
+.plan-badge.ok {background:var(--income-soft);color:var(--income)}
+.plan-badge.warn {background:var(--accent-soft);color:var(--accent)}
+.plan-badge.danger {background:var(--expense-soft);color:var(--expense)}
+.glance-daily {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.82rem;color:var(--muted);margin-top:4px}
+.glance-daily b {color:var(--text)}
+.pace-pill {font-style:normal;font-size:.74rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pace-pill.ahead {background:var(--income-soft);color:var(--income)}
+.pace-pill.on {background:var(--primary-soft);color:var(--primary)}
+.pace-pill.fast {background:var(--accent-soft);color:var(--accent)}
+.pace-pill.over {background:var(--expense-soft);color:var(--expense)}
+.home-module-icon {position:relative}
+.mod-lock {position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.mod-lock svg.i {width:10px;height:10px;stroke-width:2.3}
+#spayday {flex-wrap:wrap}

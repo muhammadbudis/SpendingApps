@@ -74,7 +74,7 @@ async function run() {
     await fill('#plan-amount','150000');
     assert.match(await p.innerText('.purchase-plan output'), /300[.,]000/);
     assert.equal(await p.evaluate(() => app.state.items.length),0);
-    await click('.purchase-plan button');
+    await click('.purchase-plan button[type="submit"]');
     assert.equal((await p.inputValue('#tamount')).replace(/\D/g,''),'150000');
     await p.keyboard.press('Escape');
     await p.waitForSelector('#txf',{state:'hidden'});
@@ -275,14 +275,14 @@ async function run() {
     assert(seeded > 4);
     await click('.purchase-plan summary');
     await p.fill('#plan-amount','-50');
-    assert(await p.isDisabled('.purchase-plan button'));
+    assert(await p.isDisabled('.purchase-plan button[type="submit"]'));
     await p.fill('#plan-amount','999.999.999');
     assert.match(await p.innerText('.purchase-plan output'),/terlampaui|over/i);
     await p.fill('#plan-amount','50.000');
     assert.equal(await count(),seeded);
     const item = await p.innerText('.purchase-plan option:checked');
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await click('.purchase-plan button');
+    await click('.purchase-plan button[type="submit"]');
     const chosen = p.locator('#txf [data-pair][aria-pressed=true]').first();
     assert.equal(await chosen.getAttribute('title'), item.split(' / ')[0]);
     assert.equal((await p.inputValue('#tamount')).replace(/\D/g,''),'50000');

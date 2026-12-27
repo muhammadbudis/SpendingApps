@@ -1,6 +1,6 @@
 import { t as uiText, locale as uiLocale } from "../core/i18n.js";
 import { groupRows } from './budget-model.js';
-import { dailyPlan } from './daily.js';
+import { dailyPlan, normalizePayday } from './daily.js';
 import { lang } from '../core/i18n.js';
 import { Z } from '../config/zakat-config.js';
 import { state, allWallets } from '../core/state.js';
@@ -87,7 +87,7 @@ export function incomeResult(sheet, open, before, wallet) {
 // The same budgeted spending groups used by Anggaran, including today's allowance.
 export function familySnapshot(ym, stats) {
   const groups = groupRows(ym);
-  const plan = dailyPlan(groups, ym, today());
+  const plan = dailyPlan(groups, ym, today(), 0, normalizePayday(state.settings.payday));
   const given = stats.items.reduce((n,t) => t.type === 'expense' && t.date <= today() &&
     Object.hasOwn(Z.kategori,t.zis) ? n+t.amount : n,0);
   const en = lang === 'en';

@@ -1,4 +1,4 @@
-import { dailyPlan } from '../features/daily.js';
+import { dailyPlan, normalizePayday } from '../features/daily.js';
 // Anggaran (monthly budgets) page, the month editor, and the single-row sheet.
 // Numbers come from js/features/budget-model.js, the same functions the Transaksi page uses.
 import { demo } from '../config/demo.js';
@@ -156,10 +156,12 @@ function setGroupOpen(g, open) {
 }
 
 function dailyBudgetHint(month, groups) {
-  const plan = dailyPlan(groups, month, today());
+  const payday = normalizePayday(state.settings.payday);
+  const plan = dailyPlan(groups, month, today(), 0, payday);
   if (!plan) return '';
   const { daily, days: daysLeft } = plan;
-  return `<p class="small">${tr('Patokan harian {amount} · {days} hari tersisa termasuk hari ini', { amount: money(daily), days: daysLeft })}</p>`;
+  const suffix = payday ? (lang === 'en' ? ` (until payday ${payday})` : ` (hingga gajian tgl ${payday})`) : '';
+  return `<p class="small">${tr('Patokan harian {amount} · {days} hari tersisa termasuk hari ini', { amount: money(daily), days: daysLeft })}${suffix}</p>`;
 }
 
 export function renderBudgets(page) {

@@ -1,4 +1,5 @@
 import { hasCharityTools, mountPlan, sandbox } from '../config/edition.js';
+import { PAYDAY_OPTIONS, normalizePayday } from '../features/daily.js';
 // Pengaturan (settings) page.
 import { t as tr, lang, setLang } from '../core/i18n.js';
 import { allWallets, saveSettings, state } from '../core/state.js';
@@ -81,6 +82,10 @@ export function renderSettings(page) {
     <div class="card"><div class="field"><span>${tr('Dompet dana darurat')}</span>
       <div class="pick" id="semerg">${allWallets().map(([w]) => `<button type="button" data-v="${esc(w)}" aria-pressed="${emergencyWallets().includes(w)}">${esc(w)}</button>`).join('')}</div>
       <small class="muted">${tr('Dipakai untuk menghitung berapa bulan pengeluaran yang tertutup dana darurat.')}</small></div></div>
+    <div class="section-title">${lang === 'en' ? 'Budget & payday cycle' : 'Siklus gajian'}</div>
+    <div class="card"><div class="field"><span>${lang === 'en' ? 'Payday date (25th to end of month)' : 'Tanggal gajian (25 sampai akhir bulan)'}</span>
+      ${seg('spayday', PAYDAY_OPTIONS.map((d) => [d, d === 0 ? (lang === 'en' ? 'Month end' : 'Akhir bulan') : String(d)]), normalizePayday(state.settings.payday))}
+      <small class="muted">${lang === 'en' ? 'Used to calculate remaining days in your daily spending guide. In shorter months (e.g. February), dates above month end automatically adjust to the last day.' : 'Dipakai untuk menghitung sisa hari pada patokan belanja harian. Untuk bulan pendek (mis. Februari), tanggal di atas akhir bulan otomatis menyesuaikan hari terakhir.'}</small></div></div>
     <div class="section-title">${tr('Aplikasi')}</div>
     <div class="menu">
       ${standalone ? `<div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Aplikasi sudah terpasang')}</span></div>`
@@ -90,9 +95,11 @@ export function renderSettings(page) {
       <button id="release-history"><span class="mi">${ic('spark')}</span><span class="txt">${tr('Riwayat pembaruan')}<small>${tr('Fitur baru dan perbaikan tiap versi')}</small></span><span class="chev">${ic('right')}</span></button>
       <button id="supdate"><span class="mi">${ic('info')}</span><span class="txt">${APP_NAME} v${VERSION}<small>${tr('Ketuk untuk cek versi terbaru dan muat ulang')}</small></span><span class="chev">${ic('refresh')}</span></button>
     </div>`;
+  const pdCur = normalizePayday(state.settings.payday);
   const summaries = [
     '', lang.toUpperCase() + ' · ' + tr({ system: 'Otomatis', light: 'Terang', dark: 'Gelap' }[state.settings.theme]),
-    state.settings.autoHide ? delayLabel(hideDelay()) : '', state.settings.notify ? tr('Aktif') : tr('Nonaktif')
+    state.settings.autoHide ? delayLabel(hideDelay()) : '', state.settings.notify ? tr('Aktif') : tr('Nonaktif'),
+    ...(hasCharityTools ? [''] : []), '', '', pdCur ? (lang === 'en' ? 'Day ' + pdCur : 'Tgl ' + pdCur) : (lang === 'en' ? 'Month end' : 'Akhir bulan'), ''
   ];
   const titles = $$(':scope > .section-title', page);
   titles.forEach((title, index) => {
@@ -100,7 +107,7 @@ export function renderSettings(page) {
     panel.className = 'settings-panel';
     panel.open = state.settingsSection === index;
     const summary = document.createElement('summary');
-    const icons = ['globe','sun','shield','bell',...(hasCharityTools ? ['gift'] : []),'camera','pulse','info'];
+    const icons = ['globe','sun','shield','bell',...(hasCharityTools ? ['gift'] : []),'camera','pulse','calendar','info'];
     summary.innerHTML = '<span class="setting-mark">'+ic(icons[index] || 'settings')+'</span><b>'+esc(title.textContent)+'</b>';
     const hint = document.createElement('small');
     hint.textContent = summaries[index] || '';
@@ -169,6 +176,11 @@ export function renderSettings(page) {
   $$('#semerg button', page).forEach((b) => b.onclick = () => {
     const cur = emergencyWallets();
     state.settings.emergencyWallets = cur.includes(b.dataset.v) ? cur.filter((w) => w !== b.dataset.v) : [...cur, b.dataset.v];
+    saveSettings();
+    render();
+  });
+  $$('#spayday button', page).forEach((b) => b.onclick = () => {
+    state.settings.payday = normalizePayday(b.dataset.v);
     saveSettings();
     render();
   });
