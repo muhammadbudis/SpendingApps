@@ -2,7 +2,7 @@
 // Protect user data with Firebase Authentication and Firestore Rules; never put service-account keys here.
 export const firebaseConfig = {
   apiKey: 'AIzaSyC-O2zHlUr-o-1KhcIMNEelIlO0kZnGoO0',
-  authDomain: 'spending-tracker-eee48.firebaseapp.com',
+  authDomain: 'ragad.id',
   projectId: 'spending-tracker-eee48',
   storageBucket: 'spending-tracker-eee48.firebasestorage.app',
   messagingSenderId: '377319733628',
