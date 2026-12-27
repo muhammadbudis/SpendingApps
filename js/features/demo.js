@@ -127,7 +127,7 @@ function sample() {
       mbudgets,
       budgets: mbudgets[month],
       cats: [],
-      budgetFunds: {}, budgetCaps: {},
+      budgetFunds: {}, budgetDebtPlans: {}, budgetCaps: {},
       budgetSubs: {},
       tagGroups: [],
       automation: [],

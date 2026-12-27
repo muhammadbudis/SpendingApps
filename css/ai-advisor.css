@@ -258,13 +258,15 @@
 .ta-card small { color:var(--muted); font-size:12px; line-height:1.6; }
 .ta-login-cta { margin-top:20px; }
 .ta-composer { padding:18px 24px; border-top:1px solid var(--line); background:var(--surface-2); }
-.ta-composer textarea { display:block; resize:vertical; width:100%; min-height:76px; max-height:200px; padding:12px 0; border:0; border-radius:0; background:transparent; color:var(--text); font:inherit; line-height:1.6; }
+.ta-composer textarea { display:block; resize:vertical; width:100%; min-height:76px; max-height:200px; padding-block:12px; color:var(--text); font:inherit; line-height:1.6; }
 .ta-composer textarea::placeholder { color:var(--muted); }
 .ta-composer-bar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:10px; }
 .ta-cost { display:flex; align-items:center; gap:7px; font-size:11px; line-height:1.6; color:var(--muted); }
 .ta-send-btn { border:0; border-radius:10px; padding:12px 22px; background:var(--primary); color:var(--primary-ink); min-height:44px; }
 .ta-wrap button:disabled { opacity:.5; cursor:not-allowed; }
-.ta-wrap :is(button,a,textarea):focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.ta-wrap :is(button,a):focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.ta-composer textarea:focus-visible { outline:none; }
+@media(forced-colors:active) { .ta-composer textarea:focus-visible { outline:2px solid Highlight; } }
 .ta-foot { display:flex; flex-wrap:wrap; gap:8px 20px; justify-content:space-between; font-size:12px; color:var(--muted); line-height:1.6; }
 .ta-foot a { color:var(--primary); }
 .ta-entry { padding:18px 0; border-bottom:1px solid var(--line); }

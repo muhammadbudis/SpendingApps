@@ -64,6 +64,23 @@ const server=http.createServer((req,res)=>preview(req,res));
   if(await p.locator('#welcome').isVisible()) await p.locator('#wl-skip').click();
   await p.waitForSelector('#welcome',{state:'hidden'});
   assert.equal(await p.locator('#ta-send').isDisabled(),true);
+  // Only the isolated test enables the unsigned composer to verify focus styling.
+  // No AI request is sent and the send button remains disabled.
+  await p.locator('#ta-input').evaluate(el=>{el.disabled=false;el.focus()});
+  await p.locator('#ta-input').fill('Contoh pertanyaan: bagaimana cara membuat anggaran?');
+  const focusStyle=await p.locator('#ta-input').evaluate(el=>{
+    const s=getComputedStyle(el);
+    return [s.outlineStyle,s.borderTopWidth,s.borderBottomWidth,s.boxShadow];
+  });
+  assert.deepEqual(focusStyle.slice(0,3),['none','0px','2px']);
+  assert.notEqual(focusStyle[3],'none');
+  if (process.env.RAGAD_FOCUS_SHOTS) {
+    await p.evaluate(()=>{document.documentElement.dataset.theme='dark'});
+    await p.locator('#ta-input').focus();
+    await p.locator('.ta-composer').screenshot({path:'artifacts/focus-chat.png'});
+  }
+  await p.locator('#ta-input').evaluate(el=>{el.value='';el.disabled=true});
+  assert.equal(await p.locator('#ta-send').isDisabled(),true);
   await p.locator('#ta-archive-btn').click();
   assert.equal(await p.locator('#ta-archive-btn').getAttribute('aria-expanded'),'true');
   await p.locator('#ta-coin-btn').click();

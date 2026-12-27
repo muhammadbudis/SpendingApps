@@ -59,6 +59,20 @@ const server = http.createServer((req, res) => {
     });
     const total = async () => (await p.locator('#bp-total').textContent()).replace(/\D/g,'');
     assert.equal(await total(), '3000000');
+    // Currency input focus uses the same single underline as transactions.
+    await p.locator('#bp-funds').focus();
+    const fieldStyle = await p.locator('#bp-funds').evaluate(el=>{
+      const input=getComputedStyle(el), wrap=getComputedStyle(el.parentElement);
+      return {outline:input.outlineStyle,top:wrap.borderTopWidth,bottom:wrap.borderBottomWidth,wrapOutline:wrap.outlineStyle,shadow:wrap.boxShadow};
+    });
+    assert.equal(fieldStyle.outline,'none');
+    assert.equal(fieldStyle.wrapOutline,'none');
+    assert.equal(fieldStyle.top,'0px');
+    assert.equal(fieldStyle.bottom,'2px');
+    assert.notEqual(fieldStyle.shadow,'none');
+    if (process.env.RAGAD_FOCUS_SHOTS) await p.screenshot({path:'artifacts/focus-anggaran.png'});
+    await p.locator('#bp-amount-0').focus();
+    assert.equal(await p.locator('#bp-amount-0').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
     await p.locator('#bp-funds').fill('2000000');
     assert.match(await p.locator('#bp-live-label').textContent(), /Melebihi dana/);
     assert.equal(await p.locator('#bp-live-balance').evaluate(el => el.classList.contains('is-over')),true);
@@ -75,6 +89,8 @@ const server = http.createServer((req, res) => {
     assert.equal(await p.evaluate(async () => (await import('/js/core/db.js')).getKV('mbudgets').then(v => v['2026-12']['Kebutuhan::Makan & minum'])),1500000);
     await p.locator('#bp-amount-0').fill('1500000');
     await p.locator('.bp-advanced summary').click();
+    await p.locator('[data-cap="Kebutuhan"]').focus();
+    assert.deepEqual(await p.locator('[data-cap="Kebutuhan"]').evaluate(el=>{const s=getComputedStyle(el);return [s.outlineStyle,s.borderTopWidth,s.borderBottomWidth]}),['none','0px','2px']);
     await p.locator('[data-cap="Kebutuhan"]').fill('100');
     await p.locator('.bp-save').click();
     assert.match(await p.locator('#bp-error').textContent(), /Batas kategori/);
@@ -138,6 +154,64 @@ const server = http.createServer((req, res) => {
     assert.equal(await p.evaluate(async () => (await import('/js/core/db.js')).getKV('budgetCaps').then(v=>v['2026-12'].Kebutuhan)),800000);
     const cleaned = await p.evaluate(async () => (await import('/js/core/sanitize.js')).cleanMeta({budgetFunds:{'2026-12':0,'2026-11':4000000,'2026-13':100,'2026-10':-1}}).budgetFunds);
     assert.deepEqual(cleaned,{'2026-12':0,'2026-11':4000000});
+    // Integrated payday plan: recorded income, debt reserve, editable giving,
+    // saved summary for a partner, and no creation of payments or transactions.
+    await p.evaluate(async () => {
+      const {state}=await import('/js/core/state.js');
+      const db=await import('/js/core/db.js');
+      const entries=[
+        {id:'fixture-salary',date:'2026-12-01',type:'income',amount:10000000,category:'Pemasukan',subcategory:'Gaji',wallet:'Fixture Wallet'},
+        {id:'fixture-expense',date:'2026-12-10',type:'expense',amount:300000,category:'Kebutuhan',subcategory:'Makan & minum',wallet:'Fixture Wallet'},
+        {id:'fixture-giving',date:'2026-12-15',type:'expense',amount:100000,category:'Berbagi',subcategory:'Infak',wallet:'Fixture Wallet',zis:'infak'}
+      ];
+      const assets=[{id:'test-debt',name:'Fixture Creditor',kind:'utang',value:6000000,original:6500000,history:[{date:'2026-12-20',amount:500000}]}];
+      state.items=entries; state.assets=assets;
+      await db.commitLedger(entries,{replace:true,meta:{assets}});
+      (await import('/js/ui/shell.js')).render();
+    });
+    const beforePlanning=await p.evaluate(async()=>{const db=await import('/js/core/db.js');return {items:await db.getAll(),assets:await db.getKV('assets')}});
+    p.once('dialog',d=>d.accept());
+    await p.locator('#bp-use-income').click();
+    assert.equal(await p.locator('#bp-funds').inputValue(),'10.000.000');
+    await p.locator('#bp-debt').fill('2000000');
+    assert.match(await p.locator('#bp-debt-hint').textContent(),/3 bulan/);
+    p.once('dialog',d=>d.accept());
+    await p.locator('#bp-starter').click();
+    assert.equal(await total(),'10000000');
+    await p.locator('#bp-add-giving').click();
+    await p.locator('#bp-rows [data-row]').last().fill('500000');
+    assert.match(await p.locator('#bp-live-label').textContent(),/Melebihi dana/);
+    await p.locator('#bp-amount-0').fill('4300000');
+    assert.equal(await total(),'10000000');
+    await p.locator('.bp-advanced summary').click();
+    await p.locator('[data-cap="Kebutuhan"]').fill('');
+    await p.locator('#bp-save-quick').click();
+    await p.waitForFunction(()=>document.querySelector('#bp-reset').hidden);
+    assert.equal(await p.locator('#bp-couple-review').isEnabled(),true);
+    assert.match(await p.locator('#bp-debt-total').textContent(),/2\.000\.000/);
+    assert.match(await p.locator('#bp-giving').textContent(),/500\.000/);
+    await p.reload(); await p.waitForSelector('#bp-add');
+    assert.equal(await p.locator('#bp-debt').inputValue(),'2.000.000');
+    assert.equal(await p.locator('#bp-funds').inputValue(),'10.000.000');
+    assert.equal(await total(),'10000000');
+    await p.locator('#bp-couple-review').click();
+    const summary=await p.locator('#bp-couple-text').inputValue();
+    assert.match(summary,/Cicilan utang: Rp\s*2\.000\.000/);
+    assert.match(summary,/Zakat & berbagi: Rp\s*500\.000/);
+    assert.doesNotMatch(summary,/Fixture Wallet|Fixture Creditor|fixture-salary/);
+    if(process.env.RAGAD_PAYDAY_SHOTS) await p.locator('.bp-review-dialog').screenshot({path:path.join(root,'artifacts','payday-summary.png')});
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await p.evaluate(async()=>{const db=await import('/js/core/db.js');return {items:await db.getAll(),assets:await db.getKV('assets')}}),beforePlanning);
+    assert.deepEqual(await p.evaluate(async()=>{const {cleanMeta}=await import('/js/core/sanitize.js');return cleanMeta({budgetDebtPlans:{'2026-12':2000000,'2026-11':-1,'2026-13':12}}).budgetDebtPlans}),{'2026-12':2000000});
+    await p.setViewportSize({width:390,height:844});
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+    await p.setViewportSize({width:1440,height:1000});
+    await p.locator('#toast').waitFor({state:'hidden'});
+    if(process.env.RAGAD_PAYDAY_SHOTS) {
+      await p.setViewportSize({width:1440,height:1700});
+      await p.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0)});
+      await p.screenshot({path:path.join(root,'artifacts','payday-family.png')});
+    }
     assert.deepEqual(errors,[]);
     console.log('PASS: empty state, live totals, draft navigation, invalid input, caps, savings, atomic persistence/reload, removal, escaping, monitoring, copy, metadata, 4 responsive/theme combinations.');
   } finally { await browser.close(); await new Promise(resolve=>server.close(resolve)); }

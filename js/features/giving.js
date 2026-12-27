@@ -58,7 +58,8 @@ export function incomeResult(sheet, open, before, wallet) {
     <p class="small muted">${uiText("Pemasukan ini memperbarui harta tercatat. Estimasi zakat mal mengikuti nisab dan haul tahunan.")}</p>
     <p>${uiText("Ingin menyisihkan sebagian rezekimu untuk infak atau sedekah? Berapa pun, sesuai kemampuanmu.")}</p>
     <div class="mvp-actions"><button class="btn soft" data-give="infak">${uiText("Infak")}</button><button class="btn soft" data-give="sedekah">${uiText("Sedekah")}</button></div>
-    <button class="btn primary" id="later">${uiText("Nanti saja")}</button></div>`;
+    <a class="btn primary" id="salary-plan-link" href="#budgets">${lang === 'en' ? 'Plan this month’s income' : 'Atur gaji bulan ini'}</a>
+    <button class="btn soft" id="later">${uiText("Nanti saja")}</button></div>`;
   const reveal = sheet.querySelector('#show-impact');
   if (reveal)
     reveal.onclick = () => {
@@ -72,7 +73,7 @@ export function incomeResult(sheet, open, before, wallet) {
         if (reveal.isConnected && sheet.open) sheet.close();
       }, 30000);
     };
-  sheet.querySelector('a').onclick = () => sheet.close();
+  sheet.querySelectorAll('a').forEach(a => a.onclick = () => sheet.close());
   sheet.querySelector('#later').onclick = () => sheet.close();
   sheet.querySelectorAll('[data-give]').forEach(
     (b) =>

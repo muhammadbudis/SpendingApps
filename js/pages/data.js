@@ -51,6 +51,7 @@ function validateMeta(data) {
         !meta.mbudgets[month] || Object.keys(entries).length !== Object.keys(meta.mbudgets[month]).length) invalid();
   }
   if (meta.budgets && Object.keys(data.budgets).length !== Object.keys(meta.budgets).length) invalid();
+  for (const key of ['budgetFunds','budgetDebtPlans']) if (meta[key] && Object.keys(data[key]).length !== Object.keys(meta[key]).length) invalid();
   if ('automation' in data) meta.automation = restoreRules(data.automation);
   return meta;
 }
@@ -161,7 +162,7 @@ export function renderData(page) {
     const data = {
       app: 'catatan-belanja', version: 3, exportedAt: new Date().toISOString(),
       scope: cloud.isFamilyWorkspace() ? 'family' : 'personal',
-      transactions: exportItems(), automation, budgets: state.budgets, mbudgets: state.mbudgets, budgetFunds: state.budgetFunds, budgetCaps: state.budgetCaps,
+      transactions: exportItems(), automation, budgets: state.budgets, mbudgets: state.mbudgets, budgetFunds: state.budgetFunds, budgetDebtPlans: state.budgetDebtPlans, budgetCaps: state.budgetCaps,
       budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats,
       wallets: state.extraWallets.filter(name => !cloud.isFamilyWorkspace() || !state.privateWallets.includes(name)),
       goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData

@@ -180,6 +180,7 @@ export function cleanMeta(m = {}) {
     budgets: cleanBudget(m.budgets),
     budgetCaps: cleanMonthBudgets(m.budgetCaps),
     budgetFunds: Object.fromEntries(Object.entries(m.budgetFunds && typeof m.budgetFunds === 'object' && !Array.isArray(m.budgetFunds) ? m.budgetFunds : {}).filter(([ym, v]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) && typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= LIMITS.amount)),
+    budgetDebtPlans: Object.fromEntries(Object.entries(m.budgetDebtPlans && typeof m.budgetDebtPlans === 'object' && !Array.isArray(m.budgetDebtPlans) ? m.budgetDebtPlans : {}).filter(([ym, v]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) && typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= LIMITS.amount)),
     mbudgets: cleanMonthBudgets(m.mbudgets),
     budgetSubs: m.budgetSubs && typeof m.budgetSubs === 'object' && !Array.isArray(m.budgetSubs)
       ? Object.fromEntries(Object.entries(m.budgetSubs).filter(([k]) => safeKey(k)).map(([k, v]) => [str(k), cleanStrings(v)])) : {},

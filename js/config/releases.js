@@ -1,6 +1,31 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.3',
+    id: {
+      features: [
+        'Rencana Gajian Keluarga: gunakan pendapatan tercatat, sisihkan anggaran cicilan, dan atur kebutuhan, tabungan serta berbagi.',
+        'Ringkasan anggaran tersimpan yang dapat disalin untuk diskusi bersama pasangan.',
+        'Pantau sisa utang tercatat, target pembayaran bulanan, dan perkiraan waktu lunas.'
+      ],
+      fixes: [
+        'Tampilan kolom input AI Ragad dan Anggaran selaras dengan Transaksi.',
+        'Dana berbagi dilindungi dari patokan belanja harian dan saran alokasi tabungan.'
+      ]
+    },
+    en: {
+      features: [
+        'Family Payday Plan: use recorded income, reserve debt repayments, and allocate spending, savings and giving.',
+        'Copy a saved budget summary for a discussion with your partner.',
+        'Track recorded debt, monthly repayment targets and an estimated payoff time.'
+      ],
+      fixes: [
+        'Ragad AI and Budget fields match transaction input styling.',
+        'Giving funds are excluded from daily spending guidance and savings allocation suggestions.'
+      ]
+    }
+  },
+  {
     version: '6.12.2',
     id: {
       features: [

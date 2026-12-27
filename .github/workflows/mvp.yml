@@ -18,6 +18,7 @@ jobs:
       - run: |
           node scripts/test-version.mjs
           node scripts/test-daily.mjs
+          node scripts/test-payday-plan.mjs
           node scripts/test-haul.mjs
           node scripts/test-release.mjs
           node scripts/test-support.mjs

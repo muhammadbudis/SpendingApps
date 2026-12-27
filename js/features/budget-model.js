@@ -5,6 +5,7 @@ import { colorOf, initials, money, avText } from '../core/format.js';
 import { inMonth, isExpense, state, sum } from '../core/state.js';
 import { $, esc } from '../core/utils.js';
 import { catOf, groupTypeGuess } from './categories.js';
+import { isGivingGroup } from './payday-plan.js';
 
 // ---------- budget model ----------
 // budgets are set per month: state.mbudgets['YYYY-MM'] = { 'Kebutuhan::Listrik': 500000, ... }
@@ -28,7 +29,7 @@ export function budgetRows(ym, limit) {
   const rows = Object.entries(monthBudget(ym)).map(([key, amount]) => {
     const [cat, sub] = key.split('::');
     const spent = sum(groupItems(items, cat).filter((t) => !sub || t.subcategory === sub));
-    return { key, cat, sub, amount, spent, pct: amount ? spent / amount : 0, saving: isSavingGroup(cat) };
+    return { key, cat, sub, amount, spent, pct: amount ? spent / amount : 0, saving: isSavingGroup(cat), reserved: isGivingGroup(cat) };
   }).sort((a, b) => (a.saving - b.saving) || (b.pct - a.pct));
   return limit ? rows.slice(0, limit) : rows;
 }
@@ -55,7 +56,7 @@ export function groupSummary(ym, cat, items = inMonth(ym)) {
 // whole-group totals (Kebutuhan / Keinginan), used for alerts
 export function groupRows(ym) {
   const cats = [...new Set(budgetRows(ym).filter((b) => !b.saving).map((b) => b.cat))];
-  return cats.map((cat) => { const g = groupSummary(ym, cat); return { key: 'group:' + cat, cat, sub: '', amount: g.amount, spent: g.spent, pct: g.pct, group: true }; });
+  return cats.map((cat) => { const g = groupSummary(ym, cat); return { key: 'group:' + cat, cat, sub: '', amount: g.amount, spent: g.spent, pct: g.pct, reserved: isGivingGroup(cat), group: true }; });
 }
 export function budgetRowHtml(b) {
   const pct = Math.round(b.pct * 100);

@@ -15,7 +15,7 @@ export function mountPurchase(page, month, open) {
   const groups = groupRows(month);
   const payday = normalizePayday(state.settings.payday);
   if (!dailyPlan(groups, month, today(), 0, payday)) return;
-  const rows = budgetRows(month).filter((r) => !r.saving && r.amount > 0);
+  const rows = budgetRows(month).filter((r) => !r.saving && !r.reserved && r.amount > 0);
   const label = (id, en) => lang === 'en' ? en : id;
 
   if (isHidden()) {
@@ -59,7 +59,7 @@ export function mountPurchase(page, month, open) {
     if (itemLeft < 0 || totalLeft < 0) {
       return `<span class="plan-badge danger">${label('Melebihi batas', 'Over budget')}</span>`;
     }
-    if (afterDaily < 20000 || totalLeft < 0.15 * groups.filter((g) => !g.saving && g.amount > 0).reduce((s, g) => s + g.amount, 0)) {
+    if (afterDaily < 20000 || totalLeft < 0.15 * groups.filter((g) => !g.saving && !g.reserved && g.amount > 0).reduce((s, g) => s + g.amount, 0)) {
       return `<span class="plan-badge warn">${label('Waspada · makin ketat', 'Tight · watch closely')}</span>`;
     }
     return `<span class="plan-badge ok">${label('Aman sesuai rencana', 'Safe within budget')}</span>`;

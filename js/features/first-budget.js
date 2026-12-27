@@ -10,6 +10,7 @@ import { render } from '../ui/shell.js';
 import { catGroups, catSubs } from './categories.js';
 import { groupSummary, hasBudget } from './budget-model.js';
 import { dailyPlan, formatRupiahInput, normalizePayday, purchaseAmount } from './daily.js';
+import { isGivingGroup } from './payday-plan.js';
 
 const PRESETS = [300000, 500000, 1000000, 2000000];
 
@@ -25,7 +26,7 @@ export function firstBudget(page, month) {
     box.querySelector('button').onclick = toggleHidden;
     return;
   }
-  const options = catGroups('expense').flatMap(({ name }) => {
+  const options = catGroups('expense').filter(g=>!isGivingGroup(g.name)).flatMap(({ name }) => {
     const subs = catSubs(name);
     return (subs.length ? subs : ['']).map((sub) => ({
       name, sub, key: sub ? name + '::' + sub : name,

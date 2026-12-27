@@ -1,6 +1,7 @@
 // Target Tabungan: plan per month, deposit history, streaks, and the "dorong tabungan" boosts
 // (leftover budget, round-ups, 52-week challenge, pay-yourself-first). No DOM here.
 import { state } from '../core/state.js';
+import { isGivingGroup } from './payday-plan.js';
 import { today } from '../core/format.js';
 
 const ADJ = new Set(['Penyesuaian Saldo', 'Utang & Piutang']);
@@ -107,7 +108,7 @@ export function boosts(now = today()) {
       let unused = 0;
       for (const [k, amount] of Object.entries(budget)) {
         const [cat, sub] = k.split('::');
-        if (!amount || typeOfCat(cat) !== 'expense') continue;
+        if (!amount || isGivingGroup(cat) || typeOfCat(cat) !== 'expense') continue;
         const spent = month.filter((t) => t.category === cat && (!sub || t.subcategory === sub)).reduce((a, t) => a + t.amount, 0);
         unused += Math.max(0, amount - spent);
       }

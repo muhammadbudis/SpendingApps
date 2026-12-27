@@ -46,7 +46,7 @@ export function cycleDays(date, payday = 0) {
 
 export function dailyPlan(groups, month, date, purchase = 0, payday = 0) {
   if (month !== date.slice(0, 7)) return null;
-  const expenses = groups.filter((g) => !g.saving && g.amount > 0);
+  const expenses = groups.filter((g) => !g.saving && !g.reserved && g.amount > 0);
   if (!expenses.length) return null;
   const { daysLeft: days } = cycleDays(date, payday);
   const left = expenses.reduce((sum, g) => sum + g.amount - g.spent, 0) - purchase;
@@ -55,7 +55,7 @@ export function dailyPlan(groups, month, date, purchase = 0, payday = 0) {
 
 export function paceStatus(groups, month, date, payday = 0) {
   if (month !== date.slice(0, 7)) return null;
-  const expenses = groups.filter((g) => !g.saving && g.amount > 0);
+  const expenses = groups.filter((g) => !g.saving && !g.reserved && g.amount > 0);
   if (!expenses.length) return null;
   const plannedTotal = expenses.reduce((sum, g) => sum + g.amount, 0);
   const spentTotal = expenses.reduce((sum, g) => sum + g.spent, 0);

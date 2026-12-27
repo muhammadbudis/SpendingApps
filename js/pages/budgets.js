@@ -24,7 +24,7 @@ export { prevBudgetMonth };
 // ---------- data helpers ----------
 export const saveBudgets = async () => {
   for (const [ym, m] of Object.entries(state.mbudgets)) if (!Object.keys(m).length) delete state.mbudgets[ym];
-  await Promise.all([db.setKV('mbudgets', state.mbudgets), db.setKV('budgetFunds', state.budgetFunds), db.setKV('budgetCaps', state.budgetCaps), db.setKV('budgetSubs', state.budgetSubs)]);
+  await Promise.all([db.setKV('mbudgets', state.mbudgets), db.setKV('budgetFunds', state.budgetFunds), db.setKV('budgetDebtPlans', state.budgetDebtPlans), db.setKV('budgetCaps', state.budgetCaps), db.setKV('budgetSubs', state.budgetSubs)]);
   cloud.saveMeta();
 };
 export const budgetTotal = (ym, saving = false) => budgetRows(ym).filter((b) => b.saving === saving).reduce((a, b) => a + b.amount, 0);

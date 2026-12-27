@@ -10,7 +10,7 @@
 .bp-fields { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr); gap:24px; border:0; margin:0; padding:0; min-width:0; align-items:start; }
 .bp-live { grid-column:1/-1; position:sticky; top:76px; z-index:8; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px 24px; align-items:center; padding:12px 18px; background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:0 4px 16px #0001; }
 .bp-live .bp-funds { margin:0 0 6px; font-size:12px; }
-.bp-live .bp-currency { padding:9px; max-width:320px; }
+.bp-live .bp-currency { padding-block:9px; max-width:320px; }
 .bp-live .bp-currency input { text-align:left; font-weight:650; }
 .bp-live-balance { display:grid; gap:4px; text-align:right; min-width:0; }
 .bp-live-balance span { font-size:12px; color:var(--muted); }
@@ -42,11 +42,11 @@
 .bp-row-name small { display:block; color:var(--muted); font-size:11px; line-height:1.5; margin-top:4px; overflow-wrap:anywhere; }
 .bp-row-icon { display:grid; place-items:center; width:32px; height:32px; flex-shrink:0; color:var(--primary); }
 .bp-row-icon svg { width:22px; height:22px; }
-.bp-currency { display:flex; gap:8px; align-items:center; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); min-width:0; }
+.bp-currency { display:flex; gap:8px; align-items:center; min-height:44px; padding-block:12px; }
 .bp-currency > span { font-size:13px; color:var(--muted); flex-shrink:0; }
-.bp-currency input { width:100%; min-width:0; background:transparent; color:var(--text); font:inherit; font-variant-numeric:tabular-nums; border:0; border-radius:0; padding:0; outline:0; text-align:right; box-shadow:none; }
-.bp-currency:focus-within { border-color:var(--primary); outline:2px solid var(--primary); outline-offset:2px; }
-.bp-currency:has([aria-invalid="true"]) { border-color:var(--expense); }
+.bp-currency input { width:100%; min-width:0; background:transparent; color:var(--text); font:inherit; font-variant-numeric:tabular-nums; border:0; border-radius:0; padding:0; outline:none; text-align:right; box-shadow:none; }
+.bp-currency input:focus-visible { outline:none; }
+.bp-currency:has([aria-invalid="true"]),.bp-caps input[aria-invalid="true"] { border-bottom-color:var(--expense); box-shadow:none; }
 .bp-remove { display:grid; place-items:center; border:0; background:none; color:var(--muted); min-height:44px; cursor:pointer; }
 .bp-remove:hover { color:var(--expense); }
 .bp-remove svg { width:18px; height:18px; }
@@ -57,7 +57,8 @@
 .bp-help { color:var(--muted); font-size:12px; line-height:1.65; margin:12px 0; }
 .bp-caps { display:grid; gap:12px; }
 .bp-caps label { display:grid; grid-template-columns:minmax(0,1fr) minmax(100px,1fr); gap:12px; align-items:center; font-size:13px; }
-.bp-caps input,.bp-picker :is(input,select) { width:100%; min-width:0; border:1px solid var(--line); background:var(--bg); color:var(--text); border-radius:10px; padding:12px; font:inherit; }
+.bp-caps input { width:100%; min-width:0; min-height:44px; color:var(--text); font:inherit; padding-block:12px; text-align:right; }
+.bp-picker :is(input,select) { width:100%; min-width:0; border:1px solid var(--line); background:var(--bg); color:var(--text); border-radius:10px; padding:12px; font:inherit; }
 .bp-extra-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:18px; }
 .bp-extra-actions .btn,.bp-extra-actions a { font-size:12px; }
 .bp-extra-actions a { color:var(--primary); }
@@ -89,7 +90,9 @@
 .bp-picker header { display:flex; justify-content:space-between; gap:12px; align-items:center; }
 .bp-picker h2 { margin:0; font-size:20px; }
 .bp-picker label { display:grid; gap:10px; font-size:14px; }
-.bp-workspace :is(button,a,input,summary):focus-visible,.bp-picker :is(button,input,select):focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.bp-workspace :is(button,a,input[type="checkbox"],summary):focus-visible,.bp-picker :is(button,input,select):focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.bp-caps input:focus-visible { outline:none; }
+@media(forced-colors:active) { .bp-caps input:focus-visible { outline:2px solid Highlight; } }
 .bp-back { margin-bottom:20px; }
 @media(max-width:1100px) {
   .bp-fields { grid-template-columns:minmax(0,1fr); }
@@ -98,7 +101,7 @@
 @media(max-width:520px) {
   .bp-workspace { gap:18px; }
   .bp-live { top:62px; padding:10px; gap:5px 10px; }
-  .bp-live .bp-currency { padding:8px 6px; gap:4px; }
+  .bp-live .bp-currency { padding-block:8px; gap:4px; }
   .bp-live-balance strong { font-size:16px; }
   .bp-live .bp-help { font-size:10px; }
   .bp-workspace input { scroll-margin-top:180px; }
@@ -113,3 +116,26 @@
   .bp-toolbar-actions .btn { flex:1; font-size:12px; }
   .bp-caps label { grid-template-columns:minmax(0,1fr); gap:6px; }
 }
+
+/* Compact payday planning steps; all values remain part of the same draft. */
+.bp-income { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:10px 0; margin-top:6px; border-bottom:1px solid var(--line); }
+.bp-income span { flex:1 1 140px; color:var(--muted); font-size:12px; }
+.bp-income b { font-size:14px; }
+.bp-income .btn { flex:0 1 auto; font-size:12px; min-height:36px; }
+.bp-payday-giving { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; padding:14px 0 18px; border-top:1px solid var(--line); margin-top:8px; }
+.bp-payday-giving .bp-help { margin:4px 0; }
+.bp-payday-actions { display:grid; align-content:center; justify-items:end; gap:6px; font-size:12px; }
+.bp-debt { padding:14px 0; margin:0 0 14px; border-bottom:1px solid var(--line); }
+.bp-debt header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+.bp-debt h3 { font-size:16px; margin:0; }
+.bp-debt header .link { font-size:12px; }
+.bp-debt-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
+.bp-debt-stats small { display:block; font-size:11px; color:var(--muted); }
+.bp-debt-stats b { display:block; font-size:15px; margin-top:4px; overflow-wrap:anywhere; }
+.bp-debt .bp-funds { margin:14px 0 4px; font-size:12px; }
+.bp-debt .bp-help { margin:10px 0 0; }
+.bp-couple { padding:14px 0 0; margin-top:16px; border-top:1px solid var(--line); }
+.bp-couple .bp-help { margin:6px 0 10px; }
+.bp-couple button { width:100%; }
+.bp-review-dialog textarea { resize:vertical; width:100%; min-height:160px; padding:12px; border:1px solid var(--line); background:var(--bg); color:var(--text); border-radius:12px; line-height:1.5; font:inherit; }
+@media(max-width:520px) { .bp-income .btn { flex-basis:100%; } .bp-payday-giving { grid-template-columns:1fr; } .bp-payday-actions { grid-template-columns:1fr auto; justify-items:start; align-items:center; } }
