@@ -70,7 +70,7 @@ async function run() {
     if (await p.isVisible('.starter > button')) await click('.starter > button');
     await fill('#first-limit','450.000');
     assert.match(await p.innerText('.starter output'), /hari/);
-    await click('.starter form button');
+    await click('.starter form button[type="submit"]');
     await fill('#plan-amount','150000');
     assert.match(await p.innerText('.purchase-plan output'), /300[.,]000/);
     assert.equal(await p.evaluate(() => app.state.items.length),0);
@@ -302,6 +302,8 @@ async function run() {
     await click('#menu-btn');
     await click('#drawer .rag-profile');
     await p.keyboard.press('Escape');
+    await p.waitForSelector('#bp-add');
+    await click('#bp-review');
     await click('[data-plan=alerts]');
     await p.waitForSelector('[data-panel=alerts]');
     assert.equal(await p.locator('.budget-register').isVisible(),false);

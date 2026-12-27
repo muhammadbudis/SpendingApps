@@ -1,4 +1,4 @@
-import { catalog, routePlan } from './catalog.js';
+import { catalog, routePlan, planPageLink } from './catalog.js';
 // Packaging selects the edition. Legacy preserves the rights of this web build.
 export const plans = {
   free: { price: 0, charity: false, advisor: false, automation: false },
@@ -117,7 +117,7 @@ export function billingUser(user, render) {
 }
 
 export function premiumLink() {
-  return sandbox ? '#settings' : './landing.html#premium';
+  return sandbox ? '#settings' : planPageLink('premium');
 }
 
 export function mountPlan(page, lang) {
@@ -151,9 +151,27 @@ export function mountPlan(page, lang) {
   if (paymentState === 'complimentary') {
     card.querySelector('p').textContent = en ? 'Your account has complimentary Premium access.' : 'Akunmu mendapat akses Premium gratis.';
   } else if (paymentState === 'basic') {
+    card.querySelector('h2').textContent = 'Ragad Basic';
     card.querySelector('p').textContent = en ? 'Basic active' : 'Basic aktif';
   } else if (!sandbox) {
-    button(en ? 'Compare plans' : 'Bandingkan paket', null);
+    const info = card.querySelector('p');
+    card.querySelector('h2').textContent = en ? 'Ragad plans' : 'Paket Ragad';
+    if (paid) {
+      info.textContent = en ? 'Premium active on this account.' : 'Premium aktif pada akun ini.';
+    } else {
+      info.textContent = en ? 'Purchases are not open yet. Use Free now, compare the planned one-time prices or join the launch waitlist. No payment is collected.' : 'Pembelian belum dibuka. Gunakan Gratis sekarang, bandingkan rencana harga sekali bayar atau daftar kabar peluncuran. Tidak ada pembayaran.';
+    }
+    const link = (label, href, primary = false) => {
+      const a = document.createElement('a');
+      a.className = 'btn ' + (primary ? 'primary' : 'soft');
+      a.textContent = label;
+      a.href = href;
+      controls.append(a);
+    };
+    if (!paid) {
+      link(en ? 'Compare plans' : 'Bandingkan paket', planPageLink('both'));
+      link(en ? 'Notify me at launch' : 'Kabari saat dibuka', planPageLink('both','waitlist'), true);
+    }
   } else if (sumopodLocal) {
     card.querySelector('small').textContent = 'SUMOPOD · SANDBOX QRIS';
     const note = card.querySelector('p');

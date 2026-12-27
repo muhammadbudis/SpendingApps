@@ -13,7 +13,7 @@ export function eventCount(name) {
       if (day === 1 || day === 7) data['retained_d' + day] = true;
     }
     if (name === 'purchase_previewed') data.activatedAt ??= now;
-    if (data.activatedAt && ['week_review_opened','purchase_previewed','transaction_saved'].includes(name)) {
+    if (data.activatedAt && ['week_review_opened','purchase_previewed','transaction_saved','budget_saved'].includes(name)) {
       const day = Math.floor((now-data.activatedAt)/86400000);
       if (day === 1 || day === 7) data['active_d'+day] = true;
     }

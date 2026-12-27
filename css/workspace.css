@@ -1,4 +1,4 @@
-﻿/* Shared overview and register layouts. */
+/* Shared overview and register layouts. */
 .home-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,155px),1fr)); gap: 12px; }
 .home-metrics .stat { padding: clamp(14px,2vw,22px); }
 .home-metrics .stat b { font-size: clamp(18px,2.1vw,27px); }

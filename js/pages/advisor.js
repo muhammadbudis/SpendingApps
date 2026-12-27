@@ -1,13 +1,16 @@
-// Full two-column AI Advisor workspace inspired by modern chat advisors,
-// built strictly with Ragad's own design tokens, IndexedDB history per workspace,
-// XSS-safe textContent rendering, and server-side Workers AI + D1 coin ledger.
+// AI Ragad — Ragad's original single-column budgeting companion workspace.
+// Unique live budget context strip (daily guide, remaining budget, cycle days),
+// 2x2 action-card welcome screen, collapsible archive drawer, 2x2 coin top-up modal,
+// and strict XSS-safe rendering backed by Cloudflare Workers AI + D1 coin ledger.
 import { lang } from '../core/i18n.js';
-import { today } from '../core/format.js';
-import { latestMonth, monthStats } from '../core/state.js';
+import { money, today } from '../core/format.js';
+import { latestMonth, monthStats, state } from '../core/state.js';
 import { currentUser } from '../services/cloud.js';
 import * as db from '../core/db.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
+import { groupRows } from '../features/budget-model.js';
+import { dailyPlan, normalizePayday } from '../features/daily.js';
 import { buildAiContext, openCoinModal } from '../features/advisor.js';
 
 const THREADS_KEY = 'aiThreads';
@@ -17,20 +20,21 @@ const l = (id, en) => (lang === 'en' ? en : id);
 
 function fmtDate(ts) {
   const d = new Date(ts || Date.now());
-  const now = new Date();
-  if (d.toDateString() === now.toDateString()) return l('Hari ini', 'Today');
+  if (d.toDateString() === new Date().toDateString()) return l('Hari ini', 'Today');
   return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short' });
 }
 
-function displayName() {
+// Skip single-letter prefixes such as "M" in "M Budi S" -> "Budi".
+function firstName() {
   const u = currentUser();
-  if (!u) return l('kamu', 'there');
+  if (!u) return '';
   const raw = u.displayName || (u.email || '').split('@')[0] || '';
-  return raw.trim().split(/\s+/)[0] || l('kamu', 'there');
+  const parts = raw.trim().split(/\s+/).filter(Boolean);
+  return parts.find((p) => p.length > 1) || parts[0] || '';
 }
 
 function makeThread() {
-  return { id: 'chat-' + crypto.randomUUID(), title: l('Chat Baru', 'New Chat'), updatedAt: Date.now(), messages: [] };
+  return { id: 'ta-' + crypto.randomUUID(), title: l('Diskusi baru', 'New topic'), updatedAt: Date.now(), messages: [] };
 }
 
 async function loadThreads() {
@@ -45,7 +49,7 @@ async function saveThreads(threads) {
   try {
     const clean = threads.slice(0, MAX_THREADS).map((th) => ({
       id: String(th.id),
-      title: String(th.title || l('Chat Baru', 'New Chat')).slice(0, 60),
+      title: String(th.title || l('Diskusi baru', 'New topic')).slice(0, 60),
       updatedAt: Number(th.updatedAt) || Date.now(),
       messages: Array.isArray(th.messages)
         ? th.messages.slice(-MAX_MESSAGES).map((m) => ({
@@ -62,69 +66,92 @@ export async function renderAdvisor(page) {
   const user = currentUser();
   const month = latestMonth();
   const stats = monthStats(month);
+  const payday = normalizePayday(state.settings.payday);
+  const plan = dailyPlan(groupRows(month), month, today(), 0, payday);
+  const name = firstName();
   let coins = user ? 5 : 0;
   let threads = await loadThreads();
   let activeId = threads[0].id;
   let sending = false;
 
-  const prompts = lang === 'en'
+  const cards = lang === 'en'
     ? [
-        ['Roast my spending 🔥', 'Roast my spending this month briefly and give 1 practical fix.'],
-        ['Can I buy a phone? 📱', 'Can I safely buy a new phone this month based on my budget?'],
-        ['Analyze my finances 📊', 'Analyze my monthly finances and highlight the most important next step.'],
+        ['target', 'Check a planned spend', 'Ask if buying a specific item fits today’s allowance', 'Based on my budget summary, is it safe to spend Rp100,000 today? What happens to my daily guide?'],
+        ['chart', 'Monthly check-up', 'See income vs spending and where to tighten gently', 'Give me a concise check-up of this month’s income, spending, and daily pace.'],
+        ['clock', 'Stretch until payday', 'Practical small steps to keep daily spending comfortable', 'Give 3 practical ways to stretch my remaining budget until the end of this cycle.'],
+        ['gift', 'Split surplus & giving', 'Balance savings goals and voluntary charity calmly', 'If I have money left this month, how should I calmly split it between savings and voluntary giving?'],
       ]
     : [
-        ['Roasting pengeluaranku 🔥', 'Roasting pengeluaranku bulan ini dengan santai lalu beri 1 saran praktis.'],
-        ['Bisa beli HP baru? 📱', 'Menurut kondisi anggaranku sekarang, aman nggak kalau beli HP baru?'],
-        ['Analisa keuanganku 📊', 'Analisa ringkasan keuanganku bulan ini dan apa langkah terbaik berikutnya.'],
+        ['target', 'Sebelum checkout', 'Timbang kebutuhanmu dan dampaknya ke sisa anggaran.', 'Berdasarkan ringkasan anggaranku, aman nggak kalau belanja Rp100.000 hari ini? Bagaimana pengaruhnya ke patokan harian?'],
+        ['chart', 'Baca arah keuanganmu', 'Pahami pemasukan, pengeluaran, dan ritme belanja.', 'Tolong evaluasi singkat pemasukan, pengeluaran, dan ritme belanjaku bulan ini.'],
+        ['clock', 'Jaga bekal sampai gajian', 'Cari penyesuaian kecil yang bisa kamu jalani.', 'Beri 3 langkah praktis supaya sisa anggaranku cukup nyaman sampai akhir siklus.'],
+        ['gift', 'Sisihkan untuk yang berarti', 'Beri ruang untuk tabungan dan rencana berbagi.', 'Kalau bulan ini ada sisa, bagaimana pembagian sederhana yang bijak antara tabungan dan sedekah sukarela?'],
       ];
 
-  page.innerHTML = `<section class="adv-shell">
-    <header class="adv-top">
-      <div class="adv-top-title">
-        <h2>${l('AI Advisor', 'AI Advisor')}</h2>
-        <p>${l('Teman curhat keuanganmu · 1 koin per pesan', 'Your budgeting companion · 1 coin per message')}</p>
-      </div>
-      <button type="button" class="adv-coin-btn" id="adv-coin-btn" aria-label="${l('Lihat dan tambah koin AI', 'View and add AI coins')}">
-        ${ic('coins')}<span id="adv-coin-num">${user ? '5' : '0'}</span>
-      </button>
-    </header>
+  const cycleLabel = payday
+    ? l(`siklus tgl ${payday}`, `payday ${payday}`)
+    : l('akhir bulan', 'month end');
 
-    <div class="adv-grid">
-      <aside class="adv-side" aria-label="${l('Riwayat chat', 'Chat history')}">
-        <button type="button" class="adv-new-btn" id="adv-new">${ic('plus')}<span>${l('Chat Baru', 'New Chat')}</span></button>
-        <div class="adv-threads" id="adv-threads"></div>
-      </aside>
-
-      <div class="adv-main">
-        <div class="adv-disclaimer">${l('Saran AI hanya untuk tujuan informasi.', 'AI suggestions are for informational purposes only.')}</div>
-        <div class="adv-scroll" id="adv-scroll" role="log" aria-live="polite"></div>
-
-        <div class="adv-composer">
-          <div class="adv-prompts" role="group" aria-label="${l('Contoh pertanyaan', 'Suggested prompts')}">
-            ${prompts.map(([label, q]) => `<button type="button" class="adv-chip" data-q="${esc(q)}">${esc(label)}</button>`).join('')}
-          </div>
-          <form class="adv-input-bar" id="adv-form" autocomplete="off">
-            <label class="sr" for="adv-input">${l('Tanya apa saja tentang keuangan', 'Ask anything about your finances')}</label>
-            <input id="adv-input" maxlength="1000" enterkeyhint="send" placeholder="${l('Tanya apa saja tentang keuangan…', 'Ask anything about your finances…')}" ${user ? '' : 'disabled'}>
-            <button type="submit" class="adv-send-btn" id="adv-send" aria-label="${l('Kirim pesan', 'Send message')}" ${user ? '' : 'disabled'}>${ic('up')}</button>
-          </form>
-        </div>
+  page.innerHTML = `<section class="ta-wrap">
+    <div class="ta-context" aria-label="${l('Konteks anggaran', 'Budget context')}">
+      ${plan ? `<div class="ta-metrics">
+        <div class="ta-metric"><small>${l('Sisa anggaran', 'Budget left')}</small><b>${money(plan.left)}</b></div>
+        <div class="ta-metric"><small>${l('Acuan belanja harian', 'Daily spending guide')}</small><b>${money(plan.daily)}</b></div>
+        <div class="ta-metric"><small>${l('Sisa periode', 'Time remaining')}</small><b>${plan.days} ${l('hari', 'days')}</b><span>${cycleLabel}</span></div>
+      </div>` : `<div class="ta-budget-empty">
+        <span class="ta-budget-icon" aria-hidden="true">${ic('target')}</span>
+        <div><b>${l('Ringkasan anggaran belum tersedia', 'Budget summary unavailable')}</b><p>${l('Atur anggaran bulan ini untuk melihat sisa dana dan acuan belanja harian.', 'Set this month’s budget to see your remaining funds and daily spending guide.')}</p><a href="#budgets">${l('Atur anggaran', 'Set up budget')} →</a></div>
+      </div>`}
+      <div class="ta-actions">
+        <button type="button" class="ta-tool-btn" id="ta-archive-btn" aria-expanded="false" aria-controls="ta-archive">
+          ${ic('clock')}<span>${l('Arsip', 'History')}</span>
+        </button>
+        <button type="button" class="ta-coin-btn" id="ta-coin-btn" aria-label="${l('Buka saldo dan isi koin', 'Open coin balance and top up')}">
+          ${ic('coins')}<span id="ta-coin-num">${user ? '5' : '0'}</span><small>${l('koin', 'coins')}</small>
+        </button>
       </div>
     </div>
+
+    <div class="ta-archive" id="ta-archive" hidden>
+      <div class="ta-archive-head">
+        <b>${l('Catatan percakapan di perangkat ini', 'Local discussion history')}</b>
+        <button type="button" class="ta-new-link" id="ta-new">${ic('plus')}<span>${l('Mulai topik baru', 'New topic')}</span></button>
+      </div>
+      <div class="ta-thread-list" id="ta-threads"></div>
+    </div>
+
+    <div class="ta-canvas">
+      <div class="ta-feed" id="ta-feed" role="log" aria-live="polite"></div>
+
+      <form class="ta-composer" id="ta-form" autocomplete="off">
+        <label class="sr" for="ta-input">${l('Tulis pertanyaan anggaranmu', 'Ask your budgeting question')}</label>
+        <textarea id="ta-input" rows="2" maxlength="1000" enterkeyhint="send" placeholder="${l('Ceritakan rencana belanja atau pertanyaan anggaranmu…', 'Describe a purchase plan or budgeting question…')}" ${user ? '' : 'disabled'}></textarea>
+        <div class="ta-composer-bar">
+          <span class="ta-cost">${ic('lock')}<span>${l('1 koin / pesan · Pesan dan ringkasan anggaran diproses AI', '1 coin / message · AI processes your messages and budget summary')}</span></span>
+          <button type="submit" class="ta-send-btn" id="ta-send" ${user ? '' : 'disabled'}>${l('Kirim', 'Send')}</button>
+        </div>
+      </form>
+    </div>
+
+    <footer class="ta-foot">
+      <span>${l('Saran AI bisa keliru. Pertimbangkan kembali sebelum mengambil keputusan.', 'AI can make mistakes. Review suggestions before making a decision.')}</span>
+      <a href="privasi.html#bantuan">${l('Panduan & bantuan gratis →', 'Free help & guides →')}</a>
+    </footer>
   </section>`;
 
-  const coinNum = page.querySelector('#adv-coin-num');
-  const coinBtn = page.querySelector('#adv-coin-btn');
-  const threadsEl = page.querySelector('#adv-threads');
-  const scrollEl = page.querySelector('#adv-scroll');
-  const form = page.querySelector('#adv-form');
-  const input = page.querySelector('#adv-input');
-  const sendBtn = page.querySelector('#adv-send');
+  const coinBtn = page.querySelector('#ta-coin-btn');
+  const coinNum = page.querySelector('#ta-coin-num');
+  const archiveBtn = page.querySelector('#ta-archive-btn');
+  const archiveEl = page.querySelector('#ta-archive');
+  const threadsEl = page.querySelector('#ta-threads');
+  const feedEl = page.querySelector('#ta-feed');
+  const form = page.querySelector('#ta-form');
+  const input = page.querySelector('#ta-input');
+  const sendBtn = page.querySelector('#ta-send');
 
   const activeThread = () => threads.find((th) => th.id === activeId) || threads[0];
 
-  const updateCoinUI = (n) => {
+  const updateCoins = (n) => {
     if (!Number.isFinite(n)) return;
     coins = n;
     coinNum.textContent = String(n);
@@ -132,15 +159,20 @@ export async function renderAdvisor(page) {
   };
 
   coinBtn.onclick = () => openCoinModal(coins);
+  archiveBtn.onclick = () => {
+    const open = archiveEl.hidden;
+    archiveEl.hidden = !open;
+    archiveBtn.setAttribute('aria-expanded', String(open));
+  };
 
   const renderThreads = () => {
     threadsEl.innerHTML = '';
     for (const th of threads) {
-      const row = document.createElement('div');
-      row.className = 'adv-thread' + (th.id === activeId ? ' active' : '');
+      const item = document.createElement('div');
+      item.className = 'ta-thread' + (th.id === activeId ? ' active' : '');
       const openBtn = document.createElement('button');
       openBtn.type = 'button';
-      openBtn.className = 'adv-thread-open';
+      openBtn.className = 'ta-thread-open';
       const titleEl = document.createElement('b');
       titleEl.textContent = th.title;
       const dateEl = document.createElement('small');
@@ -148,13 +180,15 @@ export async function renderAdvisor(page) {
       openBtn.append(titleEl, dateEl);
       openBtn.onclick = () => {
         activeId = th.id;
+        archiveEl.hidden = true;
+        archiveBtn.setAttribute('aria-expanded', 'false');
         renderThreads();
-        renderMessages();
+        renderFeed();
       };
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'adv-thread-del';
-      delBtn.setAttribute('aria-label', l('Hapus chat', 'Delete chat'));
+      delBtn.className = 'ta-thread-del';
+      delBtn.setAttribute('aria-label', l('Hapus diskusi', 'Delete topic'));
       delBtn.innerHTML = ic('trash');
       delBtn.onclick = async () => {
         threads = threads.filter((x) => x.id !== th.id);
@@ -162,102 +196,88 @@ export async function renderAdvisor(page) {
         if (activeId === th.id) activeId = threads[0].id;
         await saveThreads(threads);
         renderThreads();
-        renderMessages();
+        renderFeed();
       };
-      row.append(openBtn, delBtn);
-      threadsEl.append(row);
+      item.append(openBtn, delBtn);
+      threadsEl.append(item);
     }
   };
 
-  const makeBubble = (role, text, extraClass = '') => {
-    const wrap = document.createElement('div');
-    wrap.className = `adv-msg ${role}${extraClass ? ' ' + extraClass : ''}`;
-    if (role === 'assistant') {
-      const av = document.createElement('span');
-      av.className = 'adv-bot-av';
-      av.innerHTML = ic('bot');
-      wrap.append(av);
-    }
-    const bub = document.createElement('div');
-    bub.className = 'adv-bub';
-    bub.textContent = text;
-    wrap.append(bub);
-    return { wrap, bub };
+  const makeEntry = (role, text, pending = false) => {
+    const row = document.createElement('div');
+    row.className = `ta-entry ${role}${pending ? ' pending' : ''}`;
+    const tag = document.createElement('span');
+    tag.className = 'ta-entry-who';
+    tag.textContent = role === 'user' ? l('Kamu', 'You') : l('AI Ragad', 'AI Ragad');
+    const body = document.createElement('div');
+    body.className = 'ta-entry-body';
+    body.textContent = text;
+    row.append(tag, body);
+    return { row, body };
   };
 
-  const renderMessages = () => {
-    scrollEl.innerHTML = '';
-    const greet = makeBubble(
-      'assistant',
-      l(
-        `Halo ${displayName()}! Aku AI Advisor Ragad. Ada yang bisa dibantu soal uang hari ini?`,
-        `Hi ${displayName()}! I'm your Ragad AI Advisor. How can I help with your finances today?`,
-      ),
-    );
-    scrollEl.append(greet.wrap);
-
+  const renderFeed = () => {
+    feedEl.innerHTML = '';
     const th = activeThread();
-    if (!th.messages.length) {
-      const tip = document.createElement('div');
-      tip.className = 'adv-tip';
-      tip.innerHTML = `<div class="adv-tip-head">${ic('bulb')}<b>${l('Pro tip', 'Pro tip')}</b></div>
-        <p>${l(
-          'Tulis semua pertanyaan atau rencana belanja sekaligus dalam satu pesan supaya tetap hemat 1 koin. Contoh: <strong>kopi 25rb, makan 40rb, bensin 50rb — masih aman?</strong>',
-          'Combine multiple expenses or questions in one message so you only use 1 coin. Example: <strong>coffee 25k, lunch 40k, gas 50k — still safe?</strong>',
-        )}</p>
-        <hr>
-        <p>${l(
-          'AI Advisor membahas data keuanganmu. Soal tampilan atau fitur aplikasi, buka Bantuan Ragad. Gratis, tanpa koin.',
-          'AI Advisor discusses your financial figures. For app help or features, visit Ragad Support. Free, no coins needed.',
-        )}</p>
-        <a class="adv-support-btn" href="privasi.html#bantuan">${ic('headphones')}<span>${l('Tanya Bantuan Ragad', 'Open Ragad Support')}</span></a>`;
-      scrollEl.append(tip);
 
-      if (!user) {
-        const gate = document.createElement('div');
-        gate.className = 'adv-gate';
-        gate.innerHTML = `<p>${l(
-          'Masuk dengan Google untuk mengklaim <strong>5 koin gratis</strong> dan mulai chat tanpa kode API.',
-          'Sign in with Google to claim <strong>5 free coins</strong> and start chatting without any API key.',
-        )}</p><a class="btn primary" href="index.html?start=login">${l('Masuk & klaim 5 koin gratis', 'Sign in & claim 5 free coins')}</a>`;
-        scrollEl.append(gate);
-      }
+    if (!th.messages.length) {
+      const hero = document.createElement('div');
+      hero.className = 'ta-welcome';
+      hero.innerHTML = `<img class="ta-crest" src="assets/icons/icon-192.png" alt="Ragad">
+        <h2>${name ? l(`Halo ${esc(name)}, apa yang ingin dihitung hari ini?`, `Hi ${esc(name)}, what shall we check today?`) : l('Apa yang ingin kamu hitung hari ini?', 'What would you like to check today?')}</h2>
+        <p>${l('Dari angka menjadi langkah kecil. Mari susun rencana yang masuk akal untuk uangmu, mulai dari kebutuhan hari ini.', 'Turn your numbers into small next steps. Let’s make a realistic plan for your money, starting with today.')}</p>
+        <div class="ta-cards">
+          ${cards.map(([icon, title, desc, prompt]) => `<button type="button" class="ta-card" data-q="${esc(prompt)}">
+            <span class="ta-card-ic">${ic(icon)}</span>
+            <b>${esc(title)}</b>
+            <small>${esc(desc)}</small>
+          </button>`).join('')}
+        </div>
+        ${user ? '' : `<a class="btn primary ta-login-cta" href="index.html?start=login">${l('Masuk dengan Google · klaim 5 koin gratis', 'Sign in with Google · claim 5 free coins')}</a>`}`;
+      hero.querySelectorAll('.ta-card').forEach((card) => {
+        card.onclick = () => {
+          if (!user) { location.href = 'index.html?start=login'; return; }
+          input.value = card.dataset.q || '';
+          input.focus({ preventScroll: true });
+        };
+      });
+      feedEl.append(hero);
+      return;
     }
 
     for (const m of th.messages) {
-      scrollEl.append(makeBubble(m.role, m.content).wrap);
+      feedEl.append(makeEntry(m.role, m.content).row);
     }
-    scrollEl.scrollTop = scrollEl.scrollHeight;
+    feedEl.scrollTop = feedEl.scrollHeight;
   };
 
   renderThreads();
-  renderMessages();
+  renderFeed();
 
-  page.querySelector('#adv-new').onclick = async () => {
-    const existingEmpty = threads.find((th) => !th.messages.length);
-    if (existingEmpty) {
-      activeId = existingEmpty.id;
-    } else {
+  page.querySelector('#ta-new').onclick = async () => {
+    const empty = threads.find((th) => !th.messages.length);
+    if (empty) activeId = empty.id;
+    else {
       const fresh = makeThread();
       threads.unshift(fresh);
       activeId = fresh.id;
       await saveThreads(threads);
     }
+    archiveEl.hidden = true;
+    archiveBtn.setAttribute('aria-expanded', 'false');
     renderThreads();
-    renderMessages();
+    renderFeed();
     input?.focus({ preventScroll: true });
   };
 
-  page.querySelectorAll('.adv-chip').forEach((chip) => {
-    chip.onclick = () => {
-      if (!user) { location.href = 'index.html?start=login'; return; }
-      input.value = chip.dataset.q || '';
-      input.focus({ preventScroll: true });
-    };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
   });
 
   if (user) {
-    // Load live coin balance quietly from server.
     void (async () => {
       try {
         const token = await user.getIdToken();
@@ -269,7 +289,7 @@ export async function renderAdvisor(page) {
         });
         if (!res.ok) return;
         const data = await res.json();
-        if (Number.isFinite(data?.coins)) updateCoinUI(data.coins);
+        if (Number.isFinite(data?.coins)) updateCoins(data.coins);
       } catch {}
     })();
   }
@@ -283,19 +303,18 @@ export async function renderAdvisor(page) {
     const th = activeThread();
     const priorHistory = th.messages.slice(-6).map((m) => ({ role: m.role, content: m.content }));
     th.messages.push({ role: 'user', content: message });
-    if (th.messages.length === 1) th.title = message.slice(0, 34) + (message.length > 34 ? '…' : '');
+    if (th.messages.length === 1) th.title = message.slice(0, 36) + (message.length > 36 ? '…' : '');
     th.updatedAt = Date.now();
-    // Move active thread to top.
     threads = [th, ...threads.filter((x) => x.id !== th.id)];
     input.value = '';
     sending = sendBtn.disabled = true;
     await saveThreads(threads);
     renderThreads();
-    renderMessages();
+    renderFeed();
 
-    const wait = makeBubble('assistant', l('Menyiapkan jawaban…', 'Thinking…'), 'pending');
-    scrollEl.append(wait.wrap);
-    scrollEl.scrollTop = scrollEl.scrollHeight;
+    const wait = makeEntry('assistant', l('Menghitung & menyusun saran…', 'Reviewing your figures…'), true);
+    feedEl.append(wait.row);
+    feedEl.scrollTop = feedEl.scrollHeight;
 
     try {
       const token = await user.getIdToken();
@@ -312,37 +331,36 @@ export async function renderAdvisor(page) {
         signal: AbortSignal.timeout(30000),
       });
       const data = await res.json().catch(() => ({}));
-      if (Number.isFinite(data?.coins)) updateCoinUI(data.coins);
+      if (Number.isFinite(data?.coins)) updateCoins(data.coins);
 
       if (res.status === 402) {
-        wait.bub.textContent = l(
-          'Koin AI kamu sudah habis. Klik saldo koin di pojok kanan atas untuk melihat paket top-up.',
-          'You are out of AI coins. Click the coin badge at the top right to view top-up packs.',
+        wait.body.textContent = l(
+          'Koin Ragad kamu habis. Pilih paket di jendela Isi Koin untuk info top-up.',
+          'You are out of Ragad coins. Check the top-up packs to join the waitlist.',
         );
-        wait.wrap.classList.remove('pending');
+        wait.row.classList.remove('pending');
         openCoinModal(0);
         return;
       }
       if (!res.ok || !data?.reply) {
-        const msg = res.status === 429
-          ? l('Kuota harian beta sedang penuh. Silakan coba lagi besok.', 'Daily beta quota is full right now. Try again tomorrow.')
-          : l('Jawaban belum tersedia. Koin tidak terpotong bila gagal — silakan coba lagi.', 'Reply unavailable. Failed calls are refunded automatically — please retry.');
-        wait.bub.textContent = msg;
-        wait.wrap.classList.remove('pending');
+        wait.body.textContent = res.status === 429
+          ? l('Kuota harian beta sedang penuh. Silakan coba lagi besok.', 'Daily beta quota is full right now. Please try again tomorrow.')
+          : l('Jawaban belum tersedia. Koin dikembalikan otomatis bila gagal.', 'Reply unavailable. Failed calls are refunded automatically.');
+        wait.row.classList.remove('pending');
         return;
       }
 
       th.messages.push({ role: 'assistant', content: data.reply });
       th.updatedAt = Date.now();
       await saveThreads(threads);
-      wait.bub.textContent = data.reply;
-      wait.wrap.classList.remove('pending');
+      wait.body.textContent = data.reply;
+      wait.row.classList.remove('pending');
     } catch {
-      wait.bub.textContent = l('Koneksi ke AI Advisor terganggu. Coba lagi sebentar.', 'Connection failed. Please try again shortly.');
-      wait.wrap.classList.remove('pending');
+      wait.body.textContent = l('Koneksi terganggu. Coba kirim ulang sebentar lagi.', 'Connection lost. Please retry shortly.');
+      wait.row.classList.remove('pending');
     } finally {
       sending = sendBtn.disabled = false;
-      scrollEl.scrollTop = scrollEl.scrollHeight;
+      feedEl.scrollTop = feedEl.scrollHeight;
     }
   };
 }

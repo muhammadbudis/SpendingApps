@@ -13,6 +13,10 @@ const tsBox = document.getElementById('waitlist-turnstile');
 const lang = () => (document.documentElement.lang === 'en' ? 'en' : 'id');
 const t = (id, en) => (lang() === 'en' ? en : id);
 
+// Plan is a public preference from the URL, not a payment or an entitlement.
+const interest = new URLSearchParams(location.search).get('plan');
+if (planSelect && ['basic','premium','both'].includes(interest)) planSelect.value = interest;
+
 let token = '';
 let widgetId = null;
 
@@ -88,7 +92,9 @@ if (form) {
         setMsg(msg, 'err');
         return;
       }
-      setMsg(t('Terima kasih! Email kamu terdaftar untuk kabar harga perkenalan Ragad.', "Thanks! You're on the list for Ragad launch pricing news."), 'ok');
+      const result = await res.json();
+      if (result.ok !== true) throw Error('Waitlist not confirmed');
+      setMsg(t('Terima kasih! Kamu terdaftar untuk kabar peluncuran. Ini bukan pesanan dan tidak ada tagihan.', "Thanks! You're on the launch list. This is not an order and there is no charge."), 'ok');
       form.reset();
     } catch {
       setMsg(t('Periksa koneksi internet lalu coba lagi.', 'Check your internet connection and try again.'), 'err');

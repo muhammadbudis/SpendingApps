@@ -15,3 +15,11 @@ credentials.json
 .firebase/
 node_modules/
 *.log
+
+# Keep local financial exports, old package copies and UI test artifacts out of Git.
+/anggaran-*.csv
+/catatan-belanja-backup-*.json
+/artifacts/
+/Ragad-v*.zip
+/SpendingApps-v*.zip
+/SpendingApps-v*/

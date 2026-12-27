@@ -147,15 +147,16 @@
             <p class="lp-plan-label">Premium</p><h3>Otomasi dan zakat keluarga</h3>
             <p class="lp-plan-price" data-price="premium">Rp49.000</p><small>Rencana harga reguler Rp59.000</small>
             <p>Tambah Rp20.000 untuk merencanakan zakat keluarga dan melihat peluang hemat.</p>
-            <ul><li>Semua fitur Basic</li><li>Aturan tanpa batas untuk tagihan rutin, pengingat, dan pencatatan otomatis saat aplikasi aktif</li><li>Asisten AI Ragad bawaan tanpa kode API — 5 koin gratis saat masuk, top-up koin menyusul.</li><li>Kalkulator zakat mal dengan nisab dan haul</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li><li>Pencatatan pembayaran zakat, infak, dan sedekah beserta riwayatnya</li><li>Bandingkan tiga skenario penghematan dan dampaknya pada arus kas</li></ul>
-          <a class="lp-text-link" href="./index.html#advisor">Coba contoh saran anggaran →</a>
+            <ul><li>Semua fitur Basic</li><li>Aturan tanpa batas untuk tagihan rutin, pengingat, dan pencatatan otomatis saat aplikasi aktif</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li></ul>
+          <a class="lp-text-link" href="./index.html?start=1#advisor">Coba AI Ragad →</a>
             <button type="button" class="lp-button" data-order="Premium">Lihat detail Premium</button>
           </article>
         </div>
+        <p class="lp-plan-note">Asisten AI tersedia sebagai uji coba dengan 5 koin saat masuk; top-up belum dibuka.</p>
         <div class="wl-section" id="waitlist">
           <div class="waitlist-card">
             <h3>Kabari saya saat harga perkenalan dibuka</h3>
-            <p>Daftar sekali untuk menerima email saat pembelian resmi Ragad dibuka (Basic &amp; Premium, promo 7 hari pertama).</p>
+            <p>Daftar sekali untuk menerima email saat pembelian resmi Ragad dibuka (Basic &amp; Premium, promo 7 hari pertama). Tidak ada tagihan atau kewajiban membeli.</p>
             <form class="waitlist-form" id="waitlist-form" novalidate>
               <div class="waitlist-row">
                 <label class="waitlist-field" for="waitlist-email">Alamat email
@@ -204,10 +205,11 @@
       <div class="order-switch" role="group" aria-label="Paket pilihan"><button type="button" data-plan="Basic">Basic</button><button type="button" data-plan="Premium">Premium</button></div>
       <div class="order-price" aria-live="polite"><b id="order-name"></b><strong id="order-price"></strong><p>Sekali bayar untuk versi yang dibeli.</p></div>
       <p id="order-description"></p>
-    </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan, target tabungan, dan ekspor</th><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>0</td><td>∞</td></tr><tr><th scope="row">Zakat mal dan fitrah keluarga</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Riwayat zakat, infak, dan sedekah</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Simulasi penghematan</th><td>—</td><td>Ya</td></tr><tr><th scope="row">Asisten AI bawaan (5 koin gratis)</th><td>—</td><td>Ya</td></tr></tbody></table></div>
+    </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Gratis</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Impor dan ekspor catatan</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Nisab, haul dan catatan ZIS</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Simulasi belanja dasar</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan dan target tabungan</th><td>-</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Agenda dan jurnal keluarga</th><td>-</td><td>-</td><td>Ya</td></tr><tr><th scope="row">Zakat fitrah keluarga</th><td>-</td><td>-</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>-</td><td>-</td><td>Ya</td></tr></tbody></table></div>
     <p>Pembelian belum dibuka. Harga perkenalan direncanakan untuk 7 hari pertama. Selama beta, gunakan Gratis untuk satu akun. Sinkronisasi antaranggota keluarga belum tersedia.</p>
     <p>Selama beta, gunakan paket Gratis untuk mulai mencatat keuangan keluarga.</p>
-    <a class="lp-button" href="./index.html?start=1">Mulai gratis</a>
+    <a class="lp-button" id="order-interest" href="./paket.html?plan=both#waitlist">Kabari saat dibuka</a>
+    <a class="lp-button lp-button-quiet" href="./index.html?start=1">Mulai gratis</a>
     <button class="lp-button lp-button-quiet">Tutup</button></form>
   </dialog>
   <footer class="site-footer"><div class="lp-wrap">

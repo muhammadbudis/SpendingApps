@@ -1,4 +1,10 @@
 const landingEnglish = {
+  "Kabari saat dibuka": "Notify me at launch",
+  "Asisten AI tersedia sebagai uji coba dengan 5 koin saat masuk; top-up belum dibuka.": "The AI assistant is available to try with 5 coins on sign-in; top-ups are not open yet.",
+  "Simulasi belanja dasar": "Basic spending simulator",
+  "Laporan dan target tabungan": "Reports and savings goals",
+  "Termasuk fitur Basic, agenda keluarga, zakat fitrah dan otomasi tagihan.": "Includes Basic features, family planner, zakat fitrah and recurring bills.",
+  "Daftar sekali untuk menerima email saat pembelian resmi Ragad dibuka (Basic & Premium, promo 7 hari pertama). Tidak ada tagihan atau kewajiban membeli.": "Sign up once for an email when official purchases open (Basic & Premium, first 7-day launch promo). No charge or purchase obligation.",
   "Paket Ragad | Gratis, Basic dan Premium": "Ragad plans | Free, Basic and Premium",
   "Bandingkan paket": "Compare plans",
   "Agenda dan zakat fitrah keluarga": "Family planner and zakat fitrah",

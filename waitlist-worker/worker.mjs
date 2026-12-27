@@ -33,11 +33,25 @@ export default {
     }
     const declared = Number(request.headers.get('content-length') || 0);
     if (declared > MAX_BYTES) return json({ ok: false, error: 'payload-too-large' }, 413);
-    const buf = await request.arrayBuffer();
-    if (buf.byteLength > MAX_BYTES) return json({ ok: false, error: 'payload-too-large' }, 413);
-
+    // Enforce the same limit even on chunked requests without Content-Length.
     let data;
-    try { data = JSON.parse(new TextDecoder().decode(buf)); } catch {
+    try {
+      const reader = request.body?.getReader();
+      if (!reader) throw Error('missing body');
+      const buf = new Uint8Array(MAX_BYTES);
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (size + value.length > MAX_BYTES) {
+          await reader.cancel();
+          return json({ ok: false, error: 'payload-too-large' }, 413);
+        }
+        buf.set(value, size);
+        size += value.length;
+      }
+      data = JSON.parse(new TextDecoder().decode(buf.subarray(0, size)));
+    } catch {
       return json({ ok: false, error: 'invalid-json' }, 400);
     }
     const email = String(data?.email || '').trim().toLowerCase();
@@ -91,9 +105,15 @@ export default {
     }
 
     const now = Date.now();
-    await env.DB.prepare(
-      'INSERT INTO waitlist (email, plan, lang, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET plan = excluded.plan, lang = excluded.lang, updated_at = excluded.updated_at',
-    ).bind(email, plan, lang, now, now).run();
+    try {
+      await env.DB.prepare(
+        'INSERT INTO waitlist (email, plan, lang, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET plan = excluded.plan, lang = excluded.lang, updated_at = excluded.updated_at',
+      ).bind(email, plan, lang, now, now).run();
+    } catch {
+      // Do not log personal data, tokens, or database error details.
+      console.error(JSON.stringify({ event: 'waitlist_write_failed' }));
+      return json({ ok: false, error: 'unavailable' }, 503);
+    }
 
     // Constant success response prevents email enumeration.
     return json({ ok: true }, 200);

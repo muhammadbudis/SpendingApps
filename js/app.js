@@ -65,7 +65,7 @@ export async function main() {
             const present = new Set(personalItems.map((item) => item.id));
             const newItems = localItems.filter((item) => !present.has(item.id));
             if (newItems.length) await db.putManyInNamespace(personal, newItems);
-            const keys = ['automation', 'settings', 'budgets', 'mbudgets', 'budgetCaps', 'budgetSubs', 'wallets', 'goals', 'notified', 'tagGroups', 'zakatConfig', 'familyData', 'cats', 'assets', 'privateWallets'];
+            const keys = ['automation', 'settings', 'budgets', 'mbudgets', 'budgetFunds', 'budgetCaps', 'budgetSubs', 'wallets', 'goals', 'notified', 'tagGroups', 'zakatConfig', 'familyData', 'cats', 'assets', 'privateWallets'];
             for (const key of keys) {
               const [localValue, personalValue] = await Promise.all([db.getKVInNamespace('', key), db.getKVInNamespace(personal, key)]);
               if (localValue !== undefined && personalValue === undefined) await db.setKVInNamespace(personal, key, localValue);
@@ -94,7 +94,7 @@ export async function main() {
             !privateNames.has(item.toWallet) &&
             !existingIds.has(item.id));
           if (sharedItems.length) await db.putManyInNamespace(familyNamespace, sharedItems);
-          const keys = ['budgets', 'mbudgets', 'budgetCaps', 'budgetSubs', 'wallets', 'goals', 'tagGroups', 'zakatConfig', 'familyData', 'cats', 'assets'];
+          const keys = ['budgets', 'mbudgets', 'budgetFunds', 'budgetCaps', 'budgetSubs', 'wallets', 'goals', 'tagGroups', 'zakatConfig', 'familyData', 'cats', 'assets'];
           for (const key of keys) {
             const [legacyValue, familyValue] = await Promise.all([db.getKVInNamespace(legacyNamespace, key), db.getKVInNamespace(familyNamespace, key)]);
             if (legacyValue !== undefined && familyValue === undefined) await db.setKVInNamespace(familyNamespace, key, legacyValue);
@@ -134,12 +134,13 @@ export async function main() {
       ensureCats();
       render();
     },
-    getMeta: () => ({ budgets: state.budgets, mbudgets: state.mbudgets, budgetCaps: state.budgetCaps, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData, updatedAt: Date.now() }),
+    getMeta: () => ({ budgets: state.budgets, mbudgets: state.mbudgets, budgetFunds: state.budgetFunds, budgetCaps: state.budgetCaps, budgetSubs: state.budgetSubs, tagGroups: state.tagGroups, cats: state.cats, wallets: state.extraWallets, goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData, updatedAt: Date.now() }),
     async setMeta(raw, initial) {
       if (!raw || typeof raw !== 'object') return;
       const m = cleanMeta(raw);
       if (raw.budgets) state.budgets = m.budgets;
       if (raw.budgetCaps) state.budgetCaps = m.budgetCaps;
+      if (raw.budgetFunds) state.budgetFunds = m.budgetFunds;
       if (raw.mbudgets) state.mbudgets = m.mbudgets;
       if (raw.budgetSubs) state.budgetSubs = m.budgetSubs;
       if (Array.isArray(raw.tagGroups)) state.tagGroups = m.tagGroups;
@@ -150,7 +151,7 @@ export async function main() {
       if (Array.isArray(raw.assets)) state.assets = m.assets;
       if (Object.prototype.hasOwnProperty.call(raw, 'zakatConfig')) state.zakat = m.zakatConfig;
       if (Object.prototype.hasOwnProperty.call(raw, 'familyData')) state.familyData = m.familyData;
-      await Promise.all([db.setKV('budgets', state.budgets), db.setKV('mbudgets', state.mbudgets), db.setKV('budgetCaps', state.budgetCaps), db.setKV('budgetSubs', state.budgetSubs), db.setKV('tagGroups', state.tagGroups), db.setKV('cats', state.cats), db.setKV('wallets', state.extraWallets), db.setKV('goals', state.goals), db.setKV('assets', state.assets), ...(Object.prototype.hasOwnProperty.call(raw, 'zakatConfig') ? [db.setKV('zakatConfig', state.zakat)] : []), ...(Object.prototype.hasOwnProperty.call(raw, 'familyData') ? [db.setKV('familyData', state.familyData)] : [])]);
+      await Promise.all([db.setKV('budgets', state.budgets), db.setKV('mbudgets', state.mbudgets), db.setKV('budgetFunds', state.budgetFunds), db.setKV('budgetCaps', state.budgetCaps), db.setKV('budgetSubs', state.budgetSubs), db.setKV('tagGroups', state.tagGroups), db.setKV('cats', state.cats), db.setKV('wallets', state.extraWallets), db.setKV('goals', state.goals), db.setKV('assets', state.assets), ...(Object.prototype.hasOwnProperty.call(raw, 'zakatConfig') ? [db.setKV('zakatConfig', state.zakat)] : []), ...(Object.prototype.hasOwnProperty.call(raw, 'familyData') ? [db.setKV('familyData', state.familyData)] : [])]);
       if (initial && (!Object.prototype.hasOwnProperty.call(raw, 'zakatConfig') || !Object.prototype.hasOwnProperty.call(raw, 'familyData'))) cloud.saveMeta();
       render();
     },

@@ -1,0 +1,292 @@
+// Editable monthly plan. Drafts stay separate from the saved budget and transactions.
+import { lang } from '../core/i18n.js';
+import { state, inMonth, isExpense, sum } from '../core/state.js';
+import { dailyPlan } from './daily.js';
+import { today, money, num, shiftMonth } from '../core/format.js';
+import { LIMITS, safeKey } from '../core/sanitize.js';
+import { esc } from '../core/utils.js';
+import * as db from '../core/db.js';
+import { ic } from '../ui/icons.js';
+import { render, toast } from '../ui/shell.js';
+import { catSubs } from './categories.js';
+import { monthBudget, prevBudgetMonth, isSavingGroup, allocatedTo } from './budget-model.js';
+import { budgetMonthNav, budgetGroups, sourceValues, renderBudgetOverview } from '../pages/budgets.js';
+import * as cloud from '../services/cloud.js';
+import { checkBudgets } from './budget-alerts.js';
+import { eventCount } from '../services/metrics.js';
+import { downloadBudgetTemplate, pickBudgetFile } from './budget-import.js';
+
+const l = (id, en) => lang === 'en' ? en : id;
+const drafts = new Map();
+let unloadBound = false;
+const snapshot = ym => JSON.stringify([monthBudget(ym), state.budgetCaps[ym] || {}, state.budgetFunds[ym] ?? '']);
+const rowsFrom = values => Object.entries(values).map(([key, amount]) => ({ key, value: String(amount) }));
+// A starting point for editing, not a financial recommendation.
+export function starterSplit(groups) {
+  const needs = groups.find(g => /^(kebutuhan|needs?)$/i.test(g));
+  const wants = groups.find(g => /^(keinginan|wants?)$/i.test(g));
+  const savings = groups.find(g => /^(tabungan|savings?)$/i.test(g));
+  const giving = groups.find(g => /^(berbagi|giving|zakat & kebaikan)$/i.test(g));
+  if (!needs || !wants || !savings) return [];
+  return giving ? [[needs,60],[wants,20],[savings,15],[giving,5]] : [[needs,60],[wants,20],[savings,20]];
+}
+export function starterAmounts(split, funds) {
+  if (!Number.isSafeInteger(funds) || funds <= 0 || !split.length) return {};
+  const values = Object.create(null);
+  let used = 0;
+  split.forEach(([key, pct], i) => {
+    const amount = i === split.length - 1 ? funds - used : Math.floor(funds * pct / 100);
+    if (amount > 0) values[key] = amount;
+    used += amount;
+  });
+  return values;
+}
+export function plannerAmount(value, optional = false) {
+  const raw = String(value).trim();
+  if (!raw) return optional ? null : NaN;
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw)) return NaN;
+  const amount = Number(raw.replaceAll('.', ''));
+  return Number.isSafeInteger(amount) && amount <= LIMITS.amount && amount >= 0 ? amount : NaN;
+}
+
+export function renderBudgetPlanner(page) {
+  state.bmonth ||= today().slice(0, 7);
+  const ym = state.bmonth;
+  const workspace = db.workspaceKey();
+  const draftKey = `${workspace}:${ym}`;
+  const groups = budgetGroups(ym);
+  const previous = prevBudgetMonth(ym);
+  const starter = starterSplit(groups);
+  const hasAverage = Object.keys(sourceValues(ym, 'avg')).length > 0;
+  let draft = drafts.get(draftKey);
+  if (!draft || !draft.dirty) {
+    draft = { rows: rowsFrom(monthBudget(ym)), caps: { ...state.budgetCaps[ym] }, funds: String(state.budgetFunds[ym] ?? ''), base: snapshot(ym), dirty: false, auto: !!state.settings.budgetAutoCopy };
+    drafts.set(draftKey, draft);
+  }
+  if (!unloadBound) {
+    window.addEventListener('beforeunload', event => {
+      if ([...drafts.values()].some(d => d.dirty)) { event.preventDefault(); event.returnValue = ''; }
+    });
+    unloadBound = true;
+  }
+  const nav = budgetMonthNav();
+  page.innerHTML = `<section class="bp-workspace">
+    <p class="bp-intro">${l('Tentukan batas belanja, satu pos setiap kali.', 'Plan your spending, one item at a time.')}</p>
+    <div class="bp-toolbar">${nav.html}<div class="bp-toolbar-actions">
+      ${previous ? `<button type="button" class="btn ghost" data-source="copy">${ic('copy')}${l('Salin anggaran sebelumnya', 'Copy previous budget')}</button>` : ''}
+      <button type="button" class="btn ghost" id="bp-review">${ic('chart')}${l('Lihat pemakaian', 'View spending')}</button>
+    </div></div>
+    <form id="bp-form" class="bp-grid" novalidate><fieldset class="bp-fields">
+      <section class="bp-live" aria-label="${l('Dana dan sisa anggaran', 'Funds and remaining budget')}">
+        <div class="bp-live-funds">
+          <label class="bp-funds" for="bp-funds">${l('Dana tersedia (opsional)', 'Available funds (optional)')}</label>
+          <div class="bp-currency"><span>Rp</span><input id="bp-funds" inputmode="numeric" placeholder="${l('Isi jumlah dana', 'Enter available funds')}" value="${draft.funds ? num(plannerAmount(draft.funds)) : ''}" aria-describedby="bp-funds-help"></div>
+        </div>
+        <div id="bp-live-balance" class="bp-live-balance" role="status"><span id="bp-live-label"></span><strong id="bp-live-value"></strong></div>
+        <p id="bp-funds-help" class="bp-help">${l('Dana untuk rencana bulan ini, bukan saldo rekening.', 'Funds for this month’s plan, not your account balance.')}</p>
+        <button type="submit" id="bp-save-quick" class="btn primary bp-save-quick" hidden>${l('Simpan', 'Save')}</button>
+      </section>
+      <section class="bp-panel bp-plan"><header><h2>${l('Rencana belanja', 'Spending plan')}</h2><p>${l('Isi nominal untuk pos yang kamu perlukan. Tabungan juga bisa ditambahkan.', 'Enter amounts for the items you need. You can add savings goals too.')}</p></header>
+        <div class="bp-quick" ${starter.length || hasAverage ? '' : 'hidden'}><b>${l('Mulai cepat', 'Quick start')}</b>
+          <p>${l('Pilih rancangan awal dan sesuaikan nominalnya sebelum menyimpan.', 'Choose a starting point and adjust amounts before saving.')}</p>
+          <div class="bp-extra-actions">
+            <button type="button" class="btn ghost" id="bp-starter" ${starter.length ? '' : 'hidden'}>${ic('spark')}${l('Template', 'Template')} ${starter.map(([,pct]) => pct).join('/')}</button>
+            <button type="button" class="btn ghost" data-source="avg" ${hasAverage ? '' : 'hidden'}>${l('Rata-rata 3 bulan', 'Three-month average')}</button>
+          </div>
+          <small ${starter.length ? '' : 'hidden'}>${esc(starter.map(([group,pct]) => group + ' ' + pct + '%').join(' · '))}</small>
+        </div>
+        <div class="bp-columns" aria-hidden="true"><span>${l('Pos anggaran', 'Budget item')}</span><span>${l('Anggaran bulanan', 'Monthly budget')}</span></div>
+        <div id="bp-rows"></div>
+        <button type="button" class="btn ghost bp-add" id="bp-add">${ic('plus')}${l('Tambah pos', 'Add item')}</button>
+        <details class="bp-advanced"><summary>${l('Pengaturan lanjutan', 'Advanced settings')}<small>${l('Batas kategori, isi otomatis, dan impor', 'Category limits, autofill, and import')}</small></summary>
+          <p class="bp-help">${l('Batas kategori hanya membatasi jumlah pos di dalamnya, bukan menambah total anggaran.', 'Category limits constrain the items within them; they do not add to your budget.')}</p>
+          <div class="bp-caps">${[...new Set([...groups, ...Object.keys(draft.caps)])].map(g => `<label><span>${esc(g)}</span><input inputmode="numeric" data-cap="${esc(g)}" placeholder="${l('Tanpa batas', 'No limit')}" value="${draft.caps[g] ? num(plannerAmount(draft.caps[g])) : ''}"></label>`).join('')}</div>
+          <div class="bp-extra-actions"><button type="button" class="btn ghost" data-source="last">${l('Dari belanja bulan lalu', 'Use last month’s spending')}</button></div>
+          <label class="bp-auto"><input type="checkbox" id="bp-auto" ${draft.auto ? 'checked' : ''}>${l('Salin anggaran otomatis setiap bulan', 'Copy the budget automatically each month')}</label>
+          <div class="bp-extra-actions"><button type="button" class="btn ghost" id="bp-import">${l('Impor anggaran', 'Import budget')}</button><button type="button" class="btn ghost" id="bp-template">${l('Unduh template', 'Download template')}</button><a href="#categories">${l('Kelola kategori', 'Manage categories')} →</a></div>
+        </details>
+      </section>
+      <aside class="bp-panel bp-summary"><h2>${l('Ringkasan anggaran', 'Budget summary')}</h2>
+
+        <dl><div><dt>${l('Belanja', 'Spending')}</dt><dd id="bp-expense"></dd></div><div id="bp-saving-line"><dt>${l('Tabungan', 'Savings')}</dt><dd id="bp-saving"></dd></div><div class="bp-total"><dt>${l('Total anggaran', 'Total budget')}</dt><dd id="bp-total"></dd></div><div id="bp-remaining-line"><dt id="bp-remaining-label"></dt><dd id="bp-remaining"></dd></div></dl>
+        <p class="bp-help" id="bp-advice"></p>
+        <section id="bp-insights" class="bp-insights" hidden><h3>${l('Langkah berikutnya', 'Next steps')}</h3><p id="bp-saved-insight"></p><div id="bp-daily-line" hidden><span>${l('Patokan belanja per hari', 'Daily spending guide')}</span><strong id="bp-daily"></strong><small id="bp-daily-help"></small></div></section>
+        <p id="bp-error" class="bp-error" role="alert"></p>
+        <button type="submit" class="btn primary bp-save">${l('Simpan anggaran', 'Save budget')}</button>
+        <p id="bp-status" class="bp-status" role="status"></p>
+        <button type="button" class="bp-reset" id="bp-reset">${l('Batalkan perubahan', 'Discard changes')}</button>
+      </aside>
+    </fieldset></form>
+  </section>`;
+  const $ = selector => page.querySelector(selector);
+  const form = $('#bp-form');
+  const rowsEl = $('#bp-rows');
+  const errorEl = $('#bp-error');
+  let saving = false;
+  const touch = () => { draft.dirty = true; errorEl.textContent = ''; update(); };
+  function update() {
+    let expense = 0, savings = 0;
+    for (const row of draft.rows) {
+      const amount = plannerAmount(row.value);
+      if (Number.isFinite(amount)) { if (isSavingGroup(row.key.split('::')[0])) savings += amount; else expense += amount; }
+    }
+    const total = expense + savings;
+    const funds = plannerAmount(draft.funds, true);
+    $('#bp-expense').textContent = money(expense, { force: true });
+    $('#bp-saving').textContent = money(savings, { force: true });
+    $('#bp-saving-line').hidden = !savings;
+    $('#bp-total').textContent = money(total, { force: true });
+    const hasFunds = funds !== null && Number.isFinite(funds);
+    $('#bp-remaining-line').hidden = !hasFunds;
+    $('#bp-remaining-label').textContent = funds < total ? l('Melebihi dana', 'Over available funds') : l('Belum dialokasikan', 'Unallocated');
+    $('#bp-remaining').textContent = hasFunds ? money(Math.abs(funds - total), { force: true }) : '';
+    $('#bp-remaining').className = funds < total ? 'neg' : 'pos';
+    $('#bp-advice').textContent = !hasFunds ? l('Isi dana tersedia jika ingin membandingkannya dengan rencanamu.', 'Enter available funds to compare them with your plan.') : funds < total ? l('Rencana melebihi dana tersedia. Sesuaikan nominal sebelum menyimpan.', 'Your plan exceeds available funds. Consider adjusting the amounts before saving.') : l('Sisa dana bisa kamu simpan atau alokasikan nanti.', 'You can keep the remaining funds or allocate them later.');
+    const invalid = draft.rows.some(row => row.value.trim() && !Number.isFinite(plannerAmount(row.value))) || (draft.funds.trim() && !Number.isFinite(funds));
+    const liveLabel = !hasFunds ? l('Total rencana', 'Planned total') : funds < total ? l('Melebihi dana', 'Over available funds') : l('Belum dialokasikan', 'Unallocated');
+    $('#bp-live-label').textContent = invalid ? l('Periksa nominal', 'Check amounts') : liveLabel;
+    $('#bp-live-value').textContent = invalid ? '–' : money(hasFunds ? Math.abs(funds - total) : total, { force: true });
+    $('#bp-live-balance').classList.toggle('is-over', !invalid && hasFunds && funds < total);
+    $('#bp-live-balance').classList.toggle('is-unallocated', !invalid && hasFunds && funds >= total);
+    const saved = !draft.dirty && draft.rows.length > 0;
+    $('#bp-insights').hidden = !saved;
+    $('#bp-saved-insight').textContent = hasFunds && funds < total
+      ? l('Rencana melebihi dana. Kurangi pos sebelum menganggap anggaran ini terpenuhi.', 'Your plan exceeds available funds. Reduce allocations before treating the plan as funded.')
+      : hasFunds && funds > total
+        ? l('Ada dana belum dialokasikan. Pertimbangkan dana darurat, target tabungan, atau berbagi sesuai prioritasmu.', 'Some funds are unallocated. Consider emergency savings, savings goals or giving according to your priorities.')
+        : hasFunds ? l('Seluruh dana sudah dialokasikan. Pantau pemakaian agar rencana tetap sesuai.', 'All funds have been allocated. Monitor spending to stay on track.')
+        : l('Anggaran tersimpan. Isi dana tersedia jika ingin mengetahui apakah rencana sesuai dengan dana bulan ini.', 'Budget saved. Add available funds to compare the plan with this month’s funds.');
+    // A monthly budget cannot reliably estimate a payday cycle that crosses months.
+    // Subtract all recorded expenses, including categories with no dedicated budget.
+    const plan = saved && !(hasFunds && funds < total)
+      ? dailyPlan([{amount: expense, spent: sum(inMonth(ym).filter(isExpense))}], ym, today())
+      : null;
+    $('#bp-daily-line').hidden = !plan;
+    if (plan) {
+      $('#bp-daily').textContent = money(plan.daily, { force: true });
+      $('#bp-daily-help').textContent = l('Estimasi dari sisa anggaran belanja selama ' + plan.days + ' hari hingga akhir bulan. Bukan saldo rekening; sisihkan tagihan yang belum tercatat.', 'Estimate from remaining spending budget over ' + plan.days + ' days through month-end. Not an account balance; reserve upcoming unrecorded bills.');
+    }
+    $('#bp-status').textContent = draft.dirty ? l('Perubahan belum disimpan', 'Unsaved changes') : l('Tidak ada perubahan yang belum disimpan', 'No unsaved changes');
+    $('#bp-reset').hidden = !draft.dirty;
+    $('#bp-save-quick').hidden = !draft.dirty;
+  }
+  function formatField(input) {
+    // Never silently turn a negative or malformed value into a valid positive amount.
+    if (/^[\d.]*$/.test(input.value)) input.value = input.value.replaceAll('.', '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  function drawRows() {
+    rowsEl.innerHTML = draft.rows.length ? draft.rows.map((row, i) => {
+      const [cat, sub] = row.key.split('::');
+      const value = plannerAmount(row.value);
+      return `<div class="bp-row"><div class="bp-row-name"><span class="bp-row-icon">${ic(isSavingGroup(cat) ? 'piggy' : 'wallet')}</span><label for="bp-amount-${i}"><b>${esc(sub || cat)}</b><small>${esc(cat)}${!sub ? ' · ' + l('Anggaran kategori', 'Category budget') : ''}</small></label></div><div class="bp-currency"><span>Rp</span><input id="bp-amount-${i}" data-row="${i}" inputmode="numeric" placeholder="0" value="${esc(Number.isFinite(value) ? num(value) : row.value)}"></div><button type="button" class="bp-remove" data-remove="${i}" aria-label="${esc(l('Hapus pos ', 'Remove item ') + (sub || cat))}">${ic('close')}</button></div>`;
+    }).join('') : `<div class="bp-empty">${ic('target')}<b>${l('Mulai dari kebutuhan terdekat', 'Start with your everyday needs')}</b><p>${l('Tambahkan pos seperti makan, transportasi, atau tagihan. Cukup isi yang kamu perlukan.', 'Add food, transport, or bills. Include only the items you need.')}</p></div>`;
+    rowsEl.querySelectorAll('[data-row]').forEach(input => input.oninput = () => { formatField(input); draft.rows[Number(input.dataset.row)].value = input.value; input.removeAttribute('aria-invalid'); touch(); });
+    rowsEl.querySelectorAll('[data-remove]').forEach(button => button.onclick = () => { const i = Number(button.dataset.remove); draft.rows.splice(i, 1); touch(); drawRows(); (rowsEl.querySelector(`[data-remove="${Math.min(i, draft.rows.length - 1)}"]`) || $('#bp-add')).focus(); });
+  }
+  const discardOK = () => !draft.dirty || confirm(l('Buang perubahan yang belum disimpan?', 'Discard unsaved changes?'));
+  $('#bp-reset').onclick = () => { if (discardOK()) { drafts.delete(draftKey); renderBudgetPlanner(page); } };
+  nav.bind(page, { onPrev: () => { state.bmonth = shiftMonth(ym, -1); render(); }, onNext: () => { state.bmonth = shiftMonth(ym, 1); render(); }, onSelect: value => { state.bmonth = value; render(); } });
+  $('#bp-funds').oninput = event => { formatField(event.target); draft.funds = event.target.value; event.target.removeAttribute('aria-invalid'); touch(); };
+  page.querySelectorAll('[data-cap]').forEach(input => input.oninput = () => { formatField(input); draft.caps[input.dataset.cap] = input.value; input.removeAttribute('aria-invalid'); touch(); });
+  $('#bp-auto').onchange = event => { draft.auto = event.target.checked; touch(); };
+  page.querySelectorAll('[data-source]').forEach(button => button.onclick = () => {
+    const values = sourceValues(ym, button.dataset.source);
+    if (!Object.keys(values).length) { toast(l('Belum ada data untuk mengisi otomatis.', 'No data available for autofill.')); return; }
+    if (draft.rows.length && !confirm(l('Ganti daftar dan nominal dengan sumber ini? Perubahan baru disimpan saat kamu menekan Simpan anggaran.', 'Replace the list and amounts with this source? Changes are saved only when you select Save budget.'))) return;
+    draft.rows = rowsFrom(values);
+    if (button.dataset.source === 'copy') {
+      draft.caps = { ...state.budgetCaps[previous] };
+      page.querySelectorAll('[data-cap]').forEach(input => { input.value = draft.caps[input.dataset.cap] ? num(draft.caps[input.dataset.cap]) : ''; });
+    }
+    touch(); drawRows();
+  });
+  $('#bp-starter').onclick = () => {
+    const funds = plannerAmount(draft.funds, true);
+    if (!Number.isFinite(funds) || funds <= 0) {
+      toast(l('Isi dana tersedia lebih dari Rp0 untuk membuat template.', 'Enter available funds above Rp0 to create a template.'));
+      $('#bp-funds').focus(); return;
+    }
+    if (draft.rows.length && !confirm(l('Ganti rencana dengan template? Kamu masih bisa mengubah nominal sebelum menyimpan.', 'Replace the plan with the template? You can edit amounts before saving.'))) return;
+    draft.rows = rowsFrom(starterAmounts(starter, funds));
+    touch(); drawRows();
+    rowsEl.querySelector('input')?.focus();
+  };
+  $('#bp-template').onclick = () => downloadBudgetTemplate(ym);
+  $('#bp-import').onclick = () => { if (discardOK()) { draft.dirty = false; drafts.delete(draftKey); pickBudgetFile(ym); } };
+  $('#bp-review').onclick = () => {
+    if (!discardOK()) return;
+    drafts.delete(draftKey);
+    renderBudgetOverview(page);
+    const back = document.createElement('button');
+    back.className = 'btn ghost bp-back'; back.textContent = l('← Kembali ke rencana anggaran', '← Back to budget planning');
+    back.onclick = () => renderBudgetPlanner(page); page.prepend(back);
+  };
+  $('#bp-add').onclick = () => {
+    const dialog = document.createElement('dialog'); dialog.className = 'bp-picker'; dialog.setAttribute('aria-labelledby', 'bp-picker-title');
+    const options = groups.flatMap(g => [...catSubs(g).map(s => `${g}::${s}`), g]).filter(key => !draft.rows.some(row => row.key === key));
+    dialog.innerHTML = `<form><header><h2 id="bp-picker-title">${l('Tambah pos anggaran', 'Add a budget item')}</h2><button type="button" data-close class="icon-btn flat" aria-label="${l('Tutup', 'Close')}">${ic('close')}</button></header><label>${l('Pilih pos', 'Choose an item')}<select id="bp-choice">${options.map(key => { const [g,s] = key.split('::'); return `<option value="${esc(key)}">${esc(s ? `${s} · ${g}` : `${g} (${l('total kategori', 'whole category')})`)}</option>`; }).join('')}<option value="__new">${l('+ Buat pos baru', '+ Create new item')}</option></select></label><div id="bp-new-fields" hidden><label>${l('Nama pos', 'Item name')}<input id="bp-new-name" maxlength="200" placeholder="${l('Contoh: Makan & minum', 'Example: Food & drinks')}"></label><label>${l('Kategori', 'Category')}<select id="bp-new-group">${groups.map(g => `<option>${esc(g)}</option>`).join('')}</select></label></div><p class="bp-error" role="alert"></p><button type="submit" class="btn primary">${l('Tambahkan', 'Add item')}</button></form>`;
+    document.body.append(dialog);
+    const choice = dialog.querySelector('#bp-choice');
+    const toggle = () => { dialog.querySelector('#bp-new-fields').hidden = choice.value !== '__new'; };
+    choice.onchange = toggle; toggle();
+    dialog.querySelector('[data-close]').onclick = () => dialog.close();
+    dialog.onclose = () => { dialog.remove(); $('#bp-add')?.focus(); };
+    dialog.querySelector('form').onsubmit = event => {
+      event.preventDefault();
+      const name = dialog.querySelector('#bp-new-name').value.trim();
+      const cat = dialog.querySelector('#bp-new-group').value;
+      const key = choice.value === '__new' ? `${cat}::${name}` : choice.value;
+      if (choice.value === '__new' && (!name || !cat || name.includes('::') || !safeKey(name) || !safeKey(key))) { dialog.querySelector('.bp-error').textContent = l('Isi nama pos yang valid dan pilih kategori.', 'Enter a valid item name and choose a category.'); return; }
+      if (draft.rows.some(row => row.key === key)) { dialog.querySelector('.bp-error').textContent = l('Pos ini sudah ada di daftar.', 'This item is already on the list.'); return; }
+      draft.rows.push({ key, value: '' }); touch(); drawRows(); dialog.close();
+      rowsEl.querySelectorAll('input')[draft.rows.length - 1]?.focus();
+    };
+    dialog.showModal();
+  };
+  form.onsubmit = async event => {
+    event.preventDefault(); if (saving) return;
+    const fail = (message, input) => { errorEl.textContent = message; if (input) { input.closest('details')?.setAttribute('open', ''); input.setAttribute('aria-invalid', 'true'); input.focus(); } };
+    if (db.workspaceKey() !== workspace) return fail(l('Ruang kerja berubah. Buka ulang Anggaran.', 'Workspace changed. Reopen Budgets.'));
+    if (snapshot(ym) !== draft.base) return fail(l('Anggaran tersimpan telah berubah. Batalkan perubahan untuk memuat versi terbaru.', 'The saved budget has changed. Discard this draft to load the latest version.'));
+    const next = Object.create(null), caps = Object.create(null);
+    for (const [i, row] of draft.rows.entries()) {
+      const amount = plannerAmount(row.value);
+      if (!Number.isFinite(amount) || amount <= 0) return fail(l('Isi nominal lebih dari 0 untuk setiap pos, atau hapus pos yang tidak diperlukan.', 'Enter a positive amount for every item, or remove unused items.'), $(`#bp-amount-${i}`));
+      if (!safeKey(row.key) || Object.hasOwn(next, row.key)) return fail(l('Ada pos tidak valid atau ganda.', 'An item is invalid or duplicated.'));
+      next[row.key] = amount;
+    }
+    for (const input of page.querySelectorAll('[data-cap]')) {
+      const amount = plannerAmount(input.value, true);
+      if (amount === null) continue;
+      if (!Number.isFinite(amount) || amount <= 0 || allocatedTo(next, input.dataset.cap) > amount) return fail(l('Batas kategori harus lebih dari 0 dan cukup untuk jumlah pos di dalamnya.', 'A category limit must be positive and cover all its items.'), input);
+      caps[input.dataset.cap] = amount;
+    }
+    const funds = plannerAmount(draft.funds, true);
+    if (funds !== null && (!Number.isFinite(funds) || funds < 0)) return fail(l('Dana tersedia harus berupa nominal yang valid.', 'Enter a valid available-funds amount.'), $('#bp-funds'));
+    if (!draft.rows.length && Object.keys(monthBudget(ym)).length && !confirm(l('Simpan daftar kosong dan hapus anggaran bulan ini?', 'Save an empty list and remove this month’s budget?'))) return;
+    saving = true; $('.bp-fields').disabled = true;
+    try {
+      const budgets = { ...state.mbudgets, [ym]: next };
+      if (!Object.keys(next).length) delete budgets[ym];
+      const allCaps = { ...state.budgetCaps, [ym]: caps };
+      const allFunds = { ...state.budgetFunds };
+      if (funds === null) delete allFunds[ym]; else allFunds[ym] = funds;
+      const settings = { ...state.settings, budgetAutoCopy: draft.auto };
+      const cats = structuredClone(state.cats);
+      for (const key of Object.keys(next)) { const [g, sub] = key.split('::'); const cat = cats.find(c => c.name === g); if (cat && sub && !cat.subs.some(s => s.name === sub)) cat.subs.push({ name: sub, hidden: false }); }
+      await db.commitLedger([], { meta: { mbudgets: budgets, budgetCaps: allCaps, budgetFunds: allFunds, cats, settings } });
+      draft.dirty = false; drafts.delete(draftKey);
+      if (db.workspaceKey() !== workspace) return;
+      state.mbudgets = budgets; state.budgetCaps = allCaps; state.budgetFunds = allFunds;
+      state.settings = settings; state.cats = cats;
+      cloud.saveMeta();
+      if (Object.keys(next).length) eventCount('budget_saved');
+      toast(l('Anggaran disimpan', 'Budget saved'));
+      if (page.isConnected && state.bmonth === ym && location.hash === '#budgets') renderBudgetPlanner(page);
+      if (ym === today().slice(0, 7)) checkBudgets(ym);
+    } catch {
+      fail(l('Belum berhasil menyimpan. Perubahanmu masih ada; coba lagi.', 'Could not save. Your draft is still here; please retry.'));
+    } finally { saving = false; const fields = $('.bp-fields'); if (fields) fields.disabled = false; }
+  };
+  drawRows(); update();
+}

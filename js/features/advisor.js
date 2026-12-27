@@ -23,32 +23,28 @@ export function openCoinModal(coins = 0) {
 
   dialog.innerHTML = `<div class="coin-modal-in">
     <div class="coin-modal-head">
-      <div class="coin-modal-title">${ic('coins')}<h2 id="coin-modal-title">${l('Tambah Koin AI', 'Add AI Coins')}</h2></div>
+      <div class="coin-modal-title">${ic('coins')}<div><h2 id="coin-modal-title">${l('Isi Koin Ragad', 'Top up Ragad Coins')}</h2><small>${l(`Saldo saat ini: ${coins} koin`, `Current balance: ${coins} coins`)}</small></div></div>
       <button type="button" class="icon-btn flat" data-close aria-label="${l('Tutup', 'Close')}">${ic('close')}</button>
     </div>
     <p class="coin-modal-desc">${l(
-      'Koin tidak kedaluwarsa. Gunakan untuk AI Advisor, analisa anggaran, dan (segera) scan struk AI.',
-      'Coins never expire. Use them for AI Advisor, budget analysis, and (soon) AI receipt scanning.',
+      '1 koin dipakai untuk 1 pesan di AI Ragad. Koin tidak hangus dan nantinya bisa dipakai juga untuk scan struk AI.',
+      '1 coin covers 1 message in AI Ragad. Coins never expire and will also work for AI receipt scanning.',
     )}</p>
-    <p class="coin-modal-bal">${l(`${coins} koin tersisa`, `${coins} coins remaining`)}</p>
-    <div class="coin-pack-list" role="radiogroup" aria-label="${l('Pilih paket koin', 'Choose a coin pack')}">
+    <div class="coin-pack-grid" role="radiogroup" aria-label="${l('Pilih paket koin', 'Choose a coin pack')}">
       ${COIN_PACKS.map((p) => {
         const active = p.id === selectedDefault;
-        return `<button type="button" class="coin-pack${active ? ' active' : ''}" role="radio" aria-checked="${active}" data-pack="${esc(p.id)}">
-          ${p.popular ? `<span class="coin-badge">★ ${l('Paling Laris', 'Most Popular')}</span>` : ''}
-          <span class="coin-pack-left">
-            <b>${esc(p.name)}</b>
-            <small>${l(`${p.coins} koin`, `${p.coins} coins`)}</small>
-          </span>
-          <span class="coin-pack-right">
-            <strong>${rp(p.price)}</strong>
-            <span class="coin-check" aria-hidden="true">${ic('check')}</span>
-          </span>
+        const unit = Math.round(p.price / p.coins);
+        return `<button type="button" class="coin-tile${active ? ' active' : ''}" role="radio" aria-checked="${active}" data-pack="${esc(p.id)}">
+          ${p.popular ? `<span class="coin-badge">${l('Pilihan Favorit', 'Best Value')}</span>` : ''}
+          <b>${esc(p.name)}</b>
+          <span class="coin-qty">${l(`${p.coins} koin`, `${p.coins} coins`)}</span>
+          <strong>${rp(p.price)}</strong>
+          <small>${rp(unit)} / ${l('koin', 'coin')}</small>
         </button>`;
       }).join('')}
     </div>
-    <button type="button" class="coin-buy-btn" id="coin-buy-cta">${ic('coins')}<span>${l('Kabari saat top-up dibuka', 'Notify me when top-up opens')}</span></button>
-    <p class="coin-modal-note">${l('Pratinjau harga resmi. Pembelian koin via QRIS dibuka segera setelah verifikasi pembayaran selesai.', 'Planned pricing preview. QRIS coin purchases open once merchant verification completes.')}</p>
+    <button type="button" class="coin-buy-btn" id="coin-buy-cta">${l('Daftar kabar saat top-up dibuka', 'Notify me when top-up opens')}</button>
+    <p class="coin-modal-note">${l('Pratinjau harga perkenalan. Pembayaran QRIS dibuka segera setelah verifikasi merchant selesai.', 'Planned pricing preview. QRIS checkout opens after merchant verification.')}</p>
   </div>`;
 
   document.body.append(dialog);
@@ -60,9 +56,9 @@ export function openCoinModal(coins = 0) {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
   });
   dialog.addEventListener('close', () => dialog.remove());
-  dialog.querySelectorAll('.coin-pack').forEach((btn) => {
+  dialog.querySelectorAll('.coin-tile').forEach((btn) => {
     btn.onclick = () => {
-      dialog.querySelectorAll('.coin-pack').forEach((el) => {
+      dialog.querySelectorAll('.coin-tile').forEach((el) => {
         const on = el === btn;
         el.classList.toggle('active', on);
         el.setAttribute('aria-checked', String(on));

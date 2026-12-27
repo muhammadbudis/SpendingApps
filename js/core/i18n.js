@@ -1,5 +1,6 @@
 // Indonesian / English UI text. Indonesian is the source text; EN maps it to English.
 const EN = {
+  "AI Ragad": "AI Ragad",
   "Berbagi": "Giving",
   "Batas belanja": "Spending limit",
   "Target menabung": "Savings target",

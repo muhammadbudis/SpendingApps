@@ -22,12 +22,14 @@ jobs:
           node scripts/test-release.mjs
           node scripts/test-support.mjs
           node scripts/audit-mvp.mjs --strict
-          node --test billing/test.mjs billing/sumopod.test.mjs
+          node --test billing/test.mjs billing/sumopod.test.mjs waitlist-worker/worker.test.mjs
       - run: npm install --prefix "$RUNNER_TEMP/browser" --no-fund --no-audit playwright@1.66.1
       - run: |
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           node scripts/test-support-ui.cjs
           node scripts/test-mvp.cjs
+          node scripts/test-budget-planner.cjs
+          node scripts/test-monetization.cjs
           node scripts/test-backup.cjs scripts/fixture-v3.json
   rules:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.RAGAD_TEST_RULES == 'true'

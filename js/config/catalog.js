@@ -13,11 +13,18 @@ export function offer(tier, opensAt, now) {
 }
 
 export const COIN_PACKS = Object.freeze([
-  Object.freeze({ id: 'bibit', name: 'Bibit', coins: 30, price: 15000, popular: false }),
-  Object.freeze({ id: 'tumbuh', name: 'Tumbuh', coins: 100, price: 39000, popular: true }),
-  Object.freeze({ id: 'mekar', name: 'Mekar', coins: 300, price: 99000, popular: false }),
-  Object.freeze({ id: 'panen', name: 'Panen', coins: 700, price: 199000, popular: false }),
+  Object.freeze({ id: 'hemat', name: 'Hemat', coins: 30, price: 15000, popular: false }),
+  Object.freeze({ id: 'rutin', name: 'Rutin', coins: 100, price: 39000, popular: true }),
+  Object.freeze({ id: 'keluarga', name: 'Keluarga', coins: 300, price: 99000, popular: false }),
+  Object.freeze({ id: 'tahunan', name: 'Tahunan', coins: 700, price: 199000, popular: false }),
 ]);
+
+// Interest links are not checkout links and never contain user information.
+export function planPageLink(plan = 'both', section = 'paket') {
+  const candidate = String(plan).toLowerCase();
+  const tier = ['basic','premium'].includes(candidate) ? candidate : 'both';
+  return './paket.html?plan=' + tier + '#' + (section === 'waitlist' ? 'waitlist' : 'paket');
+}
 
 export function routePlan(route, tier) {
   if (tier === 'legacy' || tier === 'premium') return '';

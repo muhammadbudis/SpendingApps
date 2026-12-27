@@ -1,4 +1,4 @@
-import { catalog } from './config/catalog.js';
+import { catalog, planPageLink } from './config/catalog.js';
 import { plans } from './config/edition.js';
 
 const field = id => document.getElementById('trial-' + id);
@@ -70,9 +70,10 @@ function selectPlan(plan) {
   document.getElementById('order-name').textContent = 'Ragad ' + plan;
   document.getElementById('order-price').textContent = price;
   document.getElementById('order-description').textContent = landingText(plan === 'Premium'
-    ? 'Termasuk seluruh fitur Basic serta Asisten AI bawaan tanpa kode API (5 koin gratis saat masuk; top-up koin menyusul).'
+    ? 'Termasuk fitur Basic, agenda keluarga, zakat fitrah dan otomasi tagihan.'
     : 'Untuk mencatat belanja, mengatur anggaran, dan memantau tabungan keluarga.');
   dialog.dataset.selected = plan;
+  document.getElementById('order-interest').href = planPageLink(plan, 'waitlist');
   for (const button of dialog.querySelectorAll('[data-plan]')) {
     button.setAttribute('aria-pressed', String(button.dataset.plan === plan));
   }

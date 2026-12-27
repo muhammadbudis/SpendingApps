@@ -1,6 +1,31 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.2',
+    id: {
+      features: [
+        'Anggaran baru: dana tersedia dan sisa alokasi tetap terlihat, template cepat, salin anggaran, dan simpan langsung.',
+        'Arahan setelah menyimpan anggaran dan estimasi patokan belanja hingga akhir bulan.',
+        'Ragad AI dengan ruang obrolan satu kolom, pilihan bantuan, dan arsip.'
+      ],
+      fixes: [
+        'Pilihan paket langsung menuju daftar minat yang sesuai; informasi Gratis, Basic dan Premium konsisten.',
+        'Daftar tunggu menampilkan konfirmasi yang jelas. Pembelian belum dibuka.'
+      ]
+    },
+    en: {
+      features: [
+        'New budget planner: visible remaining funds, quick templates, budget copying and quick save.',
+        'Next steps after saving and an estimated daily spending guide through month-end.',
+        'Ragad AI with a single-column chat workspace, quick prompts and an archive.'
+      ],
+      fixes: [
+        'Plan choices link to the matching waitlist; Free, Basic and Premium benefits are consistent.',
+        'Clear waitlist confirmation. Purchases are not open yet.'
+      ]
+    }
+  },
+  {
     version: '6.12.1',
     id: {
       features: [

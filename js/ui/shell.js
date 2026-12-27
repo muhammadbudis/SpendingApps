@@ -6,6 +6,7 @@ import { demo } from '../config/demo.js';
 import { observe } from '../features/zakat.js';
 // Routes, bottom nav / sidebar, top bar, render() and toast().
 import { t as tr, locale } from '../core/i18n.js';
+import { planPageLink } from '../config/catalog.js';
 import { isHidden, toggleHidden } from '../core/format.js';
 import { state } from '../core/state.js';
 import { $, $$, esc, APP_NAME } from '../core/utils.js';
@@ -40,7 +41,7 @@ export const ROUTES = {
   summary: { title:'Ringkasan', render:renderSummary, nav:'summary' },
   home: { title: 'Beranda', render: demo ? renderDemoHome : renderHome, nav: 'home' },
   tx: { title: 'Transaksi', render: renderTx, nav: 'tx' },
-  advisor: { title: 'AI Advisor', render: renderAdvisor, nav: 'advisor', back: 'more' },
+  advisor: { title: 'AI Ragad', render: renderAdvisor, nav: 'advisor', back: 'more' },
   reports: { title: 'Laporan', render: renderReports, nav: 'reports' },
   more: { title: 'Lainnya', render: renderMore, nav: 'more' },
   assets: { title: 'Aset', render: renderAssets, nav: 'assets' },
@@ -81,7 +82,7 @@ export function renderNav() {
     ${item('budgets', 'target', 'Anggaran', 'side-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}
     ${item('automation', 'clock', 'Otomasi', 'side-only')}
     ${item('goals', 'flag', 'Target Tabungan', 'side-only')}
-    ${item('advisor', 'bot', 'AI Advisor', 'side-only')}
+    ${item('advisor', 'bot', 'AI Ragad', 'side-only')}
     <div class="side-bottom side-only"><div class="side-label">${tr('Keluarga')}</div>
       ${item('family', 'home', 'Family Hub')}
       ${item('zakat', 'gift', 'Zakat & Kebaikan')}
@@ -182,7 +183,7 @@ export function render() {
     $('#tb-goal')?.remove();
     $('#export-btn')?.remove();
     pg.innerHTML = emptyState(r.title, locale()==='en-GB' ? 'Available with '+plan : 'Tersedia mulai paket '+plan,
-      `<a class="btn soft" href="landing.html#paket">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a>`);
+      `<a class="btn primary" href="${planPageLink(plan)}">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a> <a class="btn soft" href="${planPageLink(plan,'waitlist')}">${locale()==='en-GB'?'Notify me at launch':'Kabari saat dibuka'}</a>`);
   }
   else if(demo && ['more','settings','advisor','automation','data'].includes(route)) demoProfile(pg);
   else r.render(pg);
