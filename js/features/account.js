@@ -114,7 +114,7 @@ export function bindProfile(root, beforeOpen, compareOnly=false) {
         <div class="compare-grid"><section><span>RAGAD PREMIUM</span><h2>Rp${catalog.premium.launch.toLocaleString('id-ID')}</h2>
         <p>Basic Rp${catalog.basic.launch.toLocaleString('id-ID')} &middot; ${label('Harga perkenalan','Introductory prices')}</p>
         <p>${label('Rencana harga sekali bayar. Pembelian belum dibuka.','Planned one-time price. Sales are not open yet.')}</p>
-        <p>${label('Saran AI memerlukan kunci API pribadi dengan biaya terpisah.','AI suggestions require your own separately billed API key.')}</p>
+        <p>${label('Asisten AI bawaan tanpa kode API — 5 koin gratis saat masuk, top-up koin segera hadir.','Built-in AI assistant without API keys — 5 free coins on sign-in, top-ups coming soon.')}</p>
         <a href="landing.html#paket">${label('Lihat detail paket','View plan details')} →</a></section>
         <table><thead><tr><th>${label('Rencana fitur','Planned features')}</th><th>${label('Gratis','Free')}</th><th>Basic</th><th>Premium</th></tr></thead>
         <tbody>${rows.map((name,i)=>`<tr><th scope="row">${name}</th><td>${i<3?'✓':'—'}</td><td>${i<5?'✓':'—'}</td><td>✓</td></tr>`).join('')}</tbody></table></div>`;

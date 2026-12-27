@@ -1011,3 +1011,20 @@ html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transitio
 .mod-lock {position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 .mod-lock svg.i {width:10px;height:10px;stroke-width:2.3}
 #spayday {flex-wrap:wrap}
+
+/* Built-in AI Chat + Coin ledger */
+.home-advisor summary {display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:700;list-style:none}
+.home-advisor summary::-webkit-details-marker {display:none}
+.ai-coin-pill {display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:.76rem;font-weight:700;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.ai-coin-pill.empty {background:var(--expense-soft);color:var(--expense)}
+.ai-chat-log {display:grid;gap:8px;max-height:280px;overflow-y:auto;margin:10px 0;padding:2px}
+.ai-chat-log:empty {display:none}
+.ai-bubble {max-width:90%;padding:10px 13px;border-radius:14px;font-size:.9rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-bubble.user {justify-self:end;background:var(--primary);color:var(--primary-ink);border-bottom-right-radius:4px}
+.ai-bubble.bot {justify-self:start;background:var(--surface-2);color:var(--text);border-bottom-left-radius:4px}
+.ai-bubble.pending {opacity:.72;font-style:italic}
+.ai-prompts {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ai-chat-form {display:flex;gap:8px;align-items:center}
+.ai-chat-form .input {flex:1;min-width:0;min-height:44px}
+.ai-chat-form .btn {min-height:44px;flex:none}
+.ai-chat-foot {display:grid;gap:6px;margin-top:8px}

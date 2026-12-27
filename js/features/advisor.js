@@ -1,51 +1,199 @@
-﻿import { lang, t } from '../core/i18n.js';
-import { monthName } from '../core/format.js';
+﻿// Built-in Ragad AI Chat powered by server-side Cloudflare Workers AI + D1 coin ledger.
+// Zero browser API keys. Chat bubbles use textContent exclusively (XSS-safe).
+import { lang } from '../core/i18n.js';
+import { monthName, today } from '../core/format.js';
+import { currentUser } from '../services/cloud.js';
+import { state } from '../core/state.js';
+import { groupRows } from './budget-model.js';
+import { dailyPlan, normalizePayday } from './daily.js';
+import { esc } from '../core/utils.js';
 
-export function advisorCard(month) {
-  return `<details class="card home-advisor"><summary>${t('Saran AI')} · Premium</summary>
-    <p class="muted small">${t('Kirim total pemasukan dan pengeluaran {month} ke Anthropic untuk mendapatkan saran anggaran. Biaya API memakai akun Anda.', { month: monthName(month) })}</p>
-    <form><label>${t('Kunci API Anthropic')}<input class="input" type="password" required autocomplete="off" spellcheck="false"></label>
-    <button class="btn primary">${t('Minta saran')}</button></form>
-    <p class="advisor-result" role="status"></p></details>`;
+const l = (id, en) => (lang === 'en' ? en : id);
+
+function summaryContext(month, stats) {
+  const payday = normalizePayday(state.settings.payday);
+  const groups = groupRows(month);
+  const plan = dailyPlan(groups, month, today(), 0, payday);
+  return {
+    income: Math.round(stats?.income || 0),
+    expense: Math.round(stats?.expense || 0),
+    ...(plan ? { remaining: plan.left, dailyGuide: plan.daily, daysLeft: plan.days } : {}),
+    ...(payday ? { payday } : {}),
+  };
 }
 
-export function bindAdvisor(page, stats) {
-  const form = page.querySelector('.home-advisor form');
-  if (!form) return;
-  const result = page.querySelector('.advisor-result');
-  form.onsubmit = async event => {
-    event.preventDefault();
-    const button = form.querySelector('button');
-    if (button.disabled) return;
-    button.disabled = true;
-    const input = form.querySelector('input');
-    const key = input.value.trim();
-    input.value = '';
-    result.textContent = t('Menyiapkan saran…');
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30000);
+export function advisorCard(month) {
+  const prompts = lang === 'en'
+    ? ['Review this month', 'Ways to save this week', 'Safe to spend Rp100k?']
+    : ['Evaluasi bulan ini', 'Cara hemat minggu ini', 'Aman belanja Rp100rb?'];
+
+  return `<details class="card home-advisor">
+    <summary>
+      <span>${l('Asisten AI Ragad', 'Ragad AI Assistant')}</span>
+      <span class="ai-coin-pill" id="ai-coins">${l('5 koin gratis', '5 free coins')}</span>
+    </summary>
+    <p class="muted small">${l(
+      `Tanya soal anggaran ${monthName(month)} langsung tanpa kode API. Akun baru mendapat 5 koin gratis (1 pertanyaan = 1 koin).`,
+      `Ask about your ${monthName(month)} budget without any API key. New accounts get 5 free coins (1 message = 1 coin).`,
+    )}</p>
+    <div class="ai-chat-log" id="ai-chat-log" role="log" aria-live="polite"></div>
+    <div class="ai-prompts" role="group" aria-label="${l('Pertanyaan cepat', 'Quick questions')}">
+      ${prompts.map((p) => `<button type="button" class="plan-chip ai-prompt" data-q="${esc(p)}">${esc(p)}</button>`).join('')}
+    </div>
+    <form class="ai-chat-form" autocomplete="off">
+      <label class="sr" for="ai-chat-input">${l('Tulis pertanyaan', 'Write a question')}</label>
+      <input id="ai-chat-input" class="input" maxlength="1000" enterkeyhint="send" placeholder="${l('Mis. gimana biar nggak boros minggu ini?', 'e.g. how can I stay on track this week?')}" required>
+      <button type="submit" class="btn primary" id="ai-chat-send">${l('Kirim', 'Send')}</button>
+    </form>
+    <div class="ai-chat-foot">
+      <small class="muted">${l('Hanya ringkasan angka yang dikirim — bukan nama rekening atau riwayat penuh. Bukan nasihat investasi/fatwa.', 'Only summary figures are sent — never account names or full history. Not financial or legal advice.')}</small>
+      <a class="link small" id="ai-topup-link" href="./paket.html#waitlist" hidden>${l('Koin habis? Daftar kabar top-up →', 'Out of coins? Join top-up waitlist →')}</a>
+    </div>
+  </details>`;
+}
+
+export function bindAdvisor(page, stats, month = today().slice(0, 7)) {
+  const root = page.querySelector('.home-advisor');
+  if (!root) return;
+  const log = root.querySelector('#ai-chat-log');
+  const form = root.querySelector('.ai-chat-form');
+  const input = root.querySelector('#ai-chat-input');
+  const sendBtn = root.querySelector('#ai-chat-send');
+  const coinEl = root.querySelector('#ai-coins');
+  const topupLink = root.querySelector('#ai-topup-link');
+
+  const addBubble = (role, text) => {
+    const b = document.createElement('div');
+    b.className = `ai-bubble ${role}`;
+    b.textContent = text;
+    log.append(b);
+    log.scrollTop = log.scrollHeight;
+    return b;
+  };
+
+  const setCoins = (coins) => {
+    if (!coinEl || !Number.isFinite(coins)) return;
+    coinEl.textContent = l(`${coins} koin`, `${coins} coins`);
+    coinEl.classList.toggle('empty', coins <= 0);
+    if (topupLink) topupLink.hidden = coins > 0;
+  };
+
+  const user = currentUser();
+  if (!user) {
+    addBubble('bot', l(
+      'Masuk dengan Google untuk mengklaim 5 koin gratis dan mulai chat dengan Asisten AI Ragad.',
+      'Sign in with Google to claim 5 free coins and start chatting with Ragad AI.',
+    ));
+    input.disabled = true;
+    sendBtn.disabled = true;
+    if (topupLink) {
+      topupLink.hidden = false;
+      topupLink.href = 'index.html?start=login';
+      topupLink.textContent = l('Masuk dengan Google →', 'Sign in with Google →');
+    }
+    return;
+  }
+
+  // Fetch current coin balance once the user opens the panel (or immediately if already open).
+  let balanceLoaded = false;
+  const loadBalance = async () => {
+    if (balanceLoaded) return;
+    balanceLoaded = true;
     try {
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store', signal: controller.signal,
-        headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true', 'x-api-key': key },
-        body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 450,
-          system: 'Give two concise, practical household budgeting suggestions in ' + (lang === 'en' ? 'English' : 'Indonesian') + '. Use only the provided monthly totals in IDR. Do not infer debts, commitments or causes. Do not recommend investments. Plain text.',
-          messages: [{ role: 'user', content: JSON.stringify({ income: stats.income, spending: stats.expense }) }] })
+      const token = await user.getIdToken();
+      const res = await fetch('/api/ai/balance', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10000),
       });
-      if (!response.ok) {
-        result.textContent = [401,403].includes(response.status) ? t('Periksa kunci API dan izin model Anda.') : t('Saran belum tersedia. Periksa koneksi dan kuota API, lalu coba lagi.');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Number.isFinite(data?.coins)) setCoins(data.coins);
+      if (data?.coins === 0 && topupLink) topupLink.hidden = false;
+    } catch {
+      // Gateway may not be deployed yet; keep graceful state until user sends.
+    }
+  };
+  if (root.open) void loadBalance();
+  root.addEventListener('toggle', () => { if (root.open) void loadBalance(); });
+
+  root.querySelectorAll('.ai-prompt').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (input.disabled) return;
+      input.value = chip.dataset.q || '';
+      input.focus({ preventScroll: true });
+    });
+  });
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (sendBtn.disabled) return;
+    const message = input.value.trim();
+    if (!message) return;
+
+    addBubble('user', message);
+    input.value = '';
+    sendBtn.disabled = true;
+    const wait = addBubble('bot pending', l('Menyiapkan jawaban…', 'Thinking…'));
+
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          message,
+          lang,
+          context: summaryContext(month, stats),
+        }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(30000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (Number.isFinite(data?.coins)) setCoins(data.coins);
+
+      if (res.status === 402) {
+        wait.textContent = l(
+          'Koin AI kamu sudah habis. Pembelian top-up koin akan segera dibuka — daftar di halaman paket untuk kabar pertama.',
+          'You are out of AI coins. Coin top-ups open soon — join the waitlist on the plans page.',
+        );
+        if (topupLink) topupLink.hidden = false;
         return;
       }
-      const data = await response.json();
-      const advice = data.content?.filter(block => block.type === 'text').map(block => block.text).join('\n').trim();
-      if (!advice) throw new Error('empty');
-      result.textContent = advice;
+      if (res.status === 429) {
+        wait.textContent = l(
+          'Kuota harian beta sedang penuh. Silakan coba lagi besok.',
+          'Daily beta quota is full right now. Please try again tomorrow.',
+        );
+        return;
+      }
+      if (res.status === 404 || res.status === 503) {
+        wait.textContent = l(
+          'Server AI Ragad sedang disiapkan. Tidak perlu kode API — coba lagi setelah diaktifkan.',
+          'The Ragad AI server is being set up. No API key needed — please try again once enabled.',
+        );
+        return;
+      }
+      if (!res.ok || !data?.reply) {
+        wait.textContent = l(
+          'Jawaban belum tersedia. Koin tidak terpotong jika gagal. Coba lagi sebentar.',
+          'Could not get a reply. Failed requests are refunded automatically. Please retry shortly.',
+        );
+        return;
+      }
+      wait.classList.remove('pending');
+      wait.textContent = data.reply;
     } catch {
-      result.textContent = t('Saran belum tersedia. Periksa koneksi dan kuota API, lalu coba lagi.');
+      wait.textContent = l(
+        'Koneksi ke Asisten AI terganggu. Coba lagi sebentar.',
+        'Connection to AI Assistant failed. Please try again shortly.',
+      );
     } finally {
-      clearTimeout(timer);
-      button.disabled = false;
+      sendBtn.disabled = false;
     }
   };
 }

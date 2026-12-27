@@ -9,7 +9,7 @@ image.js      prepareImage(file): putar sesuai EXIF, perkecil, abu-abu + kontras
 ocr.js        readText(canvas, progress): Tesseract.js 6 (ind + eng), dimuat dari jsDelivr hanya saat scan
 parse.js      parseReceipt(text, { today }): fungsi murni, tanpa DOM, bisa dites di Node
 classify.js   guessCategory(parsed, 'YYYY-MM') dan guessWallet(payment)
-ai.js         readWithClaude(image, options, today): mode opsional, kunci API milik pengguna
+ai.js         stub untuk migrasi ke pemindaian AI berbasis koin di server (tanpa API key browser)
 settings.js   Bagian "Scan struk" di Pengaturan
 ```
 
@@ -28,7 +28,8 @@ jadi setelah scan pertama (butuh internet, ±6 MB) scan berikutnya bisa tanpa in
 
 ## Mode Claude (opsional)
 
-Pengaturan → Scan struk → "Baca struk dengan Claude AI". Kunci API disimpan di IndexedDB key `receiptKey`
+Pemindaian struk bawaan berjalan langsung di perangkat (gratis & offline, tanpa kode API).
+Mode AI cloud berbasis koin Ragad akan tersedia melalui `ragad-ai-gateway` pada tahap berikutnya.
 (bukan di `settings`, jadi tidak ikut backup / sinkronisasi). Model `claude-opus-5-5`, effort `low`, output JSON terstruktur,
 dengan fallback server (`fallbacks: "default"`). Claude memilih satu baris anggaran dari daftar sub kategori pengguna.
 Kalau gagal (tanpa internet, kunci salah), otomatis kembali ke OCR di perangkat.

@@ -136,8 +136,8 @@ export function mountPlan(page, lang) {
     revoked: en ? 'Inactive' : 'Tidak aktif',
   }[paymentState];
   const intro = en
-    ? 'Recurring bills and AI tips with your own paid API key.'
-    : 'Otomasi tagihan dan saran AI dengan kunci API pribadi berbiaya terpisah.';
+    ? 'Recurring bills and built-in AI assistant (5 free coins on sign-in, no API key needed).'
+    : 'Otomasi tagihan dan Asisten AI bawaan (5 koin gratis saat masuk, tanpa kode API).';
   card.innerHTML = `<div>${sandbox ? '<small>RAGAD · SANDBOX</small><h2>'+status+'</h2>' : '<h2>Ragad Premium</h2>'}<p>${sandbox && !paid ? 'Premium · ' : ''}${intro}</p></div><div class="plan-actions"></div>`;
   const controls = card.querySelector('.plan-actions');
   const button = (text, onClick) => {

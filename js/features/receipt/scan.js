@@ -1,5 +1,5 @@
 import { demo } from '../../config/demo.js';
-// "Scan struk": photo -> read (on-device OCR, or Claude if the user turned it on) -> parse ->
+// "Scan struk": photo -> on-device OCR -> parse ->
 // match to the month's budget and a wallet -> open the transaction form already filled in.
 // Saving the transaction from the chosen wallet is what lowers that bank / cash balance.
 import { t as tr } from '../../core/i18n.js';
@@ -15,27 +15,8 @@ import { prepareImage } from './image.js';
 import { parseReceipt } from './parse.js';
 import { checkFile } from '../../core/sanitize.js';
 
-const useAI = () => !!state.settings.receiptAI;
-
-// budget lines the AI may choose from, with what is left this month
-function budgetOptions(ym) {
-  const rows = new Map(budgetRows(ym).map((b) => [b.key, b]));
-  return catGroups('expense').filter((g) => !SYSTEM_CATS.has(g.name))
-    .flatMap((g) => catSubs(g.name).map((s) => ({ key: `${g.name}::${s}`, left: rows.get(`${g.name}::${s}`)?.amount ?? 0 })));
-}
-
 async function read(image, progress) {
   const now = today();
-  if (useAI()) {
-    try {
-      progress(0.2, 'ai');
-      const { readWithClaude } = await import('./ai.js');
-      return await readWithClaude(image, budgetOptions(now.slice(0, 7)), now);
-    } catch (e) {
-      if (e.message === 'NOT_RECEIPT') throw e;
-      toast(tr(e.message === 'NO_KEY' ? 'Kunci API Claude belum diisi, struk dibaca di HP.' : 'Claude tidak bisa dihubungi, struk dibaca di HP.'));
-    }
-  }
   const { readText } = await import('./ocr.js');
   const text = await readText(image.ocr, progress);
   return parseReceipt(text, { today: now });
@@ -59,7 +40,7 @@ export function toPreset(r, thumb = '') {
   };
 }
 
-const STEP = { load: 'Menyiapkan pembaca struk…', read: 'Membaca struk…', ai: 'Claude sedang membaca struk…', prep: 'Merapikan foto…' };
+const STEP = { load: 'Menyiapkan pembaca struk…', read: 'Membaca struk…', prep: 'Merapikan foto…' };
 
 export function openScanSheet() {
   if (demo) return;
@@ -75,7 +56,7 @@ export function openScanSheet() {
       <ul class="rs-tips small muted">
         <li>${tr('Foto lurus dari atas, terang, dan seluruh struk masuk.')}</li>
         <li>${tr('Total, tanggal, cara bayar dan kategori anggaran diisi otomatis. Kamu tinggal cek lalu simpan.')}</li>
-        <li>${tr(useAI() ? 'Dibaca dengan Claude AI memakai kunci API milikmu.' : 'Dibaca langsung di perangkat ini. Pertama kali butuh internet untuk mengunduh pembaca struk (±6 MB).')}</li>
+        <li>${tr('Dibaca langsung di perangkat ini. Pertama kali butuh internet untuk mengunduh pembaca struk (±6 MB).')}</li>
       </ul>
     </div></div>`;
   $('[data-close]', sheet).onclick = () => sheet.close();

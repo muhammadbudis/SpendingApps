@@ -1,6 +1,31 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.0',
+    id: {
+      features: [
+        'Asisten AI Ragad bawaan tanpa perlu kode API — akun Google baru mendapat 5 koin gratis.',
+        'Siklus gajian kustom (tanggal 25 sampai akhir bulan) dan status pace Hemat / Pas / Agak cepat di Beranda.',
+        'Simulasi "Kalau belanja sekarang?" dan anggaran pertama kini punya chip nominal cepat dan format ribuan otomatis.'
+      ],
+      fixes: [
+        'Pemindaian struk berjalan privat langsung di perangkat tanpa input kode API.',
+        'Ikon Ringkasan dan Agenda dibedakan, plus dukungan penuh Bahasa Inggris pada daftar tunggu promo.'
+      ]
+    },
+    en: {
+      features: [
+        'Built-in Ragad AI Assistant with no API keys required — new Google accounts get 5 free coins.',
+        'Custom payday cycle (day 25 to month end) and Saving / On pace / Spending fast badge on Home.',
+        'Quick amount chips and automatic thousands formatting for purchase previews and starter budgets.'
+      ],
+      fixes: [
+        'Receipt scanning runs privately on-device with no API key settings.',
+        'Distinct icons for Summary and Planner, plus English translations for the launch waitlist.'
+      ]
+    }
+  },
+  {
     version: '6.11.1',
     id: {
       features: [

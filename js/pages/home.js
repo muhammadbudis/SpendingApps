@@ -172,7 +172,7 @@ export function renderHome(page) {
   firstBudget(page, ym);
   mountPurchase(page, ym, openTxSheet);
   if (hasAutomation) upcoming($('.next-bill', page));
-  if (hasAdvisor) bindAdvisor(page, s);
+  if (hasAdvisor) bindAdvisor(page, s, ym);
   bindTxRows($('.overview-body', page));
   $$('[data-wallet]', page).forEach((a) => a.addEventListener('click', () => { resetFilter(); state.filter.wallet = a.dataset.wallet; }));
   $$('[data-budget]', page).forEach((b) => b.addEventListener('click', () => (location.hash = 'budgets')));

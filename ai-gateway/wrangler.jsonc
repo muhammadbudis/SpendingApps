@@ -1,0 +1,34 @@
+{
+  "name": "ragad-ai-gateway",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "ALLOWED_HOST": "ragad.id",
+    "FIREBASE_PROJECT_ID": "spending-tracker-eee48",
+    "AI_ENABLED": "true",
+    "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "STARTER_COINS": "5",
+    "MAX_DAILY_CALLS": "500"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ragad-ai",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
+  "routes": [
+    { "pattern": "ragad.id/api/ai/*", "zone_name": "ragad.id" }
+  ]
+}

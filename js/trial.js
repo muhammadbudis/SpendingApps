@@ -70,7 +70,7 @@ function selectPlan(plan) {
   document.getElementById('order-name').textContent = 'Ragad ' + plan;
   document.getElementById('order-price').textContent = price;
   document.getElementById('order-description').textContent = landingText(plan === 'Premium'
-    ? 'Termasuk seluruh fitur Basic. Saran AI memakai kunci Anthropic pribadi dengan biaya API terpisah.'
+    ? 'Termasuk seluruh fitur Basic serta Asisten AI bawaan tanpa kode API (5 koin gratis saat masuk; top-up koin menyusul).'
     : 'Untuk mencatat belanja, mengatur anggaran, dan memantau tabungan keluarga.');
   dialog.dataset.selected = plan;
   for (const button of dialog.querySelectorAll('[data-plan]')) {
