@@ -21,7 +21,8 @@ export function showReleaseNotes(automatic = false) {
   const dialog = document.createElement('dialog');
   dialog.className = 'release-notes';
   dialog.setAttribute('aria-labelledby', 'release-title');
-  const [latest, ...history] = releases;
+  // Keep the full release log in source; the dialog shows only the five newest.
+  const [latest, ...history] = releases.slice(0, 5);
   dialog.innerHTML = `
     <header>
       <div>

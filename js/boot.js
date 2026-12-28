@@ -6,5 +6,6 @@ try {
   if (localStorage.getItem('typeface') === 'native') root.dataset.typeface = 'native';
   const t = localStorage.getItem('theme');
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-  if (localStorage.getItem('sideMini')) document.documentElement.classList.add('side-mini');
+  // Default to an icon rail; an explicit expanded preference is retained.
+  document.documentElement.classList.toggle('side-mini', localStorage.getItem('sideMini') !== '');
 } catch {}

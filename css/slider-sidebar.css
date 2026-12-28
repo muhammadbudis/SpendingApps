@@ -8,21 +8,26 @@
 .sl-btn.prev { left: -6px; }
 .sl-btn.next { right: -6px; }
 .slider.at-start .sl-btn.prev, .slider.at-end .sl-btn.next { opacity: 0; pointer-events: none; }
-.side-toggle { display: none; }
+.topbar .side-toggle { display: none; }
 @media (min-width: 900px) {
   .nav { transition: width 0.2s; }
   .nav .brand > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
-  .side-toggle { display: grid; width: 32px; height: 32px; margin-right: -6px; }
-  .side-toggle svg.i { width: 18px; height: 18px; color: var(--muted); }
-  .side-mini .nav { width: 76px; padding-left: 12px; padding-right: 12px; }
-  .side-mini .nav .brand { flex-direction: column; gap: 8px; padding: 0 0 14px; }
-  .side-mini .nav .brand > span, .side-mini .nav a > span, .side-mini .side-label, .side-mini .fab .lbl { display: none !important; }
-  .side-mini .side-toggle { margin: 0; }
-  .side-mini .nav a { justify-content: center; padding: 11px 0; }
-  .side-mini .nav a.has-alert::after { right: 6px; top: 8px; transform: none; }
-  .side-mini .fab { width: 52px; height: 46px; margin: 0 auto; }
-  .side-mini .acct-chip { justify-content: center; padding: 8px 0 !important; }
+  .topbar .side-toggle { display: grid; width: 42px; height: 42px; }
+  .topbar .side-toggle svg.i { width: 22px; height: 22px; }
+  #nav.nav { overflow: hidden; }
+  :root #nav.nav .rag-nav-scroll { overflow-x: hidden; }
+  .side-mini #nav.nav { width: 76px; padding-inline: 8px; }
+  .side-mini #nav.nav .brand { flex-direction: row; justify-content: center; gap: 0; padding: 0 0 10px; min-height: 44px; }
+  .side-mini #nav .brand > span, .side-mini #nav a > span, .side-mini #nav .side-label, .side-mini #nav .fab .lbl { display: none !important; }
+  .side-mini #nav.nav a { justify-content: center; padding-inline: 0; min-height: 44px; }
+  .side-mini #nav.nav a.has-alert::after { right: 6px; top: 8px; transform: none; }
+  .side-mini #nav .fab { width: 100%; height: 44px; margin: 0; }
+  .side-mini #nav .side-bottom { margin-top: 4px; padding-top: 6px; }
+  .side-mini #nav .acct-chip { justify-content: center; padding: 8px 0 !important; }
+  #nav a:focus-visible { outline-offset: -3px; }
 }
 @media (min-width: 900px) { .nav .brand { font-size: 15.5px; gap: 8px; } }
 .wchip b, .hero .pill b, .stat b, .sumline b { white-space: nowrap; }
-@media (min-width: 900px) { .nav .brand { padding-left: 6px; padding-right: 0; } .nav .brand img { width: 30px; height: 30px; } .side-toggle { margin-right: -10px; } }
+@media (min-width: 900px) { .nav .brand { padding-left: 6px; padding-right: 0; } .nav .brand img { width: 30px; height: 30px; } }
+
+@media (prefers-reduced-motion: reduce) { .nav { transition: none; } }

@@ -1,6 +1,21 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.4',
+    id: {
+      fixes: [
+        'Sidebar web lebih ringkas dengan ikon, tombol menu, dan pilihan ukuran yang tersimpan. Navigasi ponsel tetap sama.',
+        'Riwayat pembaruan menampilkan lima versi terbaru saja.'
+      ]
+    },
+    en: {
+      fixes: [
+        'Compact desktop icon sidebar, accessible menu toggle and remembered width. Mobile navigation is unchanged.',
+        'Update history shows the five latest releases.'
+      ]
+    }
+  },
+  {
     version: '6.12.3',
     id: {
       features: [
