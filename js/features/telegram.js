@@ -22,7 +22,7 @@ const newDraftId=id=>typeof id==='string'&&/^tg_[a-f0-9-]{36}$/.test(id);
 const validBot=bot=>typeof bot==='string'&&/^[A-Za-z0-9_]{5,32}$/.test(bot)&&/bot$/i.test(bot);
 const localDate=value=>{const d=new Date(value);return new Date(d.valueOf()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
 
-export const telegramAvailabilityText=()=>isStaging()?tr('Uji coba'):tr('Belum aktif');
+export const telegramAvailabilityText=()=>isStaging()?tr('Uji coba'):l('Segera hadir - Belum aktif','Coming soon - Not active');
 
 export function telegramEntryHtml(){
   if(demo)return '';

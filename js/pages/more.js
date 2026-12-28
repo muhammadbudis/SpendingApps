@@ -15,7 +15,7 @@ import { requiredPlan } from '../config/edition.js';
 export function renderMore(page) {
   const items = [
     ['advisor', 'spark', 'Saran AI', 'Premium'],
-    ['integrations','telegram','Integrasi Telegram', (requiredPlan('integrations',state.startedFree)?'Premium &middot; ':'')+telegramAvailabilityText()],
+    ['integrations','telegram','Integrasi Telegram', telegramAvailabilityText()],
     ['assets', 'wallet', 'Aset', tr('Kekayaan bersih {x}', { x: money(netWorth().total) })],
     ['automation', 'clock', 'Otomasi', 'Premium'],
     ['budgets', 'target', 'Anggaran', overBudgetCount() ? `<span class="neg">${tr('{n} anggaran lewat batas', { n: overBudgetCount() })}</span>` : (hasBudget(alertMonth()) ? tr('{n} pos anggaran bulan ini', { n: Object.keys(monthBudget(alertMonth())).length }) : `<span class="neg">${tr('Anggaran bulan ini belum dibuat')}</span>`)],
