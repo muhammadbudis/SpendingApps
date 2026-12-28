@@ -3,6 +3,7 @@
 // 2x2 action-card welcome screen, collapsible archive drawer, 2x2 coin top-up modal,
 // and strict XSS-safe rendering backed by Cloudflare Workers AI + D1 coin ledger.
 import { lang } from '../core/i18n.js';
+import { demo } from '../config/demo.js';
 import { money, today } from '../core/format.js';
 import { latestMonth, monthStats, state } from '../core/state.js';
 import { currentUser } from '../services/cloud.js';
@@ -39,6 +40,7 @@ function makeThread() {
 
 async function loadThreads() {
   try {
+    if(demo)return [makeThread()];
     const raw = await db.getKV(THREADS_KEY);
     if (Array.isArray(raw) && raw.length) return raw.slice(0, MAX_THREADS);
   } catch {}
@@ -46,6 +48,7 @@ async function loadThreads() {
 }
 
 async function saveThreads(threads) {
+  if(demo)return;
   try {
     const clean = threads.slice(0, MAX_THREADS).map((th) => ({
       id: String(th.id),
@@ -63,14 +66,14 @@ async function saveThreads(threads) {
 }
 
 export async function renderAdvisor(page) {
-  const user = currentUser();
+  const user = demo ? null : currentUser();
   const month = latestMonth();
   const stats = monthStats(month);
   const payday = normalizePayday(state.settings.payday);
   const plan = dailyPlan(groupRows(month), month, today(), 0, payday);
-  const name = firstName();
+  const name = demo ? '' : firstName();
   let coins = user ? 5 : 0;
-  let threads = await loadThreads();
+  let threads = demo ? [makeThread()] : await loadThreads();
   let activeId = threads[0].id;
   let sending = false;
 
@@ -127,7 +130,7 @@ export async function renderAdvisor(page) {
         <label class="sr" for="ta-input">${l('Tulis pertanyaan anggaranmu', 'Ask your budgeting question')}</label>
         <textarea id="ta-input" rows="2" maxlength="1000" enterkeyhint="send" placeholder="${l('Ceritakan rencana belanja atau pertanyaan anggaranmu…', 'Describe a purchase plan or budgeting question…')}" ${user ? '' : 'disabled'}></textarea>
         <div class="ta-composer-bar">
-          <span class="ta-cost">${ic('lock')}<span>${l('1 koin / pesan · Pesan dan ringkasan anggaran diproses AI', '1 coin / message · AI processes your messages and budget summary')}</span></span>
+          <span class="ta-cost">${ic('lock')}<span>${demo?l('Demo tanpa pesan atau koin','Demo without messages or coins'):l('1 koin / pesan · Pesan dan ringkasan anggaran diproses AI', '1 coin / message · AI processes your messages and budget summary')}</span></span>
           <button type="submit" class="ta-send-btn" id="ta-send" ${user ? '' : 'disabled'}>${l('Kirim', 'Send')}</button>
         </div>
       </form>
@@ -158,7 +161,8 @@ export async function renderAdvisor(page) {
     coinBtn.classList.toggle('empty', n <= 0);
   };
 
-  coinBtn.onclick = () => openCoinModal(coins);
+  if(demo){coinBtn.disabled=true;archiveBtn.disabled=true;}
+  else coinBtn.onclick = () => openCoinModal(coins);
   archiveBtn.onclick = () => {
     const open = archiveEl.hidden;
     archiveEl.hidden = !open;
@@ -236,6 +240,20 @@ export async function renderAdvisor(page) {
         ${user ? '' : `<a class="btn primary ta-login-cta" href="index.html?start=login">${l('Masuk dengan Google · klaim 5 koin gratis', 'Sign in with Google · claim 5 free coins')}</a>`}`;
       hero.querySelectorAll('.ta-card').forEach((card) => {
         card.onclick = () => {
+          if(demo){
+            const topic=cards.findIndex(c=>c[3]===card.dataset.q);
+            const guide=[
+              l('Periksa apakah belanja contoh Rp100.000 masih sesuai sisa anggaran dan patokan harian; sisihkan dulu tagihan.','Check whether the sample Rp100,000 purchase fits the budget and daily guide; reserve bills first.'),
+              l('Bandingkan pemasukan dan pengeluaran pada kartu laporan. Tinjau kategori dengan pengeluaran terbesar.','Compare income and spending in the report cards. Review the largest spending category.'),
+              l('Tiga langkah: sisihkan tagihan, lihat patokan belanja harian, dan tinjau ulang pengeluaran yang bisa ditunda.','Three steps: reserve bills, review daily spending, and identify purchases that can wait.'),
+              l('Pastikan kebutuhan dan kewajiban tercukupi sebelum menambah tabungan dan sedekah sukarela.','Cover essential costs and commitments before adding savings and voluntary giving.')
+            ];
+            const response=l('Ini contoh respons (bukan AI langsung): ','Example response (not live AI): ')+(guide[topic]||guide[0]);
+            let sample=feedEl.querySelector('.ta-demo-response');
+            if(!sample){sample=document.createElement('section');sample.className='card ta-demo-response';sample.setAttribute('role','status');feedEl.append(sample);}
+            sample.replaceChildren(makeEntry('user', card.dataset.q || '').row, makeEntry('assistant', response).row);
+            sample.scrollIntoView({block:'nearest'});return;
+          }
           if (!user) { location.href = 'index.html?start=login'; return; }
           input.value = card.dataset.q || '';
           input.focus({ preventScroll: true });
@@ -296,7 +314,7 @@ export async function renderAdvisor(page) {
 
   form.onsubmit = async (e) => {
     e.preventDefault();
-    if (!user || sending) return;
+    if (demo || !user || sending) return;
     const message = input.value.trim();
     if (!message) return;
 

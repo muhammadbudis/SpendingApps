@@ -1,9 +1,11 @@
-import { t as uiText } from "../core/i18n.js";
+import { t as uiText, lang } from "../core/i18n.js";
+import { routePlan, planPageLink } from "../config/catalog.js";
 import * as db from '../core/db.js';
 import { today, shiftMonth } from '../core/format.js';
 import { load } from '../core/state.js';
 import { addDays } from './haul.js';
 import { ic } from '../ui/icons.js';
+import { demo } from '../config/demo.js';
 
 function sample() {
   const now = today(),
@@ -120,6 +122,8 @@ function sample() {
         events: [
           { id: 'agenda', title: 'Evaluasi anggaran keluarga', date: now, time: '19:30', kind: 'family' },
         ],
+        moments: [{ id:'demo-moment', title:'Waktu bersama keluarga', date:addDays(now,-3), note:'Makan malam dan rencana akhir pekan.' }],
+        journal: [{ id:'demo-journal', date:addDays(now,-2), mood:'syukur', note:'Anggaran mingguan sudah dibicarakan bersama.' }],
         maintenance: [
           { id: 'service', title: 'Servis motor', dueDate: addDays(now, 3), cost: 250000, repeat: 'none' },
         ],
@@ -134,6 +138,7 @@ function sample() {
       privateWallets: [],
       notified: {},
       zakatConfig: {
+        fitrahPeople:4, fitrahRiceKg:2.5, fitrahRate:45000,
         tracker: true,
         haulStart: addDays(now, -290),
         goldPricePerGram: 2000000,
@@ -198,5 +203,50 @@ export function demoProfile(page) {
       document.documentElement.dataset[key] = active ? value : '';
       button.setAttribute('aria-pressed', String(active));
     };
+  }
+}
+
+const copy=(id,en)=>lang==='en'?en:id;
+export function demoRouteInfo(route) {
+  const plan=routePlan(route,'free');
+  if(plan || route==='automation') {
+    const tier=plan || 'Premium';
+    return {tier:tier.toLowerCase(),label:tier,plan:tier,description:copy('Jelajahi tampilan asli dengan data contoh. Akses penuh untuk catatan pribadi mengikuti paket; pembelian belum dibuka.','Explore the actual interface with sample data. Full access to personal records follows the plan; purchases are not open yet.')};
+  }
+  if(route==='advisor') return {tier:'trial',label:copy('Uji coba','Trial'),description:copy('Lihat contoh alur diskusi. Tidak ada pesan yang dikirim atau koin yang digunakan di demo. Masuk untuk mencoba AI Ragad dengan 5 koin gratis akun baru.','Preview a discussion. No messages are sent and no coins are spent in demo. Sign in to try Ragad AI with 5 free coins for new accounts.')};
+  if(route==='integrations') return {tier:'unavailable',label:copy('Belum aktif','Not active'),description:copy('Lihat cara integrasi akan bekerja. Bot dan sinkronisasi Telegram belum dibuka untuk umum.','See how the integration will work. Telegram bot and sync are not publicly available yet.')};
+  if(route==='data') return {tier:'preview',label:copy('Pratinjau','Preview'),description:copy('Tampilan asli impor, ekspor dan cadangan. Berkas nyata, pemulihan dan penghapusan data tidak diperbolehkan di demo.','Preview actual import, export and backup. Real files, restoration and data removal are not allowed in demo.')};
+  return null;
+}
+export function demoBadge(route) {
+  if(!demo)return '';
+  const info=demoRouteInfo(route);
+  return info?' <small class="nav-tier" data-tier="'+info.tier+'">'+info.label+'</small>':'';
+}
+const disable=(root,selectors)=>root.querySelectorAll(selectors).forEach(el=>{
+  el.disabled=true;
+  el.title=copy('Terkunci di demo','Locked in demo');
+});
+export function decorateDemoRoute(page,route) {
+  if(!demo)return;
+  const info=demoRouteInfo(route);
+  if(!info)return;
+  page.querySelector('.demo-route-note')?.remove();
+  const cta=info.plan
+    ? '<a class="btn soft" href="'+planPageLink(info.plan)+'">'+copy('Bandingkan '+info.plan,'Compare '+info.plan)+ic('right')+'</a>'
+    : route==='advisor' ? '<a class="btn soft" href="index.html?start=login">'+copy('Masuk untuk mencoba','Sign in to try')+ic('right')+'</a>'
+    : '';
+  page.insertAdjacentHTML('afterbegin','<section class="demo-route-note" data-tier="'+info.tier+'"><span class="demo-route-icon">'+ic('lock')+'</span><div><b>'+info.label+' &middot; '+copy('Pratinjau demo','Demo preview')+'</b><p>'+info.description+'</p></div>'+cta+'</section>');
+  // Keep the real page visible, including locked actions, while allowing read-only navigation.
+  if(route==='goals'){
+    disable(page,'#add-goal,#boost-set,[data-edit],[data-add],[data-boost]');
+    const top=document.querySelector('#tb-goal');
+    if(top)top.disabled=true;
+  }
+  if(route==='calendar')disable(page,'#event-form input,#event-form select,#event-form textarea,#event-form button,[data-edit-event],[data-delete-event]');
+  if(route==='maintenance')disable(page,'#maintenance-form input,#maintenance-form select,#maintenance-form textarea,#maintenance-form button,[data-edit-maintenance],[data-delete-maintenance],[data-complete-maintenance]');
+  if(route==='couple'){
+    disable(page,'form input,form select,form textarea,form button,[data-edit-moment],[data-delete-moment],[data-edit-journal],[data-delete-journal],[data-edit-link],[data-delete-link]');
+    page.querySelectorAll('a[target="_blank"]').forEach(a=>{a.removeAttribute('href');a.setAttribute('aria-disabled','true')});
   }
 }

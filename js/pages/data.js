@@ -1,6 +1,7 @@
 // Impor & Ekspor page: Excel / CSV import, CSV export, backup / restore.
 import { checkFile, cleanItems, cleanMeta, calendarDate, restoreRules, LIMITS } from '../core/sanitize.js';
 import * as db from '../core/db.js';
+import { demo } from '../config/demo.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr } from '../core/i18n.js';
 import { monthName, num, today } from '../core/format.js';
@@ -96,6 +97,10 @@ export function renderData(page) {
       <p class="small muted">${state.items.length ? tr('{n} transaksi tersimpan di perangkat ini, dari {a} sampai {b}.', { n: num(state.items.length), a: monthName(ms.at(-1)), b: monthName(ms[0]) }) : tr('Belum ada data tersimpan.')}</p>
     </div><details class="card reset-panel"><summary>${tr('Hapus semua data')} · ${tr(cloud.isFamilyWorkspace() ? 'Keluarga' : 'Pribadi')}</summary>
       <button class="btn danger block" id="wipe" style="margin-top:14px">${ic('trash')}${tr('Hapus semua data')}</button></details>`;
+  if(demo){
+    page.querySelectorAll('button,input').forEach(el=>{el.disabled=true;el.title=tr('Terkunci di demo');});
+    return; // No drop/input/restore/export handlers for preview files.
+  }
   let mode = 'merge';
   $$('#imode button', page).forEach((b) => b.addEventListener('click', () => { mode = b.dataset.v; $$('#imode button', page).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
   const status = $('#istatus');

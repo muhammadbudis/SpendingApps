@@ -352,13 +352,13 @@ async function run() {
     assert(await p.isVisible('#month'));
     await p.goto(origin + '/index.html?demo=1#reports');
     await click('.report-switch button:last-child');
-    await p.waitForSelector('#save-good:enabled');
+    await p.waitForSelector('#save-good:disabled');
     assert(!await p.isVisible('#export-btn'));
     assert.equal(await p.locator('.giving-row').count(),4);
     assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1));
-    const [card] = await Promise.all([p.waitForEvent('download'),click('#save-good')]);
-    assert.equal(card.suggestedFilename(),'ragad-kebaikan.png');
-    assert.equal(fs.readFileSync(await card.path()).subarray(1,4).toString(),'PNG');
+    assert(await p.locator('#save-good').isDisabled());
+    assert(await p.locator('#share-good').isHidden());
+    assert.match(await p.locator('.share-good [role=status]').innerText(),/terkunci di demo|locked in demo/);
     await click('.report-switch button:first-child');
     assert(await p.isVisible('#export-btn'));
     await p.goto(origin + '/index.html?demo=1#home');

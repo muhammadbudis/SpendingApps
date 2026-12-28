@@ -1,5 +1,6 @@
 import { t as tr, locale } from '../core/i18n.js';
 import { LIMITS, validRule } from '../core/sanitize.js';
+import { demo } from '../config/demo.js';
 import { hasAutomation, premiumLink } from '../config/edition.js';
 import { getKV, updateAutomation, workspaceKey } from '../core/db.js';
 import { newId, walletBalances } from '../core/model.js';
@@ -103,7 +104,7 @@ function processRules(rules, items, edit) {
 }
 
 async function run(edit) {
-  if (!hasAutomation) return;
+  if (demo || !hasAutomation) return;
   try {
     const tomorrow = shiftDay(today(), 1);
     const result = await updateAutomation(
@@ -139,7 +140,7 @@ async function run(edit) {
 
 let automationStarted = false;
 export function initAutomation() {
-  if (!hasAutomation || automationStarted) return;
+  if (demo || !hasAutomation || automationStarted) return;
   automationStarted = true;
   const tick = () => { if (!document.hidden) run(); };
   tick();
@@ -155,7 +156,7 @@ export async function renderAutomation(page) {
   const root = document.createElement('div');
   root.className = 'automation';
   page.replaceChildren(root);
-  if (!hasAutomation) {
+  if (demo || !hasAutomation) {
     root.innerHTML = `<section class="card automation-preview"><div><span class="tag">Premium</span>
       <h2>${tr('Catat tagihan rutin secara otomatis')}</h2>
 

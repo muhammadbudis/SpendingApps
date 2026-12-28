@@ -1,4 +1,5 @@
 import { requiredPlan } from '../config/edition.js';
+import { demo } from '../config/demo.js';
 import { locale, t as tr } from '../core/i18n.js';
 import { dayLabel, money, today, isHidden } from '../core/format.js';
 import { state, allWallets } from '../core/state.js';
@@ -153,7 +154,8 @@ export function renderZakat(page) {
       }</details>
     </section>
     </div>
-    <details class="card mvp-form"><summary>Zakat fitrah</summary>
+    <details class="card mvp-form"><summary>Zakat fitrah${demo?' &middot; Premium':''}</summary>
+      ${demo?`<div class="demo-route-note fitrah-preview" data-tier="premium"><span class="demo-route-icon">${ic('lock')}</span><div><b>Premium &middot; ${locale()==='en-GB'?'Demo preview':'Pratinjau demo'}</b><p>${locale()==='en-GB'?'Sample calculation only. Saving, recording payment and reminders are locked in demo.':'Perhitungan contoh saja. Penyimpanan, pencatatan pembayaran dan pengingat terkunci di demo.'}</p></div><a class="btn soft" href="./paket.html?plan=premium#paket">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a></div>`:''}
     <section class="zakat-calc">
       <div class="card-head"><h2>${tr('Zakat Fitrah')}</h2></div>
       <div class="zakat-kpis">
@@ -235,7 +237,22 @@ export function renderZakat(page) {
     bind('confirm-haul', () => ({
       confirmed: { date: z.due, price: Number(val('past-price')), wealth: Number(val('past-wealth')) },
     }));
-  if (!locked) bind('fitrah', () => ({
+  if (demo && !locked) {
+    const form=$('#fitrah',page);
+    form.querySelectorAll('button,#zk-eid-date,#zk-eid-time,#zk-reminder').forEach(el=>el.disabled=true);
+    page.querySelector('[data-charity=fitrah]')?.setAttribute('disabled','');
+    const fields=['#zk-people','#zk-rice','#zk-fitrah'];
+    const update=()=>{
+      const values=fields.map(id=>$(id,page));
+      if(values.some(el=>!el.value||!el.validity.valid)) return;
+      const [n,rice,rate]=values.map(el=>Number(el.value));
+      const nodes=form.closest('details').querySelectorAll('.zakat-kpis b');
+      nodes[0].textContent=n;nodes[1].textContent=(n*rice).toLocaleString(locale())+' kg';nodes[2].innerHTML=rate?money(n*rate):tr('Belum diatur');
+    };
+    fields.forEach(id=>$(id,page).addEventListener('input',update));
+    form.addEventListener('submit',event=>event.preventDefault());
+  }
+  if (!demo && !locked) bind('fitrah', () => ({
     fitrahPeople: $('#zk-people', page).value,
     fitrahRiceKg: $('#zk-rice', page).value,
     fitrahRate: $('#zk-fitrah', page).value,

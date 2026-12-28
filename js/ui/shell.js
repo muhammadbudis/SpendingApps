@@ -1,7 +1,7 @@
 import { requiredPlan } from '../config/edition.js';
 import { renderSummary } from '../pages/summary.js';
 import { renderDemoHome } from '../features/demo-home.js';
-import { demoProfile } from '../features/demo.js';
+import { demoProfile, demoBadge, decorateDemoRoute } from '../features/demo.js';
 import { demo } from '../config/demo.js';
 import { observe } from '../features/zakat.js';
 // Routes, bottom nav / sidebar, top bar, render() and toast().
@@ -73,7 +73,7 @@ export function renderNav() {
   const previousY = oldList?.scrollTop || 0;
   const focusedHref = document.activeElement?.closest('#nav a')?.getAttribute('href');
   const item = (r, icon, label, cls = '') =>
-    `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && !['home','tx','reports'].includes(ROUTES[route].nav)) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
+    `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && !['home','tx','reports'].includes(ROUTES[route].nav)) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span>${demoBadge(r)}</a>`;
   $('#nav').innerHTML = `
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span></div>
     <label class="side-search side-only">${ic('search')}<input type="search" placeholder="${tr("Cari menu")}" aria-label="${tr("Cari menu")}"></label>
@@ -93,6 +93,7 @@ export function renderNav() {
     <div class="side-bottom side-only"><div class="side-label">${tr('Keluarga')}</div>
       ${item('family', 'home', 'Family Hub')}
       ${item('zakat', 'gift', 'Zakat & Kebaikan')}
+      ${demo ? item('calendar','calendar','Kalender & Agenda')+item('maintenance','refresh','Perawatan Rumah')+item('couple','heart','Berdua & Jurnal') : ''}
       <div class="side-label">${tr('Pengaturan')}</div>
       ${item('categories', 'grid', 'Kelola kategori')}
       ${item('data', 'data', 'Impor & Ekspor')}
@@ -101,10 +102,7 @@ export function renderNav() {
     </div>
     ${accountChip()}
     ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
-  if (demo) {
-    for(const r of ['advisor','automation','data','integrations']) $('#nav a[href="#'+r+'"]')?.remove();
-    $('#nav a[href="#settings"] span').textContent=tr("Profil demo");
-  }
+
   const search=$('#nav input[type=search]');
   const filterLinks = $$('#nav .rag-nav-scroll a');
   search.oninput=()=>{
@@ -178,7 +176,7 @@ export function renderTop(extra = '') {
   }
   if (route === 'reports') sub = tr('Analisa kebiasaan keuanganmu.');
   if(route==='summary') sub=tr("Dompet dan kalender transaksi");
-  if(demo && route==='settings') title=tr("Profil demo");
+
   if(demo && route==='home'){
     title=tr("Halo, Keluarga Aruna");
     sub=new Date().toLocaleDateString(locale(),{dateStyle:'full'});
@@ -198,18 +196,20 @@ export function renderTop(extra = '') {
   if (route === 'tx') extra = `<button class="tb-btn direct-bulk" id="paste-grid">${ic('grid')}<span>${tr('Tempel tabel')}</span></button>` + extra;
   if (route === 'goals') extra = `<button class="tb-btn tb-scan" id="tb-goal" aria-label="${tr('Buat target')}" title="${tr('Buat target')}">${ic('plus')}<span>${tr('Buat target')}</span></button>` + extra;
   $('#topbar').innerHTML = `${back}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
-  if(demo) $('#tb-scan')?.remove();
+  if(demo){const scan=$('#tb-scan');if(scan){scan.disabled=true;scan.title=locale()==='en-GB'?'Locked in demo':'Terkunci di demo';}}
   $('#hide-btn').onclick = toggleHidden;
   $('#menu-btn').onclick = openDrawer;
-  $('#export-btn')?.addEventListener('click', exportPeriod);
+  if(demo && $('#export-btn')){$('#export-btn').disabled=true;$('#export-btn').title=locale()==='en-GB'?'Locked in demo':'Terkunci di demo';}
+  else $('#export-btn')?.addEventListener('click', exportPeriod);
   $('#tb-add')?.addEventListener('click', () => openTxSheet());
   $('#paste-grid')?.addEventListener('click', () => $('#tb-bulk').click());
   $('#tb-bulk')?.addEventListener('click', () => {
     $('#tb-add-menu')?.removeAttribute('open');
     import('../pages/transaction-form.js').then((m) => m.openBulkTxSheet());
   });
-  $('#tb-goal')?.addEventListener('click', () => import('../pages/goals.js').then((m) => m.openGoalSheet()));
+  $('#tb-goal')?.addEventListener('click', () => {if(!demo)import('../pages/goals.js').then((m) => m.openGoalSheet());});
   $('#tb-scan')?.addEventListener('click', () => {
+    if(demo)return;
     $('#tb-add-menu')?.removeAttribute('open');
     import('../features/receipt/scan.js').then((m) => m.openScanSheet());
   });
@@ -230,8 +230,15 @@ export function render() {
     pg.innerHTML = emptyState(r.title, locale()==='en-GB' ? 'Available with '+plan : 'Tersedia mulai paket '+plan,
       `<a class="btn primary" href="${planPageLink(plan)}">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a> <a class="btn soft" href="${planPageLink(plan,'waitlist')}">${locale()==='en-GB'?'Notify me at launch':'Kabari saat dibuka'}</a>`);
   }
-  else if(demo && ['more','settings','advisor','automation','data'].includes(route)) demoProfile(pg);
-  else r.render(pg);
+  else if(demo && ['more','settings'].includes(route)) demoProfile(pg);
+  else {
+    const initialRoute=route;
+    const ready=r.render(pg);
+    if(demo){
+      decorateDemoRoute(pg,initialRoute);
+      if(ready?.then)ready.then(()=>{if(route===initialRoute)decorateDemoRoute(pg,initialRoute);});
+    }
+  }
   pg.insertAdjacentHTML('afterbegin', pagerDots());
   if (state.slideDir) { pg.classList.remove('slide-left', 'slide-right'); void pg.offsetWidth; pg.classList.add('slide-' + state.slideDir); state.slideDir = ''; }
 }

@@ -2,6 +2,7 @@ import { t as uiText, locale as uiLocale } from "../core/i18n.js";
 import { groupRows } from './budget-model.js';
 import { lang } from '../core/i18n.js';
 import { Z } from '../config/zakat-config.js';
+import { demo } from '../config/demo.js';
 import { state, allWallets } from '../core/state.js';
 import { money, today, isHidden } from '../core/format.js';
 import { esc } from '../core/utils.js';
@@ -152,6 +153,7 @@ export function prepareGivingCard(page) {
   const share=page.querySelector('#share-good');
   const status=page.querySelector('.share-good [role=status]');
   save.disabled=true;
+  if(demo){status.textContent=en?'Download and sharing are locked in demo.':'Unduh dan bagikan terkunci di demo.';return;}
   canvas.toBlob(blob=>{
     if(!blob){status.textContent=en?'Image unavailable':'Gambar belum tersedia';return;}
     const file=new File([blob],'ragad-kebaikan.png',{type:'image/png'});

@@ -387,3 +387,16 @@
 .page .hero .pill b:has(.hidden-amt) {
   white-space: nowrap;
 }
+
+/* Distinguish sample screens from real plan entitlements. */
+.demo-route-note {display:flex;align-items:center;gap:12px;padding:14px 16px;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 5px 16px rgba(0,0,0,.04)}
+.demo-route-icon {display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;color:#91661c;background:#f7eccc}
+.demo-route-icon svg{width:19px;height:19px}
+.demo-route-note>div {flex:1;min-width:0}
+.demo-route-note b {font-size:.9rem}
+.demo-route-note p {margin:3px 0 0;font-size:.78rem;line-height:1.5;color:var(--muted)}
+.demo-route-note .btn {white-space:nowrap;flex:none;font-size:.78rem}
+.demo-route-note[data-tier=unavailable] .demo-route-icon,.demo-route-note[data-tier=preview] .demo-route-icon {background:#e0ebe4;color:#285c4c}
+.demo-mode #page button:disabled,.demo-mode #page input:disabled,.demo-mode #page select:disabled,.demo-mode #page textarea:disabled {cursor:not-allowed}
+.ta-demo-response{margin:12px 0}
+@media(max-width:640px){.demo-route-note{flex-wrap:wrap;padding:12px}.demo-route-note>div{flex:1 1 75%}.demo-route-note .btn{margin-left:50px}}

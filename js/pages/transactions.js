@@ -5,6 +5,7 @@ import * as cloud from '../services/cloud.js';
 import { lang, t as tr } from '../core/i18n.js';
 import { openQuickTxSheet, openTxSheet } from './transaction-form.js';
 import { telegramEntryHtml } from '../features/telegram.js';
+import { demo } from '../config/demo.js';
 import { money, num, today } from '../core/format.js';
 import { periodLabel } from '../core/periods.js';
 import { periodBar } from '../ui/period-bar.js';
@@ -43,7 +44,7 @@ export function filtered() {
 }
 const quickEntry = () => `<button type="button" id="tx-quick" class="card quick-tx-trigger"><span class="quick-tx-mark">${ic("edit")}</span><span class="quick-tx-copy"><b>${lang === "en" ? "Quick entry" : "Catat cepat"}</b><small>${lang === "en" ? "Type groceries 50k, for example" : "Ketik belanja 50rb, misalnya"}</small></span>${ic("right")}</button>`;
 const captureEntries = () => {
-  const telegram=telegramEntryHtml();
+  const telegram=demo?`<a id="tx-telegram-link" class="card quick-tx-trigger telegram-entry" href="#integrations"><span class="quick-tx-mark telegram-mark">${ic('telegram')}</span><span class="quick-tx-copy"><b>${tr('Catat lewat Telegram')}</b><small>${tr('Belum aktif')} &middot; ${lang==='en'?'Demo preview':'Pratinjau demo'}</small></span>${ic('right')}</a>`:telegramEntryHtml();
   return telegram ? `<div class="capture-entries">${quickEntry()}${telegram}</div>` : quickEntry();
 };
 const bindQuickEntry = page => $('#tx-quick', page).addEventListener('click', openQuickTxSheet);
