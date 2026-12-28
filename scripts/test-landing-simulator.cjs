@@ -105,6 +105,10 @@ const server = http.createServer(preview);
     assert.equal(await p.locator('#hitung .pay-links a').getAttribute('href'),'./index.html?demo=1#budgets');
     assert.equal(await p.locator('.pay-copy .pay-actions a').first().getAttribute('href'),'./index.html?start=1');
     assert.equal(await p.locator('#fitur [data-tier=basic]').count(),2);
+    assert.equal(await p.locator('.premium-tile').count(),3);
+    assert.deepEqual(await p.locator('.premium-tile').evaluateAll(cards=>cards.map(c=>c.getAttribute('href'))),['./index.html?demo=1#zakat','./index.html?demo=1#advisor','./index.html?demo=1#integrations']);
+    assert.match(await p.locator('.premium-tile').last().innerText(),/Not active/i);
+    assert.match(await p.locator('.premium-tile').nth(1).innerText(),/Not live AI/);
     assert.equal(await p.locator('.feature-demo-cta a').innerText(),'Explore all demo menus');
     assert.match(await p.locator('#fitur > p').last().innerText(),/Paid features are shown as previews/);
     for (const width of [320,390,768,1280,1440]) {
@@ -114,6 +118,7 @@ const server = http.createServer(preview);
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1), 'page overflow at '+width);
       assert(await p.locator('#hitung').evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'simulator overflow at '+width);
       assert(await p.locator('#flow-motion').evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'motion graphic overflow at '+width);
+      assert(await p.locator('.premium-showcase').evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'premium showcase overflow at '+width);
       const rhythm = await p.evaluate(()=>{const guide=document.getElementById('panduan'), demo=document.getElementById('demo'), feature=document.getElementById('fitur'), footer=document.querySelector('.lp-start'), header=document.querySelector('.lp-header-inner'); return {guideGap:demo.getBoundingClientRect().top-guide.getBoundingClientRect().bottom, featureGuideGap:guide.getBoundingClientRect().top-feature.getBoundingClientRect().bottom, footerGap:document.querySelector('.site-footer').getBoundingClientRect().top-footer.getBoundingClientRect().bottom, aligned:Math.abs(guide.getBoundingClientRect().left-demo.querySelector('.lp-wrap').getBoundingClientRect().left)<1, header:getComputedStyle(header).backgroundColor};});
       assert(rhythm.guideGap>=40, 'breathing room after guide at '+width);
       assert(rhythm.footerGap>=40, 'breathing room before footer at '+width);

@@ -45,8 +45,8 @@ const topics = [
     'Chat diproses di browser. Tutup panel untuk menghapus percakapan. Tanpa akun, catatan keuangan tersimpan di profil browser. Gunakan perangkat pribadi dan buat cadangan.',
     'Chat runs in the browser. Close the panel to clear the conversation. Without an account, records stay in the browser profile. Use a personal device and make backups.', './privasi.html','Privasi','Privacy'],
   ['zakat','zakat|nisab|haul|sedekah|fitrah|zakat tracker',
-    'Buka Zakat & Kebaikan untuk melihat estimasi dan memeriksa asumsi. Ragad tidak menerima atau menyalurkan dana. Untuk keputusan pribadi, konsultasikan dengan lembaga zakat resmi.',
-    'Open Zakat & Giving to review estimates and assumptions. Ragad does not collect or distribute funds. Ask an official zakat institution for individual guidance.', './index.html#zakat','Zakat & Kebaikan','Zakat & Giving'],
+    'Zakat & Kebaikan direncanakan sebagai fitur Premium untuk pengguna baru. Coba estimasi gratis dengan data contoh di demo. Ragad tidak menerima atau menyalurkan dana. Untuk keputusan pribadi, konsultasikan dengan lembaga zakat resmi.',
+    'Zakat & Giving is planned for Premium for new users. Try free estimates with sample data in the demo. Ragad does not collect or distribute funds. Ask an official zakat institution for individual guidance.', './index.html?demo=1#zakat','Zakat & Kebaikan','Zakat & Giving'],
   ['contact','hubungi cs|customer service|agen manusia|admin|email|hapus akun|refund|pengembalian dana|rekening|delete account|human support|contact support',
     'Tim CS dapat membantu lewat email di bawah. Sebutkan perangkat dan langkah yang bermasalah. Penghapusan akun atau pemeriksaan pembayaran tidak bisa dilakukan lewat chat.',
     'Use the email below to contact support. Include the device and steps that failed. Chat cannot delete accounts or verify payments.']

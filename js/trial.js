@@ -70,7 +70,7 @@ function selectPlan(plan) {
   document.getElementById('order-name').textContent = 'Ragad ' + plan;
   document.getElementById('order-price').textContent = price;
   document.getElementById('order-description').textContent = landingText(plan === 'Premium'
-    ? 'Termasuk fitur Basic, agenda keluarga, zakat fitrah dan otomasi tagihan.'
+    ? 'Termasuk fitur Basic, Zakat & Kebaikan, AI Ragad berbasis koin, rencana integrasi Telegram, agenda keluarga dan otomasi.'
     : 'Untuk mencatat belanja, mengatur anggaran, dan memantau tabungan keluarga.');
   dialog.dataset.selected = plan;
   document.getElementById('order-interest').href = planPageLink(plan, 'waitlist');

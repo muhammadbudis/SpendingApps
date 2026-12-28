@@ -66,7 +66,7 @@
             <a href="./index.html?start=1" class="lp-button pricing-primary">Mulai gratis</a>
             <a href="./index.html?demo=1" class="pricing-secondary">Coba demo gratis</a>
             <p class="pricing-card-desc">Untuk membangun kebiasaan mencatat dan menjaga anggaran sehari-hari.</p>
-            <ul><li>Transaksi manual</li><li>Anggaran per kategori</li><li>Saldo dan kalender transaksi</li><li>Nisab, haul dan catatan ZIS</li><li>Impor dan ekspor catatan</li></ul>
+            <ul><li>Transaksi manual</li><li>Anggaran per kategori</li><li>Saldo dan kalender transaksi</li><li>Simulasi belanja dasar</li><li>Impor dan ekspor catatan</li></ul>
           </article>
           <article class="lp-plan pricing-card" data-tier="basic" id="basic">
             <div class="pricing-tier"><p class="lp-plan-label">Basic</p><span class="pricing-badge">Rencana harga</span></div>
@@ -81,14 +81,14 @@
           </article>
           <article class="lp-plan lp-plan-premium pricing-card" id="premium" data-tier="premium">
             <div class="pricing-tier"><p class="lp-plan-label">Premium</p><span class="pricing-badge">Rencana harga</span></div>
-            <h2>Otomasi dan zakat keluarga</h2>
+            <h2>Keuangan keluarga lengkap</h2>
             <p class="lp-plan-price" data-price="premium">Rp49.000</p>
             <p class="pricing-price-meta">Sekali bayar untuk versi yang dibeli.</p>
             <small class="pricing-regular">Rencana harga reguler Rp59.000</small>
             <a class="lp-button pricing-primary" href="./paket.html?plan=premium#waitlist">Kabari saat dibuka</a>
             <button type="button" class="pricing-secondary" data-order="Premium">Lihat detail Premium</button>
-            <p class="pricing-card-desc">Untuk merencanakan kewajiban rutin dan zakat keluarga.</p>
-            <ul><li>Semua fitur Basic</li><li>Agenda dan jurnal keluarga</li><li>Aturan otomasi tagihan saat aplikasi aktif atau dibuka kembali</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li></ul>
+            <p class="pricing-card-desc">Tiga nilai tambah utama untuk keluarga: zakat, AI, dan catat melalui Telegram.</p>
+            <ul><li>Semua fitur Basic</li><li>Zakat & Kebaikan lengkap: nisab, haul, fitrah dan ZIS</li><li>AI Ragad (berbasis koin)</li><li>Integrasi Telegram (belum aktif)</li><li>Agenda keluarga dan otomasi tagihan</li></ul>
           </article>
         </div>
         <p class="pricing-offer-note">Harga perkenalan direncanakan untuk 7 hari setelah pembelian resmi dibuka. Belum ada tanggal pembukaan yang diumumkan.</p>
@@ -109,7 +109,9 @@
               <tbody>
                 <tr><th scope="row">Dompet, transaksi, dan anggaran</th><td class="included">Ya</td><td class="included">Ya</td><td class="included">Ya</td></tr>
                 <tr><th scope="row">Impor dan ekspor catatan</th><td class="included">Ya</td><td class="included">Ya</td><td class="included">Ya</td></tr>
-                <tr><th scope="row">Nisab, haul dan catatan ZIS</th><td class="included">Ya</td><td class="included">Ya</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Nisab, haul dan catatan ZIS</th><td class="excluded">Tidak</td><td class="excluded">Tidak</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">AI Ragad (berbasis koin)</th><td class="excluded">Tidak</td><td class="excluded">Tidak</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Integrasi Telegram (belum aktif)</th><td class="excluded">Tidak</td><td class="excluded">Tidak</td><td class="included">Rencana</td></tr>
                 <tr><th scope="row">Simulasi belanja dasar</th><td class="included">Ya</td><td class="included">Ya</td><td class="included">Ya</td></tr>
                 <tr><th scope="row">Laporan dan target tabungan</th><td class="excluded">Tidak</td><td class="included">Ya</td><td class="included">Ya</td></tr>
                 <tr><th scope="row">Agenda dan jurnal keluarga</th><td class="excluded">Tidak</td><td class="excluded">Tidak</td><td class="included">Ya</td></tr>
@@ -119,7 +121,8 @@
             </table>
           </div>
           <div class="pricing-access-notes">
-            <p><strong>AI Ragad:</strong> <span>Uji coba 5 koin bagi akun baru saat masuk. Top-up belum dibuka.</span></p>
+            <p><strong>AI Ragad:</strong> <span>AI Ragad untuk Premium menggunakan koin (1 pertanyaan = 1 koin), bukan akses tak terbatas. Akun yang memenuhi syarat mendapat 5 koin awal. Top-up belum dibuka.</span></p>
+            <p><strong>Telegram:</strong> <span>Integrasi Telegram direncanakan untuk Premium, tetapi belum aktif untuk umum. Pratinjau hanya memakai data contoh.</span></p>
             <p><strong>Keuangan pasangan:</strong> <span>Sinkronisasi antaranggota keluarga belum tersedia. Agenda keluarga bukan akses bersama antar akun.</span></p>
           </div>
         </section>
@@ -203,7 +206,7 @@
           <details><summary>Bagaimana memakai data di perangkat lain?</summary><p>Gunakan ekspor cadangan dan impor kembali pada perangkat tujuan.</p></details>
           <details><summary>Apakah Ragad terhubung langsung ke rekening bank?</summary><p>Tidak. Catat transaksi sendiri atau impor file yang didukung. Ragad tidak meminta ID maupun kata sandi rekening bank.</p></details>
           <details><summary>Apakah transaksi lama bisa diimpor?</summary><p>Ya. Ragad menerima file Excel atau CSV. Siapkan kolom tanggal, tipe transaksi, dan jumlah. Kolom lainnya opsional.</p></details>
-          <details><summary>Apakah biaya Saran AI sudah termasuk?</summary><p>Asisten AI sudah terintegrasi langsung di Ragad tanpa perlu kode API sendiri. Setiap akun baru mendapat 5 koin gratis (1 pertanyaan = 1 koin). Top-up koin belum dibuka.</p></details>
+          <details><summary>Apakah biaya Saran AI sudah termasuk?</summary><p>AI Ragad untuk Premium menggunakan koin (1 pertanyaan = 1 koin), bukan akses tak terbatas. Akun yang memenuhi syarat mendapat 5 koin awal. Top-up belum dibuka.</p></details>
         </div>
       </div>
     </section>
@@ -216,7 +219,7 @@
       <div class="order-switch" role="group" aria-label="Paket pilihan"><button type="button" data-plan="Basic">Basic</button><button type="button" data-plan="Premium">Premium</button></div>
       <div class="order-price" aria-live="polite"><b id="order-name"></b><strong id="order-price"></strong><p>Sekali bayar untuk versi yang dibeli.</p></div>
       <p id="order-description"></p>
-    </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Gratis</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Impor dan ekspor catatan</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Nisab, haul dan catatan ZIS</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Simulasi belanja dasar</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan dan target tabungan</th><td>-</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Agenda dan jurnal keluarga</th><td>-</td><td>-</td><td>Ya</td></tr><tr><th scope="row">Zakat fitrah keluarga</th><td>-</td><td>-</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>-</td><td>-</td><td>Ya</td></tr></tbody></table></div>
+    </div><table class="order-matrix"><caption>Fitur per paket</caption><thead><tr><th scope="col">Fitur</th><th scope="col">Gratis</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead><tbody><tr><th scope="row">Dompet, transaksi, dan anggaran</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Impor dan ekspor catatan</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Nisab, haul dan catatan ZIS</th><td>-</td><td>-</td><td>Ya</td></tr><tr><th scope="row">AI Ragad (berbasis koin)</th><td>-</td><td>-</td><td>Ya</td></tr><tr><th scope="row">Integrasi Telegram (belum aktif)</th><td>-</td><td>-</td><td>Rencana</td></tr><tr><th scope="row">Simulasi belanja dasar</th><td>Ya</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Laporan dan target tabungan</th><td>-</td><td>Ya</td><td>Ya</td></tr><tr><th scope="row">Agenda dan jurnal keluarga</th><td>-</td><td>-</td><td>Ya</td></tr><tr><th scope="row">Zakat fitrah keluarga</th><td>-</td><td>-</td><td>Ya</td></tr><tr><th scope="row">Aturan otomasi</th><td>-</td><td>-</td><td>Ya</td></tr></tbody></table></div>
     <p>Pembelian belum dibuka. Harga perkenalan direncanakan untuk 7 hari pertama. Selama beta, gunakan Gratis untuk satu akun. Sinkronisasi antaranggota keluarga belum tersedia.</p>
     <p>Selama beta, gunakan paket Gratis untuk mulai mencatat keuangan keluarga.</p>
     <a class="lp-button" id="order-interest" href="./paket.html?plan=both#waitlist">Kabari saat dibuka</a>
