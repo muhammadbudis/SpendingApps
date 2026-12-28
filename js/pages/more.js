@@ -9,18 +9,19 @@ import { hasBudget, monthBudget } from '../features/budget-model.js';
 import { netWorth } from './assets.js';
 import { ic } from '../ui/icons.js';
 import { telegramAvailabilityText } from '../features/telegram.js';
+import { requiredPlan } from '../config/edition.js';
 
 // ---------- more ----------
 export function renderMore(page) {
   const items = [
     ['advisor', 'spark', 'Saran AI', 'Premium'],
-    ['integrations','telegram','Integrasi Telegram', telegramAvailabilityText()],
+    ['integrations','telegram','Integrasi Telegram', (requiredPlan('integrations',state.startedFree)?'Premium &middot; ':'')+telegramAvailabilityText()],
     ['assets', 'wallet', 'Aset', tr('Kekayaan bersih {x}', { x: money(netWorth().total) })],
     ['automation', 'clock', 'Otomasi', 'Premium'],
     ['budgets', 'target', 'Anggaran', overBudgetCount() ? `<span class="neg">${tr('{n} anggaran lewat batas', { n: overBudgetCount() })}</span>` : (hasBudget(alertMonth()) ? tr('{n} pos anggaran bulan ini', { n: Object.keys(monthBudget(alertMonth())).length }) : `<span class="neg">${tr('Anggaran bulan ini belum dibuat')}</span>`)],
     ['goals', 'flag', 'Target Tabungan', tr('{n} target', { n: state.goals.length })],
     ['categories', 'grid', 'Kelola kategori', tr('Tambah, ubah, sembunyikan, hapus')],
-    ['zakat', 'gift', 'Zakat & Kebaikan', tr('Hitung zakat maal dan fitrah, lalu catat infaq atau sedekah melalui transaksi biasa.')],
+    ['zakat', 'gift', 'Zakat & Kebaikan', requiredPlan('zakat',state.startedFree)||tr('Hitung zakat maal dan fitrah, lalu catat infaq atau sedekah melalui transaksi biasa.')],
     ['family', 'home', 'Family Hub', tr('Kalender, agenda, perawatan rumah, jurnal, dan tautan penting.')],
     ['data', 'data', 'Impor & Ekspor', tr('Excel, CSV, backup')],
     ['settings', 'settings', 'Pengaturan', tr('Bahasa, tema, privasi')],

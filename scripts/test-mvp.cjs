@@ -81,6 +81,8 @@ async function run() {
     assert.equal(await p.evaluate(() => app.state.items.length),0);
     await click('#hide-btn');
     assert.equal(await p.locator('#plan-amount').count(),0);
+    // Exercise existing offline ZIS/haul records on a synthetic grandfathered ledger.
+    await p.evaluate(async()=>{await app.db.setKV('startedFree',false);app.state.startedFree=false;app.render();});
     await click('#income-now');
     await fill('#tamount', 200000000);
     await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
@@ -279,6 +281,8 @@ async function run() {
     await click('#stheme [data-v=light]');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await snap('burgundy');
+    // Restore the original fixture tier before testing conversion from demo to personal Free.
+    await p.evaluate(async()=>{await app.db.setKV('startedFree',true);app.state.startedFree=true;});
     await p.goto(origin + '/index.html?demo=1#home');
     await p.waitForSelector('#try-income');
     const count = () => p.evaluate(() => app.state.items.length);

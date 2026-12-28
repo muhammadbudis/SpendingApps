@@ -1,5 +1,7 @@
 import { t as uiText, lang } from "../core/i18n.js";
 import { routePlan, planPageLink } from "../config/catalog.js";
+import { requiredPlan } from "../config/edition.js";
+import { state } from "../core/state.js";
 import * as db from '../core/db.js';
 import { today, shiftMonth } from '../core/format.js';
 import { load } from '../core/state.js';
@@ -208,19 +210,20 @@ export function demoProfile(page) {
 
 const copy=(id,en)=>lang==='en'?en:id;
 export function demoRouteInfo(route) {
+  if(route==='advisor') return {tier:'premium',label:'Premium',plan:'Premium',description:copy('Pratinjau percakapan dengan data contoh, tanpa pesan nyata atau penggunaan koin. AI Ragad direncanakan sebagai fitur Premium bagi pengguna baru; koin tetap diperlukan.','Preview discussions with sample data, without real messages or coin use. AI Ragad is planned as a Premium feature for new users; coins are still required.')};
+  if(route==='integrations') return {tier:'premium',label:'Premium',plan:'Premium',description:copy('Fitur Premium yang direncanakan, belum aktif. Lihat contoh cara kerja draf transaksi dari chat pribadi; bot belum tersedia untuk umum.','Planned Premium feature, not active. See sample private-chat transaction drafts; the bot is not available to the public.')};
+  if(route==='zakat') return {tier:'premium',label:'Premium',plan:'Premium',description:copy('Pratinjau rencana fitur Premium untuk harta, nisab, haul dan catatan ZIS dengan data contoh. Kalkulator fitrah bisa dicoba; pengaturan, pembayaran dan pengingat tidak disimpan.','Preview planned Premium features for wealth, nisab, haul and giving history with sample data. Try the fitrah calculator; settings, payments and reminders are not saved.')};
   const plan=routePlan(route,'free');
   if(plan || route==='automation') {
     const tier=plan || 'Premium';
     return {tier:tier.toLowerCase(),label:tier,plan:tier,description:copy('Jelajahi tampilan asli dengan data contoh. Akses penuh untuk catatan pribadi mengikuti paket; pembelian belum dibuka.','Explore the actual interface with sample data. Full access to personal records follows the plan; purchases are not open yet.')};
   }
-  if(route==='advisor') return {tier:'trial',label:copy('Uji coba','Trial'),description:copy('Lihat contoh alur diskusi. Tidak ada pesan yang dikirim atau koin yang digunakan di demo. Masuk untuk mencoba AI Ragad dengan 5 koin gratis akun baru.','Preview a discussion. No messages are sent and no coins are spent in demo. Sign in to try Ragad AI with 5 free coins for new accounts.')};
-  if(route==='integrations') return {tier:'unavailable',label:copy('Belum aktif','Not active'),description:copy('Lihat cara integrasi akan bekerja. Bot dan sinkronisasi Telegram belum dibuka untuk umum.','See how the integration will work. Telegram bot and sync are not publicly available yet.')};
   if(route==='data') return {tier:'preview',label:copy('Pratinjau','Preview'),description:copy('Tampilan asli impor, ekspor dan cadangan. Berkas nyata, pemulihan dan penghapusan data tidak diperbolehkan di demo.','Preview actual import, export and backup. Real files, restoration and data removal are not allowed in demo.')};
   return null;
 }
 export function demoBadge(route) {
-  if(!demo)return '';
-  const info=demoRouteInfo(route);
+  const plan=requiredPlan(route,state.startedFree);
+  const info=demo?demoRouteInfo(route):plan?{tier:plan.toLowerCase(),label:plan}:null;
   return info?' <small class="nav-tier" data-tier="'+info.tier+'">'+info.label+'</small>':'';
 }
 const disable=(root,selectors)=>root.querySelectorAll(selectors).forEach(el=>{
@@ -238,6 +241,7 @@ export function decorateDemoRoute(page,route) {
     : '';
   page.insertAdjacentHTML('afterbegin','<section class="demo-route-note" data-tier="'+info.tier+'"><span class="demo-route-icon">'+ic('lock')+'</span><div><b>'+info.label+' &middot; '+copy('Pratinjau demo','Demo preview')+'</b><p>'+info.description+'</p></div>'+cta+'</section>');
   // Keep the real page visible, including locked actions, while allowing read-only navigation.
+  if(route==='zakat')disable(page,'[data-charity],#dates,#add-gold,#tracker button,#confirm-haul button');
   if(route==='goals'){
     disable(page,'#add-goal,#boost-set,[data-edit],[data-add],[data-boost]');
     const top=document.querySelector('#tb-goal');

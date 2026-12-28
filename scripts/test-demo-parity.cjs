@@ -22,6 +22,7 @@ const server=http.createServer(preview);
    await go(r);await p.waitForSelector('#page .empty');
    assert.match(await p.locator('#page .empty p').innerText(),/paket |Available with /);
   }
+  for(const r of ['zakat','advisor','integrations']){await go(r);await p.locator('.premium-lock a[href*="demo=1#'+r+'"]').waitFor();}
   await p.evaluate(async()=>{await app.db.putMany([{id:'personal-test-demo-parity',date:'2026-01-01',type:'income',amount:123456,wallet:'Private test',category:'Pemasukan',subcategory:'Gaji',note:'Only local account',createdAt:0,tags:[]}])});
   // Exercise the existing legacy-entitled PNG export in the isolated test only.
   await p.evaluate(async()=>{app.state.startedFree=false;app.state.items=await app.db.getAll();});await go('reports');
@@ -36,7 +37,7 @@ const server=http.createServer(preview);
   assert.equal(await p.locator('#week-review-open').count(),1,'demo home should match real dashboard');
   const demoNav=await p.locator('#nav .rag-nav-scroll a').evaluateAll(els=>els.map(x=>x.getAttribute('href')));
   assert(realNav.every(href=>demoNav.includes(href)),'every real menu is discoverable');
-  for(const [r,tier] of Object.entries({reports:'basic',goals:'basic',family:'premium',calendar:'premium',maintenance:'premium',couple:'premium',automation:'premium',advisor:'trial',integrations:'unavailable',data:'preview'})){
+  for(const [r,tier] of Object.entries({reports:'basic',goals:'basic',family:'premium',calendar:'premium',maintenance:'premium',couple:'premium',automation:'premium',advisor:'premium',integrations:'premium',zakat:'premium',data:'preview'})){
    assert.equal(await p.locator('#nav a[href="#'+r+'"] .nav-tier').getAttribute('data-tier'),tier);
   }
   const sampleCount=await p.evaluate(()=>app.state.items.length);
@@ -55,7 +56,7 @@ const server=http.createServer(preview);
   await go('advisor');await p.locator('.ta-card').first().click();await p.locator('.ta-demo-response').waitFor();assert.match(await p.locator('.ta-demo-response').innerText(),/bukan AI langsung|not live AI/);assert.equal(await p.locator('#ta-coin-btn').isDisabled(),true);
   await go('automation');await p.waitForSelector('.auto-sample input');await p.locator('.auto-sample input').fill('2027-01-01');assert((await p.locator('.auto-sample output').innerText()).length>0);assert.equal(await p.locator('#new-rule').count(),0);
   await go('integrations');await p.waitForSelector('#telegram-settings');assert.equal(await p.locator('#telegram-open').count(),0);assert.match(await p.locator('#telegram-settings').innerText(),/belum dibuka|not open yet/i);
-  await go('zakat');const fitrah=p.locator('#fitrah');await fitrah.locator('..').evaluate(el=>el.open=true);
+  await go('zakat');assert(await p.locator('[data-charity=mal]').isDisabled());assert(await p.locator('#tracker button').isDisabled());const fitrah=p.locator('#fitrah');await fitrah.locator('..').evaluate(el=>el.open=true);
   await fitrah.locator('#zk-people').fill('3');await fitrah.locator('#zk-rice').fill('2.5');await fitrah.locator('#zk-fitrah').fill('45000');assert.equal(await fitrah.locator('button[type=submit],button:not([type])').last().isDisabled(),true);assert.equal(await fitrah.locator('#zk-reminder').isDisabled(),true);assert.match(await p.locator('.fitrah-preview').innerText(),/Premium/);
   assert.equal(await p.evaluate(()=>app.state.items.length),sampleCount);
   await p.setViewportSize({width:360,height:800});
@@ -64,7 +65,7 @@ const server=http.createServer(preview);
   await p.keyboard.press('Escape');
   await p.evaluate(()=>localStorage.setItem('lang','en'));
   await p.goto(origin+'/index.html?demo=1#advisor');await p.reload();
-  await p.locator('.demo-route-note').first().waitFor();assert.match(await p.locator('.demo-route-note').first().innerText(),/Trial.*Demo preview/s);
+  await p.locator('.demo-route-note').first().waitFor();assert.match(await p.locator('.demo-route-note').first().innerText(),/Premium.*Demo preview/s);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);

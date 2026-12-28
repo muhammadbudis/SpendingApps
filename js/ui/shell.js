@@ -222,12 +222,12 @@ export function render() {
   renderTop();
   const pg = $('#page');
   document.documentElement.dataset.route = route;
-  observe(route === 'zakat' && !state.zakat.tracker)?.catch(() => toast('Gagal menyimpan riwayat haul.'));
+  if (!demo && !requiredPlan('zakat', state.startedFree)) observe(route === 'zakat' && !state.zakat.tracker)?.catch(() => toast('Gagal menyimpan riwayat haul.'));
   const plan = !demo && requiredPlan(route, state.startedFree);
   if (plan) {
     $('#tb-goal')?.remove();
     $('#export-btn')?.remove();
-    pg.innerHTML = emptyState(r.title, locale()==='en-GB' ? 'Available with '+plan : 'Tersedia mulai paket '+plan,
+    pg.innerHTML = plan === 'Premium' && ['zakat','advisor','integrations'].includes(route) ? premiumFeaturePreview(route) : emptyState(r.title, locale()==='en-GB' ? 'Available with '+plan : 'Tersedia mulai paket '+plan,
       `<a class="btn primary" href="${planPageLink(plan)}">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a> <a class="btn soft" href="${planPageLink(plan,'waitlist')}">${locale()==='en-GB'?'Notify me at launch':'Kabari saat dibuka'}</a>`);
   }
   else if(demo && ['more','settings'].includes(route)) demoProfile(pg);
@@ -243,10 +243,36 @@ export function render() {
   if (state.slideDir) { pg.classList.remove('slide-left', 'slide-right'); void pg.offsetWidth; pg.classList.add('slide-' + state.slideDir); state.slideDir = ''; }
 }
 
+
+function premiumFeaturePreview(feature) {
+  const en = locale() === 'en-GB', l = (id,enText) => en ? enText : id;
+  const info = {
+    zakat: {icon:'gift', title:l('Rencanakan zakat dengan tenang','Plan your zakat with confidence'),
+      intro:l('Satu ruang untuk memantau nisab, haul, fitrah dan kebaikan keluarga. Tetap boleh mencatat pemberian sebagai pengeluaran biasa di paket Gratis dan Basic.','One space to track nisab, haul, fitrah and family giving. Free and Basic users can still record giving as ordinary expenses.'),
+      benefits:[['chart',l('Pantau harta & nisab','Track wealth & nisab')],['calendar',l('Hitung haul dan pengingat','Calculate haul and reminders')],['gift',l('Catatan zakat, infak, sedekah dan fitrah','Zakat, infaq, alms and fitrah records')]]},
+    advisor: {icon:'bot', title:l('Teman berdiskusi soal anggaran','Your budgeting companion'),
+      intro:l('Gunakan ringkasan anggaran untuk berdiskusi tentang belanja dan rencana keuangan. Akun baru yang memiliki akses Premium mendapat 5 koin awal saat memakai AI; 1 pesan memakai 1 koin. Koin lama tetap tersimpan.','Discuss spending and financial plans using your budget summary. Eligible new Premium accounts receive 5 starter coins when using AI; 1 message costs 1 coin. Existing coins are retained.'),
+      benefits:[['spark',l('Tanyakan rencana belanja','Discuss spending plans')],['target',l('Tinjau alokasi anggaran','Review budget allocation')],['clock',l('Cari cara bertahan hingga gajian','Find ways to stretch funds until payday')]]},
+    integrations: {icon:'telegram', title:l('Catat lewat chat Telegram','Capture records from Telegram chat'),
+      intro:l('Premium yang direncanakan. Integrasi belum dibuka untuk umum dan belum menerima pesan atau mencatat transaksi.','Planned Premium feature. Integration is not open to the public and does not accept messages or record transactions yet.'),
+      benefits:[['mail',l('Kirim catatan di chat pribadi','Send a note in private chat')],['check',l('Tinjau draf sebelum simpan','Review drafts before saving')],['lock',l('Kamu tetap memegang kendali','You stay in control')]]}
+  }[feature];
+  return '<section class="card empty premium-lock" '+(feature==='integrations'?'id="telegram-settings"':'')+' data-feature="'+feature+'"><header class="premium-lock-head"><span class="premium-lock-icon">'+ic(info.icon)+'</span><span class="premium-lock-badge">'+ic('lock')+' Premium'+(feature==='integrations'?' &middot; '+l('Belum aktif','Not active'):'')+'</span></header><h2>'+info.title+'</h2><p>'+info.intro+'</p><ul class="premium-lock-benefits">'+info.benefits.map(([icon,label])=>'<li>'+ic(icon)+'<span>'+label+'</span></li>').join('')+'</ul><div class="premium-lock-actions"><a class="btn primary" href="index.html?demo=1#'+feature+'">'+l('Coba pratinjau demo','Try the demo preview')+'</a><a class="btn soft" href="'+planPageLink('premium')+'">'+l('Bandingkan paket','Compare plans')+'</a><a class="link small" href="'+planPageLink('premium','waitlist')+'">'+l('Kabari saat dibuka','Notify me at launch')+'</a></div><p class="small muted">'+l('Tersedia mulai paket Premium. Pembelian belum dibuka. Tidak ada pembayaran.','Available with Premium. Purchases are not open yet. No payment is collected.')+'</p></section>';
+}
+
 export function go() {
+  const previous = route;
   const h = location.hash.slice(1).split('?')[0];
   route = Object.hasOwn(ROUTES,h) ? h : 'home';
+  const page = $('#page');
+  page.classList.remove('route-enter','slide-left','slide-right');
+  const swipe = !!state.slideDir;
   render();
+  if (!swipe && route !== previous && matchMedia('(max-width:899px) and (prefers-reduced-motion:no-preference)').matches) page.classList.add('route-enter');
+  if(!page.dataset.motionBound){
+    page.dataset.motionBound='1';
+    page.addEventListener('animationend',e=>{if(e.target===page&&['ragad-route-in','ragad-swipe-next','ragad-swipe-prev','slideL','slideR'].includes(e.animationName)) page.classList.remove('route-enter','slide-left','slide-right');});
+  }
   window.scrollTo(0, 0);
 }
 

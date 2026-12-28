@@ -187,7 +187,7 @@ export function renderZakat(page) {
         </div>
     <button class="btn soft">${tr("Simpan pengaturan fitrah")}</button></form></details>
     <a href="privasi.html">${tr("Privasi dan syarat penggunaan")}</a>`;
-  const locked = requiredPlan('fitrah', state.startedFree);
+  const locked = !demo && requiredPlan('fitrah', state.startedFree);
   if (locked) {
     const details = page.querySelector('#fitrah').closest('details');
     details.innerHTML = `<summary>Zakat fitrah · Premium</summary><a class="btn soft" href="landing.html#paket">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a>`;
@@ -213,6 +213,7 @@ export function renderZakat(page) {
   function bind(id, values) {
     $('#' + id, page).onsubmit = async (e) => {
       e.preventDefault();
+      if (demo || requiredPlan('zakat',state.startedFree)) return;
       try {
         await saveTracking({ ...config, ...values() });
         eventCount('wealth_setup_completed');

@@ -139,7 +139,7 @@ async function run(){
     await visible('#nav .side-search input');
     const realSearch=p.locator('#nav .side-search input');
     assert.equal(await realSearch.getAttribute('placeholder'),'Search menu');
-    assert.equal(await p.locator('#nav .nav-tier:visible').count(),0);
+    for (const route of ['zakat','advisor','integrations']) assert.equal(await p.locator('#nav a[href="#'+route+'"] .nav-tier').innerText(),'Premium');
     await realSearch.fill('telegram');
     assert.equal(await p.locator('#nav .rag-nav-scroll a:visible').count(),1);
     assert.equal(await realSearch.evaluate(el=>getComputedStyle(el).outlineStyle),'none');

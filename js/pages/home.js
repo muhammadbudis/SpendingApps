@@ -8,6 +8,8 @@ import { allocation } from '../ui/allocation.js';
 import { validRule } from '../core/sanitize.js';
 import { getKV, workspaceKey } from '../core/db.js';
 import { hasAutomation, hasAdvisor, requiredPlan } from '../config/edition.js';
+import { demo } from '../config/demo.js';
+import { routePlan } from '../config/catalog.js';
 import { safeDailySpend, spendingHorizon } from '../features/safe-spend.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
@@ -33,6 +35,8 @@ const HOME_MODULES = [
   ['budgets', 'target', 'Anggaran', 'orange'],
   ['summary', 'chart', 'Ringkasan', 'blue'],
   ['integrations', 'telegram', 'Integrasi', 'blue'],
+  ['zakat', 'gift', 'Zakat & Kebaikan', 'gold'],
+  ['advisor', 'bot', 'AI Ragad', 'teal'],
   ['calendar', 'calendar', 'Agenda', 'green'],
   ['family', 'home', 'Family Hub', 'teal'],
 ];
@@ -41,7 +45,7 @@ function moduleLauncher() {
   return `<section class="home-modules card">
     <div class="card-head"><h2>${tr('Akses cepat')}</h2><a class="link" href="#more">${tr('Lainnya')} →</a></div>
     <div class="home-modules-grid">${HOME_MODULES.map(([route, icon, label, tone]) => {
-      const need = requiredPlan(route, state.startedFree);
+      const need = demo ? routePlan(route,'free') : requiredPlan(route, state.startedFree);
       const badge = need ? `<span class="mod-lock" title="${esc(need)}" aria-label="${esc(need)}">${ic('lock')}</span>` : '';
       return `<a class="home-module tone-${tone}" href="#${route}">
         <span class="home-module-icon">${ic(icon)}${badge}</span><span>${tr(label)}</span>
@@ -205,9 +209,10 @@ export function renderHome(page) {
   const days = ym === today().slice(0, 7) ? Number(today().slice(8)) : daysInMonth(ym);
   const avg = s.expense / Math.max(1, days);
   const change = prev.expense ? (s.expense - prev.expense) / prev.expense : 0;
-  const z = tracking();
-  const zakat = zakatCard(false, z);
-  const status = z.due ? 'Haul · ' + new Date(z.due+'T12:00:00').toLocaleDateString(locale(),{dateStyle:'medium'}) : !z.fresh ? tr("Periksa harga emas") : z.wealth >= z.nisab ? tr("Nisab tercapai") : tr("Belum mencapai nisab");
+  const charity = demo || !requiredPlan('zakat',state.startedFree);
+  const z = charity ? tracking() : null;
+  const zakat = charity ? zakatCard(false, z) : '';
+  const status = !charity ? 'Premium' : z.due ? 'Haul · ' + new Date(z.due+'T12:00:00').toLocaleDateString(locale(),{dateStyle:'medium'}) : !z.fresh ? tr("Periksa harga emas") : z.wealth >= z.nisab ? tr("Nisab tercapai") : tr("Belum mencapai nisab");
 
   page.innerHTML = `
     ${safeSpendCard()}
@@ -233,7 +238,7 @@ export function renderHome(page) {
       <a class="stat" href="#reports"><span>${ic('chart')}${tr('Arus kas bersih')}</span><b>${money(s.income - s.expense)}</b></a>
       <a class="stat" href="#reports"><span>${ic('list')}${tr('Rata-rata pengeluaran harian')}</span><b>${money(Math.round(avg))}</b></a>
     </div>
-    ${hasAdvisor ? advisorCard(ym) : ''}
+    ${hasAdvisor && !demo && !requiredPlan('advisor',state.startedFree) ? advisorCard(ym) : ''}
     ${prev.expense ? `<div class="insight"><span class="mi">${ic('spark')}</span><p>${tr('Pengeluaran {m} {dir} {p} dibanding bulan lalu. Rata-rata {avg} per hari.', {
       m: monthName(ym, 'long').split(' ')[0], dir: change >= 0 ? tr('naik') : tr('turun'),
       p: `<b>${Math.abs(Math.round(change * 100))}%</b>`, avg: `<b>${money(avg)}</b>`,
@@ -246,7 +251,7 @@ export function renderHome(page) {
       return `<div class="chart-pair">${donut}${bud}</div>${health}`;
     })()}
     </div>
-    <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}<div>${zakat}${homeGiving()}</div></div>`;
+    <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}<div>${zakat}${charity?homeGiving():''}</div></div>`;
   const views = sectionPicker('dashboardView', ['Ringkasan', 'Dompet', 'Analisis', 'Kebiasaan'],
     $$('.view-content', page).map(panel => [panel]));
   views.classList.add('view-switch');
@@ -262,7 +267,7 @@ export function renderHome(page) {
   firstBudget(page, ym);
   mountPurchase(page, ym, openTxSheet);
   if (hasAutomation) upcoming($('.next-bill', page));
-  if (hasAdvisor) bindAdvisor(page, s, ym);
+  if (hasAdvisor && !demo && !requiredPlan('advisor',state.startedFree)) bindAdvisor(page, s, ym);
   bindTxRows($('.overview-body', page));
   $$('[data-wallet]', page).forEach((a) => a.addEventListener('click', () => { resetFilter(); state.filter.wallet = a.dataset.wallet; }));
   $$('[data-budget]', page).forEach((b) => b.addEventListener('click', () => (location.hash = 'budgets')));

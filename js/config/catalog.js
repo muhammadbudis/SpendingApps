@@ -28,6 +28,6 @@ export function planPageLink(plan = 'both', section = 'paket') {
 
 export function routePlan(route, tier) {
   if (tier === 'legacy' || tier === 'premium') return '';
-  if (['family','calendar','maintenance','couple','fitrah'].includes(route)) return 'Premium';
+  if (['family','calendar','maintenance','couple','fitrah','zakat','advisor','integrations'].includes(route)) return 'Premium';
   return tier !== 'basic' && ['goals','reports'].includes(route) ? 'Basic' : '';
 }

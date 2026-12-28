@@ -3,6 +3,8 @@ import { Z, disclaimer } from '../config/zakat-config.js';
 import { evaluate, assetBasis, nextAnnual, days, hijriLabel } from './haul.js';
 import { money, today, isHidden } from '../core/format.js';
 import { state } from '../core/state.js';
+import { demo } from '../config/demo.js';
+import { requiredPlan } from '../config/edition.js';
 import { esc } from '../core/utils.js';
 import { cleanZakatConfig } from '../core/sanitize.js';
 import * as db from '../core/db.js';
@@ -40,6 +42,7 @@ export function tracking(config = state.zakat) {
   };
 }
 export async function saveTracking(config) {
+  if (demo || requiredPlan('zakat',state.startedFree)) throw Error('Premium required');
   const workspace = db.workspaceKey();
   const next = cleanZakatConfig({ ...config, tracker: true, snapshots: tracking(config).snapshots });
   await db.setKV('zakatConfig', next);
@@ -48,7 +51,7 @@ export async function saveTracking(config) {
   cloud.saveMeta();
 }
 export function observe(enable = false) {
-  if (state.sharedWorkspace || (!enable && !state.zakat.tracker)) return;
+  if (demo || requiredPlan('zakat',state.startedFree) || state.sharedWorkspace || (!enable && !state.zakat.tracker)) return;
   const { snapshots, fresh } = tracking();
   if (!enable && !fresh) return;
   // Firestore may reorder map keys. Compare the daily observation by value.

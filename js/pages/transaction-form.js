@@ -1,4 +1,5 @@
 import { demo } from '../config/demo.js';
+import { requiredPlan } from '../config/edition.js';
 import { Z } from '../config/zakat-config.js';
 import { givingFields, incomeResult } from '../features/giving.js';
 import { tracking, observe } from '../features/zakat.js';
@@ -139,6 +140,9 @@ export function openTxSheet(existing, preset = {}) {
   const v = existing
     ? { tags: [], time: '', ...existing, mode: modeOf(existing), privacy: existing.privacy || 'shared' }
     : { mode: 'expense', date: today(), time: nowTime(), wallet: last?.wallet || allWallets()[0]?.[0] || '', category: '', subcategory: '', toWallet: '', note: '', amount: 0, tags: [], ...preset, privacy: 'shared' };
+  const givingAllowed = () => !demo && !requiredPlan('zakat',state.startedFree);
+  // Keep archived ZIS fields editable on existing records; ordinary Free expenses still work.
+  if(!existing?.zis && !givingAllowed()){delete v.zis;delete v.recipient;delete v.asnaf;delete v.haulRef;}
   if (!v.mode) v.mode = modeOf({ type: v.type || 'expense', category: v.category });
   let amountText = v.amount ? num(v.amount) : '';
   const noteCounts = new Map();
@@ -279,7 +283,7 @@ export function openTxSheet(existing, preset = {}) {
           <button type="button" class="calc-btn" id="tcalc" aria-pressed="${ui.calc}" aria-label="${tr('Kalkulator')}" title="${tr('Kalkulator')}">${ic('calc')}</button></div>
         ${ui.calc ? `<p class="calc-prev" id="tprev">${preview}</p><div class="calcpad" id="tpad">${pad.map((k) => `<button type="button" data-k="${k}" class="${/[÷×−+=]/.test(k) ? 'op' : k === 'C' || k === '⌫' ? 'fn' : ''}${k === '=' ? ' eq' : ''}">${k}</button>`).join('')}</div>` : ''}
       </div>
-      ${v.mode === 'expense' ? walletChips('wallet', 'Dari dompet') + (v.zis ? '' : categoryBlock()) + givingFields(v) + `<div id="timpact">${impactHtml(v, existing)}</div>` : ''}
+      ${v.mode === 'expense' ? walletChips('wallet', 'Dari dompet') + (v.zis ? '' : categoryBlock()) + (givingAllowed() || existing?.zis ? givingFields(v) : `<p class="small muted">${lang==='en'?'Dedicated giving records require Premium; ordinary expenses remain available.':'Catatan pemberian khusus memerlukan Premium; pengeluaran biasa tetap tersedia.'}</p>`) + `<div id="timpact">${impactHtml(v, existing)}</div>` : ''}
       ${v.mode === 'income' ? walletChips('wallet', 'Ke dompet') + `<label class="tnext"><input type="checkbox" id="tnext" ${ui.next ? 'checked' : ''}><span><b>${tr('Terapkan ke periode berikutnya')}</b><small>${tr('Ini akan terhitung di {m}', { m: monthName(nextYm) })}</small></span></label>` + categoryBlock() : ''}
       ${v.mode === 'saving' || v.mode === 'transfer' ? walletChips('wallet', 'Dari dompet') + `<div class="tarrow">${ic('down')}</div>` + walletChips('toWallet', 'Ke dompet') : ''}
       ${v.mode === 'saving' ? savingBlock() : ''}
@@ -473,6 +477,7 @@ export function openTxSheet(existing, preset = {}) {
       ...(cloud.isFamilyWorkspace() ? { privacy: v.privacy } : {}),
     };
     if (type==='expense' && v.zis) {
+      if (!givingAllowed() && !existing?.zis) return fail(lang==='en'?'Dedicated giving records require Premium.':'Catatan pemberian khusus memerlukan Premium.');
       if (!v.recipient) return fail('Isi penerima atau kegiatan.');
       const giving=cleanGiving({...v,type});
       if (!giving.zis) return fail('Pilih salah satu dari delapan asnaf.');
@@ -485,7 +490,7 @@ export function openTxSheet(existing, preset = {}) {
     if (!Number.isSafeInteger(fee) || fee > LIMITS.amount) return fail('Biaya transfer tidak valid.');
     const goal = v.mode === 'saving' && !existing && !privateEntry(item) &&
       state.goals.find(g => g.name === v.subcategory);
-    const showImpact=!existing && type==='income' && !state.sharedWorkspace && state.settings.zakat!==false;
+    const showImpact=givingAllowed() && !existing && type==='income' && !state.sharedWorkspace && state.settings.zakat!==false;
     const before=showImpact?tracking().wealth:0;
     const first=!state.items.length;
     submitting = true;
@@ -855,8 +860,8 @@ export async function saveTx(item, existing, { fee = 0, goal } = {}) {
   if (index >= 0) state.items[index] = item;
   else state.items.push(...items);
   sortItems();
-  if (current() && !family && !state.zakat.tracker && !existing && item.type==='income') {
-    await observe(true).catch(()=>toast('Transaksi tersimpan. Pelacak belum tersimpan.'));
+  if (current() && !demo && !requiredPlan('zakat',state.startedFree) && !family && !state.zakat.tracker && !existing && item.type==='income') {
+    await Promise.resolve(observe(true)).catch(()=>toast('Transaksi tersimpan. Pelacak belum tersimpan.'));
     if (!current()) return;
   }
   if (ensureCats() || goal) cloud.saveMeta();

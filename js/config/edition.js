@@ -8,11 +8,17 @@ export const plans = {
 };
 
 const edition = plans.legacy;
+// Never enable the new production gate before verified grandfathering and server-side authorization.
+// This is a preview switch, not an entitlement source. Do not derive it from URL query flags.
+export const premiumCoreRollout = false;
+const premiumCoreRoutes = new Set(['zakat','advisor','integrations']);
+const premiumCorePreview = () => typeof location === 'undefined' || ['localhost','127.0.0.1','telegram-staging.example.invalid'].includes(location.hostname) || sandbox;
 
-// The installed edition determines access. Demo and older builds retain their features.
+// This is the local presentation gate, not a server authorization check. Older ledgers retain their rights.
 export function requiredPlan(route, startedFree = false) {
   const tier = (sandbox || startedFree) && edition === plans.legacy ? plans.free : edition;
   if (tier === plans.legacy || tier === plans.premium || paymentState === 'paid' || paymentState === 'complimentary') return '';
+  if (premiumCoreRoutes.has(route) && !premiumCoreRollout && !premiumCorePreview()) return '';
   return routePlan(route, tier === plans.basic || paymentState === 'basic' ? 'basic' : 'free');
 }
 export const hasCharityTools = edition.charity;
@@ -150,8 +156,8 @@ export function mountPlan(page, lang) {
     revoked: en ? 'Inactive' : 'Tidak aktif',
   }[paymentState];
   const intro = en
-    ? 'Recurring bills and built-in AI assistant (5 free coins on sign-in, no API key needed).'
-    : 'Otomasi tagihan dan Asisten AI bawaan (5 koin gratis saat masuk, tanpa kode API).';
+    ? 'Zakat & Giving, AI Ragad (coins required), recurring bills and family tools. Telegram is planned, not active.'
+    : 'Zakat & Kebaikan, AI Ragad (perlu koin), otomasi dan fitur keluarga. Telegram direncanakan, belum aktif.';
   card.innerHTML = `<div>${sandbox ? '<small>RAGAD · SANDBOX</small><h2>'+status+'</h2>' : '<h2>Ragad Premium</h2>'}<p>${sandbox && !paid ? 'Premium · ' : ''}${intro}</p></div><div class="plan-actions"></div>`;
   const controls = card.querySelector('.plan-actions');
   const button = (text, onClick) => {

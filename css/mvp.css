@@ -400,3 +400,20 @@
 .demo-mode #page button:disabled,.demo-mode #page input:disabled,.demo-mode #page select:disabled,.demo-mode #page textarea:disabled {cursor:not-allowed}
 .ta-demo-response{margin:12px 0}
 @media(max-width:640px){.demo-route-note{flex-wrap:wrap;padding:12px}.demo-route-note>div{flex:1 1 75%}.demo-route-note .btn{margin-left:50px}}
+
+/* Paid feature previews: separate benefit statement from unavailable operation. */
+.premium-lock {text-align:left;align-items:stretch;gap:14px;max-width:640px;margin:10px auto;width:100%;padding:clamp(16px,3vw,28px)}
+.premium-lock-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.premium-lock-icon {display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:color-mix(in srgb,var(--primary) 12%,var(--surface));color:var(--primary)}
+.premium-lock-icon .i {width:29px;height:29px}
+.premium-lock-badge {display:inline-flex;align-items:center;gap:4px;font-size:.75rem;padding:7px 10px;border-radius:999px;background:#f7eccc;color:#774f14;font-weight:700}
+.premium-lock-badge .i {width:15px;height:15px}
+.premium-lock h2 {margin:0;text-align:left;font-size:clamp(1.25rem,4.5vw,1.65rem)}
+.premium-lock p {margin:0;text-align:left;line-height:1.6;color:var(--muted)}
+.premium-lock-benefits {list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.premium-lock-benefits li {display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.9rem;min-width:0}
+.premium-lock-benefits li .i {color:var(--primary);width:21px;height:21px;flex:none}
+.premium-lock-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.premium-lock-actions .btn {flex:1 1 145px;justify-content:center}
+.premium-lock-actions .link {flex-basis:100%;text-align:center;padding:6px}
+@media(max-width:370px){.premium-lock-actions .btn{flex-basis:100%}}

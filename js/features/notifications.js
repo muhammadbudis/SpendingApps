@@ -1,4 +1,5 @@
 import { tracking } from './zakat.js';
+import { requiredPlan } from '../config/edition.js';
 import { today } from '../core/format.js';
 import { days } from './haul.js';
 // Notifications: decides what to tell the user (via js/shared/notify-rules.js) and shows it
@@ -45,8 +46,9 @@ export async function runChecks() {
   if (!rules || running) return;
   running = true;
   try {
-    const list = rules.compute({ items: state.items, settings: state.settings, mbudgets: state.mbudgets, cats: state.cats, assets: state.assets, goals: state.goals, zakatConfig: state.zakat, lang });
-    if (!state.sharedWorkspace && state.zakat.tracker) {
+    const charity = !requiredPlan('zakat', state.startedFree);
+    const list = rules.compute({ items: state.items, settings: state.settings, mbudgets: state.mbudgets, cats: state.cats, assets: state.assets, goals: state.goals, zakatConfig: charity ? state.zakat : {}, lang });
+    if (charity && !state.sharedWorkspace && state.zakat.tracker) {
       const z=tracking();
       for (const [kind,date,label] of [['haul',z.due,'Haul'],['annual',z.annual,'Tanggal zakat tahunan']]) {
         if (!date) continue;

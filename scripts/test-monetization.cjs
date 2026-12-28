@@ -111,6 +111,9 @@ const server=http.createServer((req,res)=>preview(req,res));
   await p.goto(origin+'/index.html#goals');
   await p.waitForSelector('#page a[href*="plan=basic#waitlist"]');
   await p.goto(origin+'/index.html#advisor');
+  await p.waitForSelector('.premium-lock a[href*="demo=1#advisor"]');
+  // Verify the previously entitled unsigned composer independently of the new gate.
+  await p.evaluate(()=>{app.state.startedFree=false;app.render();});
   await p.waitForSelector('.ta-wrap');
   if(await p.locator('#welcome').isVisible()) await p.locator('#wl-skip').click();
   await p.waitForSelector('#welcome',{state:'hidden'});

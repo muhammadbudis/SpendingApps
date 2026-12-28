@@ -3,6 +3,8 @@
 // 2x2 action-card welcome screen, collapsible archive drawer, 2x2 coin top-up modal,
 // and strict XSS-safe rendering backed by Cloudflare Workers AI + D1 coin ledger.
 import { lang } from '../core/i18n.js';
+import { requiredPlan } from '../config/edition.js';
+import { planPageLink } from '../config/catalog.js';
 import { demo } from '../config/demo.js';
 import { money, today } from '../core/format.js';
 import { latestMonth, monthStats, state } from '../core/state.js';
@@ -66,6 +68,7 @@ async function saveThreads(threads) {
 }
 
 export async function renderAdvisor(page) {
+  if (!demo && requiredPlan('advisor',state.startedFree)) return;
   const user = demo ? null : currentUser();
   const month = latestMonth();
   const stats = monthStats(month);
@@ -237,7 +240,7 @@ export async function renderAdvisor(page) {
             <small>${esc(desc)}</small>
           </button>`).join('')}
         </div>
-        ${user ? '' : `<a class="btn primary ta-login-cta" href="index.html?start=login">${l('Masuk dengan Google · klaim 5 koin gratis', 'Sign in with Google · claim 5 free coins')}</a>`}`;
+        ${demo ? `<a class="btn primary ta-login-cta" href="${planPageLink('premium')}">${l('Lihat paket Premium','See Premium plans')}</a>` : user ? '' : `<a class="btn primary ta-login-cta" href="index.html?start=login">${l('Masuk dengan Google untuk koin awal','Sign in with Google for starter coins')}</a>`}`;
       hero.querySelectorAll('.ta-card').forEach((card) => {
         card.onclick = () => {
           if(demo){
@@ -299,6 +302,7 @@ export async function renderAdvisor(page) {
     void (async () => {
       try {
         const token = await user.getIdToken();
+        if (requiredPlan('advisor',state.startedFree) || currentUser()?.uid!==user.uid) return;
         const res = await fetch('/api/ai/balance', {
           method: 'GET',
           headers: { Authorization: `Bearer ${token}` },
@@ -314,7 +318,7 @@ export async function renderAdvisor(page) {
 
   form.onsubmit = async (e) => {
     e.preventDefault();
-    if (demo || !user || sending) return;
+    if (demo || requiredPlan('advisor',state.startedFree) || !user || currentUser()?.uid!==user.uid || sending) return;
     const message = input.value.trim();
     if (!message) return;
 
@@ -336,6 +340,7 @@ export async function renderAdvisor(page) {
 
     try {
       const token = await user.getIdToken();
+      if (requiredPlan('advisor',state.startedFree) || currentUser()?.uid!==user.uid) throw Error('Access changed');
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

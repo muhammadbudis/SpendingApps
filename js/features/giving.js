@@ -3,6 +3,7 @@ import { groupRows } from './budget-model.js';
 import { lang } from '../core/i18n.js';
 import { Z } from '../config/zakat-config.js';
 import { demo } from '../config/demo.js';
+import { requiredPlan } from '../config/edition.js';
 import { state, allWallets } from '../core/state.js';
 import { money, today, isHidden } from '../core/format.js';
 import { esc } from '../core/utils.js';
@@ -90,13 +91,14 @@ export function familySnapshot(ym, stats) {
   const groups = groupRows(ym);
   const spending=groups.filter(g=>!g.reserved&&!g.saving);
   const left=spending.reduce((total,g)=>total+g.amount-g.spent,0);
+  const lock = !demo && requiredPlan('zakat',state.startedFree);
   const given = stats.items.reduce((n,t) => t.type === 'expense' && t.date <= today() &&
     Object.hasOwn(Z.kategori,t.zis) ? n+t.amount : n,0);
   const en = lang === 'en';
   const tiles = [
     ['budgets', en?'Budgeted spending left':'Sisa pos belanja', spending.length ? money(left) : (en?'Set budget':'Atur anggaran')],
     ['goals', en?'Saved this month':'Ditabung bulan ini', money(stats.saved)],
-    ['zakat', en?'Given this month':'Berbagi bulan ini',money(given)]
+    ['zakat', en?'Given this month':'Berbagi bulan ini',lock ? 'Premium' : money(given)]
   ];
   return `<nav class="family-snapshot" aria-label="${en?'Household overview':'Ringkasan keluarga'}">${tiles.map(([route,title,value])=>
     `<a href="#${route}"><small>${title}</small><b>${value}</b></a>`).join('')}</nav>`;
@@ -104,6 +106,7 @@ export function familySnapshot(ym, stats) {
 
 export function givingReport(items) {
   const en = lang === 'en';
+  if (!demo && requiredPlan('zakat',state.startedFree)) return '<div class="view-content giving-report"><section class="card"><h2>'+ (en?'Giving history &middot; Premium':'Riwayat kebaikan &middot; Premium') +'</h2><p class="small muted">'+ (en?'Open Zakat & Giving for a preview of the dedicated history. Your recorded expenses remain available in transaction history.':'Buka Zakat & Kebaikan untuk melihat pratinjau riwayat khusus. Pengeluaran tercatat tetap ada dalam riwayat transaksi.') +'</p><a class="btn soft" href="#zakat">'+(en?'View Premium feature':'Lihat fitur Premium')+'</a></section></div>';
   const entries = items.filter(t => t.type==='expense' && t.date<=today() && Object.hasOwn(Z.kategori,t.zis));
   const rows = Object.entries(Z.kategori).map(([kind,title])=>{
     const selected = entries.filter(t=>t.zis===kind);

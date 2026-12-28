@@ -1,6 +1,8 @@
 // Built-in Ragad AI Chat powered by server-side Cloudflare Workers AI + D1 coin ledger.
 // Zero browser API keys. Chat bubbles use textContent exclusively (XSS-safe).
 import { lang } from '../core/i18n.js';
+import { demo } from '../config/demo.js';
+import { requiredPlan } from '../config/edition.js';
 import { monthName, today } from '../core/format.js';
 import { currentUser } from '../services/cloud.js';
 import { state } from '../core/state.js';
@@ -13,6 +15,7 @@ import { esc } from '../core/utils.js';
 const l = (id, en) => (lang === 'en' ? en : id);
 
 export function openCoinModal(coins = 0) {
+  if (demo || requiredPlan('advisor',state.startedFree)) return;
   const prev = document.querySelector('.coin-modal');
   if (prev) prev.remove();
   const dialog = document.createElement('dialog');
@@ -119,6 +122,7 @@ export function advisorCard(month) {
 }
 
 export function bindAdvisor(page, stats, month = today().slice(0, 7)) {
+  if(demo || requiredPlan('advisor',state.startedFree)) return;
   const root = page.querySelector('.home-advisor');
   if (!root) return;
   const log = root.querySelector('#ai-chat-log');
@@ -163,10 +167,11 @@ export function bindAdvisor(page, stats, month = today().slice(0, 7)) {
   // Fetch current coin balance once the user opens the panel (or immediately if already open).
   let balanceLoaded = false;
   const loadBalance = async () => {
-    if (balanceLoaded) return;
+    if (balanceLoaded || requiredPlan('advisor',state.startedFree) || currentUser()?.uid!==user.uid) return;
     balanceLoaded = true;
     try {
       const token = await user.getIdToken();
+      if (requiredPlan('advisor',state.startedFree) || currentUser()?.uid!==user.uid) throw Error('Access changed');
       const res = await fetch('/api/ai/balance', {
         method: 'GET',
         headers: { Authorization: `Bearer ${token}` },
@@ -194,7 +199,7 @@ export function bindAdvisor(page, stats, month = today().slice(0, 7)) {
 
   form.onsubmit = async (event) => {
     event.preventDefault();
-    if (sendBtn.disabled) return;
+    if (sendBtn.disabled || requiredPlan('advisor',state.startedFree) || currentUser()?.uid!==user.uid) return;
     const message = input.value.trim();
     if (!message) return;
 
@@ -205,6 +210,7 @@ export function bindAdvisor(page, stats, month = today().slice(0, 7)) {
 
     try {
       const token = await user.getIdToken();
+      if (requiredPlan('advisor',state.startedFree) || currentUser()?.uid!==user.uid) throw Error('Access changed');
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: {

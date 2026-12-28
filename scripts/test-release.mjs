@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalog, offer, routePlan } from '../js/config/catalog.js';
-import { requiredPlan } from '../js/config/edition.js';
+import { requiredPlan, premiumCoreRollout } from '../js/config/edition.js';
 import { weeklyReview } from '../js/features/calendar-reminder.js';
 
 const read = p => readFileSync(new URL('../'+p,import.meta.url),'utf8');
@@ -19,13 +19,25 @@ for (const tier of ['basic','premium']) {
   }
 }
 assert.equal(offer('legacy',open,open),null);
-for (const route of ['reports','goals','calendar','family','maintenance','couple','fitrah']) {
+for (const route of ['reports','goals','calendar','family','maintenance','couple','fitrah','zakat','advisor','integrations']) {
   const basic = ['reports','goals'].includes(route);
   assert.equal(requiredPlan(route,true),basic?'Basic':'Premium');
   assert.equal(requiredPlan(route,false),'');
   assert.equal(routePlan(route,'basic'),basic?'':'Premium');
   assert.equal(routePlan(route,'premium'),'');
 }
+// The newly proposed core features are gated in localhost previews only. Production remains grandfathered until explicit rollout.
+assert.equal(premiumCoreRollout,false);
+for (const hostname of ['ragad.id','www.ragad.id','arbitrary.example.com']) {
+  globalThis.location={hostname,origin:'https://'+hostname};
+  for(const route of ['zakat','advisor','integrations'])assert.equal(requiredPlan(route,true),'');
+  assert.equal(requiredPlan('reports',true),'Basic');
+}
+for (const hostname of ['localhost','127.0.0.1','telegram-staging.example.invalid']) {
+  globalThis.location={hostname,origin:'http://'+hostname};
+  for(const route of ['zakat','advisor','integrations'])assert.equal(requiredPlan(route,true),'Premium');
+}
+delete globalThis.location;
 const ics = weeklyReview('2028-02-29');
 assert(ics.includes('DTSTART;VALUE=DATE:20280229'));
 assert(ics.includes('RRULE:FREQ=WEEKLY'));

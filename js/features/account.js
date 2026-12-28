@@ -108,16 +108,16 @@ export function bindProfile(root, beforeOpen, compareOnly=false) {
     const compare = () => {
       d.classList.add('plan-pop');
       d.setAttribute('aria-label',label('Bandingkan paket','Compare plans'));
-      const rows = [tr('Transaksi'),tr('Anggaran'),tr('Zakat & Kebaikan'),tr('Target Tabungan'),tr('Laporan'),label('Agenda & fitrah','Planner & fitrah'),tr('Otomasi'),tr('Saran AI')];
+      const rows = [tr('Transaksi'),tr('Anggaran'),tr('Target Tabungan'),tr('Laporan'),tr('Zakat & Kebaikan'),label('Agenda keluarga','Family planner'),tr('Otomasi'),label('AI Ragad (koin)','AI Ragad (coins)'),label('Telegram (belum aktif)','Telegram (not active)')];
       d.innerHTML = `<div class="compare-title"><button data-action="back" aria-label="${tr('Kembali')}">${ic('left')}</button>
         <h2>${label('Bandingkan paket','Compare plans')}</h2><button data-action="close" aria-label="${tr('Tutup')}">${ic('close')}</button></div>
         <div class="compare-grid"><section><span>RAGAD PREMIUM</span><h2>Rp${catalog.premium.launch.toLocaleString('id-ID')}</h2>
         <p>Basic Rp${catalog.basic.launch.toLocaleString('id-ID')} &middot; ${label('Harga perkenalan','Introductory prices')}</p>
         <p>${label('Rencana harga sekali bayar. Pembelian belum dibuka.','Planned one-time price. Sales are not open yet.')}</p>
-        <p>${label('Asisten AI bawaan tanpa kode API — 5 koin gratis saat masuk, top-up koin segera hadir.','Built-in AI assistant without API keys — 5 free coins on sign-in, top-ups coming soon.')}</p>
+        <p>${label('AI Ragad direncanakan sebagai fitur Premium bagi pengguna baru dan memakai koin. 5 koin awal untuk akun baru yang memiliki akses; top-up belum dibuka. Telegram direncanakan, belum aktif.','AI Ragad is planned as a Premium feature for new users and uses coins. 5 starter coins for eligible new accounts; top-ups are not open. Telegram is planned, not active.')}</p>
         <a href="landing.html#paket">${label('Lihat detail paket','View plan details')} →</a></section>
         <table><thead><tr><th>${label('Rencana fitur','Planned features')}</th><th>${label('Gratis','Free')}</th><th>Basic</th><th>Premium</th></tr></thead>
-        <tbody>${rows.map((name,i)=>`<tr><th scope="row">${name}</th><td>${i<3?'✓':'—'}</td><td>${i<5?'✓':'—'}</td><td>✓</td></tr>`).join('')}</tbody></table></div>`;
+        <tbody>${rows.map((name,i)=>`<tr><th scope="row">${name}</th><td>${i<2?'✓':'—'}</td><td>${i<4?'✓':'—'}</td><td>✓</td></tr>`).join('')}</tbody></table></div>`;
       d.querySelector('[data-action=back]').focus();
     };
     d.addEventListener('click',async e=>{
