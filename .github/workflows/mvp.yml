@@ -63,6 +63,15 @@ jobs:
       - name: Telegram localhost UI fixture
         if: success() || failure()
         run: TELEGRAM_LOCAL_FIXTURE=1 node scripts/test-telegram-ui.cjs
+      - name: scripts/test-shell-ui.cjs
+        if: success() || failure()
+        run: node scripts/test-shell-ui.cjs
+      - name: scripts/test-onboarding.cjs
+        if: success() || failure()
+        run: node scripts/test-onboarding.cjs
+      - name: scripts/test-pricing-polish.cjs
+        if: success() || failure()
+        run: node scripts/test-pricing-polish.cjs
       - name: scripts/test-monetization.cjs
         if: success() || failure()
         run: node scripts/test-monetization.cjs

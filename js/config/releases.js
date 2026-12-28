@@ -1,6 +1,27 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.9',
+    id: {
+      features: [
+        'Landing page baru dengan simulasi gaji dan motion graphic alokasi yang dapat diputar ulang.',
+        'Navigasi desktop dan seluler lebih mudah dicari; onboarding langsung ke transaksi atau anggaran.',
+        'Catat Cepat menampilkan pratinjau draf sebelum konfirmasi; anggaran dan review mingguan lebih visual.',
+        'Halaman paket menjelaskan rencana harga sekali bayar, perbandingan fitur, dan notifikasi peluncuran.'
+      ],
+      fixes: ['Pembelian, Telegram publik dan sinkronisasi pasangan masih belum diaktifkan.']
+    },
+    en: {
+      features: [
+        'New landing page with a salary simulator and replayable allocation motion graphic.',
+        'Searchable desktop and mobile navigation; onboarding directly to transactions or budgets.',
+        'Quick entry previews a draft before confirmation; budgets and weekly review are more visual.',
+        'Pricing page clarifies planned one-time prices, feature comparisons and launch notifications.'
+      ],
+      fixes: ['Purchases, public Telegram and partner sync remain disabled.']
+    }
+  },
+  {
     version: '6.12.8',
     id: {
       fixes: [
