@@ -84,3 +84,25 @@
 .integration-privacy { display:flex; align-items:flex-start; gap:12px; }
 .integration-privacy p { margin:4px 0 0; line-height:1.5; }
 @media(max-width:360px){ .telegram-connect-card { padding:16px; } .telegram-connect-copy { min-width:135px; } }
+
+/* Quick draft: immediate local readback, explicit review and manual fallback. */
+.quick-tx-preview { display:grid; grid-template-columns:42px minmax(0,1fr); align-items:center; gap:12px; padding:13px; border-radius:15px; background:var(--surface-2); border:1px solid var(--line); min-width:0; }
+.quick-tx-preview-mark { display:grid; place-items:center; width:42px; height:42px; border-radius:13px; color:var(--muted); background:var(--surface); }
+.quick-tx-preview > div { display:grid; gap:2px; min-width:0; }
+.quick-tx-preview small,.quick-tx-preview > div > span { color:var(--muted); font-size:12px; }
+.quick-tx-preview strong { color:var(--text); font-size:17px; font-weight:750; overflow-wrap:anywhere; }
+.quick-tx-preview[data-kind="expense"] .quick-tx-preview-mark { color:var(--expense); background:var(--expense-soft); }
+.quick-tx-preview[data-kind="income"] .quick-tx-preview-mark { color:var(--income); background:var(--income-soft); }
+.quick-tx-examples > span { flex:0 0 100%; }
+.quick-tx-examples .chip { border:1px solid var(--line); font-size:13px; min-height:40px; }
+.quick-tx-examples .chip:hover,.quick-tx-examples .chip[aria-pressed="true"] { border-color:var(--primary); color:var(--primary); background:var(--primary-soft); }
+.quick-tx-actions { display:grid; gap:8px; }
+.quick-tx-actions .btn { justify-content:center; min-height:44px; }
+.quick-tx-actions .btn svg.i { width:18px; height:18px; }
+.quick-tx-input[aria-invalid="true"] { border-bottom-color:var(--expense); }
+.tx-first { padding:22px 16px; }
+.tx-first-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; width:100%; }
+.tx-first-actions .btn { margin-top:10px; flex:0 1 auto; }
+.tx-first-actions .btn svg.i { width:18px; height:18px; }
+.tx-first-import .btn { margin-top:8px; background:transparent; color:var(--primary); border:1px solid var(--line); }
+@media (prefers-reduced-motion:reduce) { dialog.quick-tx-dialog[open] { animation:none; } }

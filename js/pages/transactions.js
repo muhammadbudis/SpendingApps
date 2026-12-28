@@ -3,7 +3,7 @@ import { allocation } from '../ui/allocation.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { lang, t as tr } from '../core/i18n.js';
-import { openQuickTxSheet } from './transaction-form.js';
+import { openQuickTxSheet, openTxSheet } from './transaction-form.js';
 import { telegramEntryHtml } from '../features/telegram.js';
 import { money, num, today } from '../core/format.js';
 import { periodLabel } from '../core/periods.js';
@@ -50,8 +50,10 @@ const bindQuickEntry = page => $('#tx-quick', page).addEventListener('click', op
 
 export function renderTx(page) {
   if (!state.items.length) {
-    page.innerHTML = `${captureEntries()}${emptyState('Belum ada transaksi', 'Impor file Excel atau CSV, atau tekan + untuk mencatat transaksi pertama.', importBtn())}`;
+    const l = (id,en) => lang === 'en' ? en : id;
+    page.innerHTML = `${captureEntries()}<section class="card empty tx-first"><div class="art">${ic('wallet')}</div><h3>${l('Mulai catatan pertamamu','Make your first record')}</h3><p class="small">${l('Pilih uang masuk atau belanja hari ini. Kamu bisa mulai dari satu transaksi saja.', 'Choose income or spending today. Start with just one transaction.')}</p><div class="tx-first-actions"><button type="button" class="btn primary" data-first-tx="income">${ic('down')}${l('Pemasukan','Income')}</button><button type="button" class="btn soft" data-first-tx="expense">${ic('up')}${l('Pengeluaran','Expense')}</button></div><div class="tx-first-import">${importBtn()}</div></section>`;
     bindQuickEntry(page);
+    $$('[data-first-tx]', page).forEach(button => button.onclick = () => openTxSheet(null, { mode: button.dataset.firstTx }));
     return;
   }
   const f = state.filter;

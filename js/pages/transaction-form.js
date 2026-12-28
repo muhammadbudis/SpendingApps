@@ -71,14 +71,16 @@ export function openQuickTxSheet() {
   const d = document.createElement('dialog');
   d.id = 'quick-tx-sheet'; d.className = 'sheet quick-tx-dialog';
   d.setAttribute('aria-labelledby', 'quick-tx-title');
+  const examples = [l('Belanja 50rb','Groceries 50k'), l('Kopi 18rb','Coffee 18k'), l('+ Gaji 5jt','+ Salary 5 million')];
   d.innerHTML = `<form class="sheet-in quick-tx-form" id="quick-tx-form" novalidate>
     <div class="grab"></div>
     <div class="sheet-head"><h2 id="quick-tx-title">${l("Catat cepat","Quick entry")}</h2><button type="button" class="icon-btn flat" data-quick-close aria-label="${tr("Tutup")}">${ic("close")}</button></div>
     <p class="muted small" id="quick-tx-help">${l("Ketik satu transaksi dalam rupiah. Gunakan + untuk pemasukan, atau - untuk pengeluaran. Periksa detail sebelum menyimpan.","Type one transaction in rupiah. Use + for income, or - for expenses. Review the details before saving.")}</p>
-    <label class="quick-tx-field"><span class="flabel">${l("Catatan dan nominal","Note and amount")}</span><input id="quick-tx-input" class="quick-tx-input" type="text" maxlength="500" autocomplete="off" spellcheck="false" aria-describedby="quick-tx-help quick-tx-error" placeholder="${l("cth. belanja 50rb","e.g. groceries 50k")}"></label>
-    <div class="quick-tx-examples"><span>${l("Contoh","Examples")}</span><button type="button" class="chip" data-quick-example="${l("Belanja 50rb","Groceries 50k")}">${l("Belanja 50rb","Groceries 50k")}</button><button type="button" class="chip" data-quick-example="${l("+ Gaji 5jt","+ Salary 5 million")}">${l("+ Gaji 5jt","+ Salary 5 million")}</button></div>
+    <label class="quick-tx-field"><span class="flabel">${l("Catatan dan nominal","Note and amount")}</span><input id="quick-tx-input" class="quick-tx-input" type="text" maxlength="500" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="quick-tx-help quick-tx-error" placeholder="${l("cth. belanja 50rb","e.g. groceries 50k")}"></label>
+    <div class="quick-tx-examples" role="group" aria-label="${l('Contoh pencatatan','Entry examples')}"><span>${l('Coba contoh','Try an example')}</span>${examples.map(example => `<button type="button" class="chip" data-quick-example="${esc(example)}" aria-pressed="false">${esc(example)}</button>`).join('')}</div>
+    <div class="quick-tx-preview" id="quick-tx-preview" role="status" aria-live="polite" aria-atomic="true"><span class="quick-tx-preview-mark">${ic('receipt')}</span><div><small>${l('Pratinjau','Preview')}</small><strong id="quick-tx-preview-result">${l('Nominal muncul di sini','Amount appears here')}</strong><span id="quick-tx-preview-note">${l('Draf saja, belum tersimpan.','Draft only, not saved.')}</span></div></div>
     <p class="quick-tx-local small">${ic("lock")}${l("Diproses di perangkat, tanpa AI. Belum ada transaksi tersimpan.","Processed on this device, without AI. Nothing has been saved.")}</p>
-    <p class="error" id="quick-tx-error" role="alert"></p><button type="submit" class="btn primary block">${l("Periksa detail","Review details")}${ic("right")}</button>
+    <p class="error" id="quick-tx-error" role="alert"></p><div class="quick-tx-actions"><button type="submit" class="btn primary block">${l("Periksa detail","Review details")}${ic("right")}</button><button type="button" class="btn ghost block" id="quick-tx-full">${l('Formulir lengkap','Full transaction form')}</button></div>
   </form>`;
   const input = $('#quick-tx-input', d), err = $('#quick-tx-error', d);
   let continuing = false;
@@ -86,7 +88,21 @@ export function openQuickTxSheet() {
   d.onclick = e => { if (e.target === d) d.close(); };
   $('[data-quick-close]', d).onclick = () => d.close();
   $$('[data-quick-example]', d).forEach(b => b.onclick = () => { input.value = b.dataset.quickExample; input.dispatchEvent(new Event('input')); input.focus(); });
-  input.oninput = () => { err.textContent = ''; input.removeAttribute('aria-invalid'); };
+  const fallback = l('Nominal muncul di sini','Amount appears here');
+  const updatePreview = () => {
+    const parsed = parseQuickTransaction(input.value, lang);
+    const panel = $('#quick-tx-preview', d);
+    panel.dataset.kind = parsed.ok ? parsed.mode : 'empty';
+    const amount = parsed.ok ? (isHidden() ? l('Nominal disembunyikan','Amount hidden') : `Rp${num(parsed.amount)}`) : fallback;
+    $('#quick-tx-preview-result', d).textContent = amount;
+    $('#quick-tx-preview-note', d).textContent = parsed.ok ? `${parsed.mode === 'income' ? tr('Pemasukan') : tr('Pengeluaran')} · ${l('Belum disimpan','Not saved')}` : l('Draf saja, belum tersimpan.','Draft only, not saved.');
+    $$('[data-quick-example]', d).forEach(b => b.setAttribute('aria-pressed', String(input.value === b.dataset.quickExample)));
+  };
+  input.oninput = () => { err.textContent = ''; input.removeAttribute('aria-invalid'); updatePreview(); };
+  $('#quick-tx-full', d).onclick = () => {
+    if (session !== cloud.sessionId() || workspace !== db.workspaceKey()) { d.close(); return; }
+    continuing = true; d.close(); d.remove(); openTxSheet(null);
+  };
   $('#quick-tx-form', d).onsubmit = e => {
     e.preventDefault();
     if (session !== cloud.sessionId() || workspace !== db.workspaceKey()) { d.close(); return; }
