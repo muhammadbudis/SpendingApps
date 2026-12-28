@@ -49,18 +49,47 @@
       <div class="lp-wrap pay-layout">
         <div class="pay-copy">
           <p class="kicker">Keuangan keluarga Muslim</p>
-          <h1>Bukan sekadar mencatat uang.<br><em>Atur gaji keluarga.</em></h1>
-          <p class="pay-lead">Rencanakan kebutuhan sampai gajian, lunasi utang, dan siapkan zakat. Ketahui patokan belanja harian sebelum uang habis.</p>
+          <h1>Gaji terarah.<br><em>Keluarga lebih tenang.</em></h1>
+          <p class="pay-lead">Atur kebutuhan, cicilan, tabungan, dan zakat dari satu tempat. Lihat patokan belanja harian sampai gajian berikutnya.</p>
           <div class="pay-actions">
             <a class="lp-button" href="./index.html?start=1">Mulai gratis <span aria-hidden="true">→</span></a>
             <a class="lp-button" href="./index.html?demo=1">Coba demo gratis</a>
           </div>
-          <p class="pay-trust"><span>Tanpa akun</span><span>Simulasi tidak disimpan</span><span>Hitung di perangkat</span></p>
+          <p class="pay-trust"><span>Demo tanpa akun</span><span>Simulasi tidak disimpan</span><span>Hitung di perangkat</span></p>
+          <div class="hero-links" aria-label="Jelajahi demo Ragad">
+            <a href="./index.html?demo=1#tx"><span class="hero-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10M8 8h3m-3 4h3m-3 4h5M15 3v8m4-4h-8"/></svg></span><span><b>Catat cepat</b><small>Transaksi harian</small></span></a>
+            <a href="./index.html?demo=1#budgets"><span class="hero-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15v-3m5 3V8m5 7v-5"/></svg></span><span><b>Atur anggaran</b><small>Sampai gajian</small></span></a>
+            <a href="./index.html?demo=1#zakat"><span class="hero-link-icon hero-link-gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 4.7a5.1 5.1 0 0 0-7.2 0L12 5.8l-1.2-1.1a5.1 5.1 0 0 0-7.2 7.2L12 20l8.4-8.1a5.1 5.1 0 0 0 0-7.2Z"/></svg></span><span><b>Zakat & haul</b><small>Rencana berbagi</small></span></a>
+          </div>
         </div>
         <section id="hitung" class="pay-form" aria-labelledby="pay-heading">
           <p class="kicker">Simulasi gaji bulanan</p>
           <h2 id="pay-heading">Berapa boleh belanja hari ini?</h2>
           <p>Ubah angka contoh untuk melihat estimasi sampai gajian. Semua nominal dalam rupiah.</p>
+          <div class="pay-total" id="pay-result" aria-live="polite" aria-atomic="true">
+            <div class="pay-result-top"><span class="pay-result-label">Estimasi batas belanja harian</span><span class="pay-example-tag">SIMULASI</span></div>
+            <strong id="per-day">Rp70.000 per hari</strong>
+            <small id="left-summary">Sisa Rp2.100.000 untuk 30 hari</small>
+            <small id="pay-warning" hidden></small>
+          </div>
+          <figure class="allocation-figure" id="allocation-figure" data-state="ok">
+            <figcaption><span>Rencana alokasi gaji</span><strong id="allocation-amount">Rp3.900.000 dialokasikan</strong></figcaption>
+            <svg class="allocation-bar" viewBox="0 0 1000 32" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <defs><clipPath id="allocation-clip"><rect width="1000" height="32" rx="16"/></clipPath></defs>
+              <g clip-path="url(#allocation-clip)">
+                <rect class="alloc-bg" width="1000" height="32"/>
+                <rect class="alloc-bills" data-allocation="2" x="0" width="300" height="32"/>
+                <rect class="alloc-savings" data-allocation="3" x="300" width="200" height="32"/>
+                <rect class="alloc-giving" data-allocation="4" x="500" width="50" height="32"/>
+                <rect class="alloc-debt" data-allocation="5" x="550" width="100" height="32"/>
+                <rect class="alloc-left" data-allocation="left" x="650" width="350" height="32"/>
+              </g>
+            </svg>
+            <ul class="allocation-legend" aria-label="Pos alokasi">
+              <li><i class="alloc-bills-dot"></i>Tagihan</li><li><i class="alloc-savings-dot"></i>Tabungan</li><li><i class="alloc-giving-dot"></i>Berbagi</li><li><i class="alloc-debt-dot"></i>Cicilan</li><li><i class="alloc-left-dot"></i>Sisa</li>
+            </ul>
+          </figure>
+          <div class="pay-presets"><span>Coba gaji</span><div role="group" aria-label="Contoh gaji"><button type="button" data-salary-preset="4000000" aria-pressed="false">Rp4 jt</button><button type="button" data-salary-preset="6000000" aria-pressed="true">Rp6 jt</button><button type="button" data-salary-preset="10000000" aria-pressed="false">Rp10 jt</button></div></div>
           <div class="pay-fields" role="group" aria-label="Nominal simulasi">
             <label><span>Gaji bersih</span><input id="pay-0" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="6.000.000"></label>
             <label><span>Hari sampai gajian</span><input id="pay-1" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="30"></label>
@@ -68,12 +97,6 @@
             <label><span>Tabungan</span><input id="pay-3" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="1.200.000"></label>
             <label><span>Dana berbagi / zakat</span><input id="pay-4" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="300.000"></label>
             <label><span>Cicilan utang</span><input id="pay-5" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="600.000"></label>
-          </div>
-          <div class="pay-total" id="pay-result" aria-live="polite" aria-atomic="true">
-            <span class="pay-result-label">Estimasi batas belanja harian</span>
-            <strong id="per-day">Rp70.000 per hari</strong>
-            <small id="left-summary">Sisa Rp2.100.000 untuk 30 hari</small>
-            <small id="pay-warning" hidden></small>
           </div>
           <p class="pay-note">Asumsi tidak ada pengeluaran lain. Sisihkan seluruh kewajiban terlebih dahulu. Dana berbagi / zakat adalah alokasi pilihanmu, bukan hasil perhitungan zakat.</p>
           <div class="pay-links"><a href="./index.html?demo=1#budgets">Coba atur anggaran →</a><button id="pay-reset" type="button">Ulangi contoh</button></div>
@@ -84,6 +107,9 @@
     <section class="pay-lab">
       <div class="lp-wrap">
         <div class="pay-journey">
+          <p class="kicker lab-kicker">Dari rencana ke kebiasaan</p>
+          <h2 class="lab-heading">Satu gaji, banyak tujuan.</h2>
+          <p class="lab-lead">Uji setiap pos anggaran, lalu lihat perubahan jatah belanja.</p>
           <p class="pay-caption" id="pay-caption">Simulasi · Ketuk pos untuk mengubah hitungan</p>
           <div class="pay-track">
             <a href="#hitung" class="pay-stop" id="edit-salary"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12V7q0-3 4-3h23v7M6 10h29v25H6q-2 0-2-3V9m31 9H24v9h11M28 22h1"/></svg></i><b>Gaji masuk</b><span id="salary-value">Rp6.000.000</span></a>
@@ -95,6 +121,33 @@
           </div>
           <a class="pay-adjust" href="#hitung">Edit nominal simulasi <span aria-hidden="true">↓</span></a>
         </div>
+        <section class="flow-motion" id="flow-motion" aria-labelledby="flow-heading" data-state="ok">
+          <header class="flow-top">
+            <div><p class="flow-eyebrow">RAGAD IN MOTION</p><h3 id="flow-heading">Alur gaji keluarga</h3></div>
+            <button type="button" class="flow-replay" id="flow-replay" aria-label="Putar ulang animasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 1.5 5M4 11V4m0 7h7"/></svg><span>Putar ulang</span></button>
+          </header>
+          <p class="flow-description">Dari satu pemasukan menjadi rencana belanja yang terarah. Angka mengikuti simulasi di atas.</p>
+          <div class="flow-scene" aria-hidden="true">
+            <div class="flow-income"><span class="flow-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18m-6 4h6M7 15h2"/></svg></span><div><span>Gaji masuk</span><strong id="flow-income">Rp6.000.000</strong></div><span class="flow-status">01</span></div>
+            <svg class="flow-branches" viewBox="0 0 300 36" preserveAspectRatio="none">
+              <path class="flow-wire-muted" d="M150 0V12H37V36M150 12H112V36M150 12H188V36M150 12H263V36"/>
+              <path class="flow-wire" pathLength="1" d="M150 0V12H37V36M150 12H112V36M150 12H188V36M150 12H263V36"/>
+              <circle cx="37" cy="34" r="2.4"/><circle cx="112" cy="34" r="2.4"/><circle cx="188" cy="34" r="2.4"/><circle cx="263" cy="34" r="2.4"/>
+            </svg>
+            <div class="flow-buckets">
+              <div class="flow-bucket" data-flow-bucket="2"><i class="flow-dot alloc-bills-dot"></i><span>Tagihan</span><strong id="flow-2">Rp1.800.000</strong></div>
+              <div class="flow-bucket" data-flow-bucket="3"><i class="flow-dot alloc-savings-dot"></i><span>Tabungan</span><strong id="flow-3">Rp1.200.000</strong></div>
+              <div class="flow-bucket" data-flow-bucket="4"><i class="flow-dot alloc-giving-dot"></i><span>Berbagi</span><strong id="flow-4">Rp300.000</strong></div>
+              <div class="flow-bucket" data-flow-bucket="5"><i class="flow-dot alloc-debt-dot"></i><span>Cicilan</span><strong id="flow-5">Rp600.000</strong></div>
+            </div>
+            <div class="flow-divider"><span>02</span><span id="flow-left">Sisa Rp2.100.000</span><span>03</span></div>
+            <div class="flow-outcome">
+              <div><span id="flow-result-label">Estimasi per hari</span><strong id="flow-daily">Rp70.000</strong><small id="flow-days">30 hari sampai gajian</small></div>
+              <svg viewBox="0 0 82 82" class="flow-ring"><circle cx="41" cy="41" r="32" stroke-width="6" fill="none" class="flow-ring-track"/><circle cx="41" cy="41" r="32" stroke-width="6" fill="none" pathLength="100" class="flow-ring-meter" id="flow-ring" stroke-dasharray="35 100" transform="rotate(-90 41 41)"/><path d="m29 41 8 8 16-18" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" class="flow-check"/><path d="M41 27v16m0 8v1" stroke-width="3" stroke-linecap="round" class="flow-alert"/></svg>
+            </div>
+          </div>
+          <p class="flow-foot"><span class="flow-dot"></span><span>Simulasi, bukan data rekening.</span></p>
+        </section>
         <figure class="lp-film">
           <video controls muted playsinline preload="none" width="1280" height="800"
             poster="./assets/ragad-3d.jpg" src="./assets/ragad-3d.mp4"
@@ -136,7 +189,7 @@
         </a>
         <a href="./index.html?demo=1#budgets">
           <div class="pay-art"><div><small>Sisa belanja</small><strong>Rp450.000</strong>
-            <progress value="55" max="100" aria-label="Sisa belanja"></progress>
+            <progress value="55" max="100" aria-label="Pemakaian anggaran belanja"></progress>
             <span><span>Terpakai</span><b>Rp550.000</b></span><span><span>Anggaran</span><b>Rp1.000.000</b></span></div></div>
           <h3>Anggaran bulanan <span aria-hidden="true">↗</span></h3><p>Lihat pos yang hampir habis sebelum belanja lagi.</p>
         </a>
@@ -147,7 +200,7 @@
           <h3>Target tabungan <span aria-hidden="true">↗</span></h3><p>Pantau setoran dan jarak ke target keluarga.</p>
         </a>
         <a href="./index.html?demo=1#reports">
-          <div class="pay-art"><div><small>Arus kas</small><strong>+Rp1.800.000</strong>
+          <div class="pay-art"><div><small>Arus kas</small><strong>+Rp1.800.000</strong><svg class="mini-cash-chart" viewBox="0 0 240 42" aria-hidden="true" focusable="false"><path d="M0 40H240" class="chart-base"/><rect x="8" y="18" width="18" height="22" rx="4"/><rect x="43" y="10" width="18" height="30" rx="4"/><rect x="78" y="24" width="18" height="16" rx="4"/><rect x="113" y="6" width="18" height="34" rx="4"/><rect x="148" y="16" width="18" height="24" rx="4"/><rect x="183" y="2" width="18" height="38" rx="4"/><rect x="218" y="10" width="14" height="30" rx="4"/></svg>
 
             <span><span>Pemasukan</span><b>Rp6.000.000</b></span><span><span>Pengeluaran</span><b>Rp4.200.000</b></span></div></div>
           <h3>Laporan <span aria-hidden="true">↗</span></h3><p>Telusuri asal pemasukan dan tujuan pengeluaran.</p>

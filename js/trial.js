@@ -96,19 +96,13 @@ document.addEventListener('landing-language-change', () => {
 });
 renderWallet();
 
-// Play once in view. Respect data saving, reduced motion and manual pauses.
+// The lightweight live simulator is the landing motion centerpiece. The
+// optional video remains manual so visiting the page does not download it.
 const film = document.querySelector('.lp-film video');
-if (film && 'IntersectionObserver' in window && !navigator.connection?.saveData &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  let started = false;
-  film.addEventListener('play', () => { started = true; });
+if (film && 'IntersectionObserver' in window) {
   const observer = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) film.pause();
-    else if (!started && entry.intersectionRatio >= 0.6) {
-      started = true;
-      film.play().catch(() => { /* Native controls remain available. */ });
-    }
-  }, { threshold: [0, 0.6] });
+    if (!entry.isIntersecting && !film.paused) film.pause();
+  }, { threshold: 0 });
   observer.observe(film);
 }
 
@@ -133,6 +127,75 @@ function formatBudgetField(input, i) {
   const value = parseBudgetField(input, i);
   if (value !== null) input.value = value.toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'id-ID');
 }
+const presets = Array.from(document.querySelectorAll('[data-salary-preset]'));
+const allocation = document.getElementById('allocation-figure');
+function paintAllocation(income, values, included, invalid) {
+  if (!allocation) return;
+  const en = document.documentElement.lang === 'en';
+  const chosen = [2,3,4,5].map(i => included.some(b=>Number(b.dataset.field)===i) ? values[i] : 0);
+  const segments = [...allocation.querySelectorAll('[data-allocation]')];
+  if (invalid) {
+    allocation.dataset.state='invalid';
+    segments.forEach(r=>{r.setAttribute('x','0');r.setAttribute('width','0');});
+    textAt('allocation-amount','-');
+    return;
+  }
+  const total = chosen.reduce((sum,n)=>sum+n,0);
+  const remaining = Math.max(0,income-total);
+  const denom = Math.max(income,total,1);
+  allocation.dataset.state=total>income?'deficit':'ok';
+  let x=0;
+  [...chosen,remaining].forEach((value,i)=>{
+    const w=Math.min(1000-x,Math.max(0,value/denom*1000));
+    segments[i].setAttribute('x',String(x));
+    segments[i].setAttribute('width',String(w));
+    x+=w;
+  });
+  const summary = total>income
+    ? (en?'Allocations exceed income':'Alokasi melebihi gaji')
+    : rupiah(total)+(en?' allocated':' dialokasikan');
+  textAt('allocation-amount',summary);
+}
+const flowMotion = document.getElementById('flow-motion');
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function playFlow() {
+  if (!flowMotion || prefersReducedMotion.matches) return;
+  flowMotion.classList.remove('is-playing');
+  void flowMotion.offsetWidth;
+  flowMotion.classList.add('is-playing');
+}
+if (flowMotion) {
+  flowMotion.dataset.ready = 'true';
+  document.getElementById('flow-replay')?.addEventListener('click', playFlow);
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        playFlow();
+        observer.disconnect();
+      }
+    }, {threshold:.35});
+    observer.observe(flowMotion);
+  }
+}
+function paintFlow(income, values, included, invalid, days) {
+  if (!flowMotion) return;
+  const en = document.documentElement.lang === 'en';
+  const active = index => included.some(b => Number(b.dataset.field) === index);
+  textAt('flow-income', income === null ? '-' : rupiah(income));
+  [2,3,4,5].forEach(i => {
+    const bucket = flowMotion.querySelector('[data-flow-bucket="'+i+'"]');
+    bucket.dataset.excluded = String(!active(i));
+    textAt('flow-'+i, !active(i) ? rupiah(0) : values[i] === null ? '-' : rupiah(values[i]));
+  });
+  const remaining = invalid ? null : income - included.reduce((sum,b)=>sum+values[Number(b.dataset.field)],0);
+  const state = invalid ? 'invalid' : remaining < 0 ? 'deficit' : 'ok';
+  flowMotion.dataset.state = state;
+  textAt('flow-left', invalid ? '-' : remaining < 0 ? (en?'Short by ':'Kurang ')+rupiah(-remaining) : (en?'Remaining ':'Sisa ')+rupiah(remaining));
+  textAt('flow-daily', invalid ? '-' : rupiah(Math.floor(Math.max(0,remaining)/days)));
+  textAt('flow-result-label', en?'Estimated per day':'Estimasi per hari');
+  textAt('flow-days', days===null ? '-' : days+(en?(days===1?' day until payday':' days until payday'):' hari sampai gajian'));
+  document.getElementById('flow-ring').setAttribute('stroke-dasharray', (invalid||income<=0 ? 0 : Math.min(100,Math.max(0,remaining)/income*100))+' 100');
+}
 function paintBudget() {
   const en = document.documentElement.lang === 'en';
   const values = inputs.map(parseBudgetField);
@@ -140,6 +203,9 @@ function paintBudget() {
   const included = costs.filter(enabled);
   const invalidMoney = income === null || included.some(b => values[Number(b.dataset.field)] === null);
   const excluded = costs.some(b => !enabled(b));
+  presets.forEach(button => button.setAttribute('aria-pressed',String(income!==null&&Number(button.dataset.salaryPreset)===income)));
+  paintAllocation(income, values, included, invalidMoney || days===null);
+  paintFlow(income, values, included, invalidMoney || days===null, days);
   const result = document.getElementById('pay-result');
   const warning = document.getElementById('pay-warning');
   inputs.forEach((input, i) => {
@@ -185,6 +251,11 @@ inputs.forEach((input, i) => {
 });
 costs.forEach(b => b.addEventListener('click', () => {
   b.setAttribute('aria-pressed', String(!enabled(b)));
+  paintBudget();
+}));
+presets.forEach(button=>button.addEventListener('click',()=>{
+  if(!inputs[0])return;
+  inputs[0].value=Number(button.dataset.salaryPreset).toLocaleString(document.documentElement.lang==='en'?'en-US':'id-ID');
   paintBudget();
 }));
 document.getElementById('pay-reset')?.addEventListener('click', () => {
