@@ -1295,3 +1295,243 @@ html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transitio
   :root[data-palette="burgundy"] #nav.nav .rag-nav-scroll a[aria-current="page"] > svg.i { background:#f4e0e7; color:#802541; }
   :root[data-palette="burgundy"] #nav.nav .rag-nav-scroll a[aria-current="page"]:focus-visible { outline-color:#802541; }
 }
+
+
+/* Mobile app interactions: a compact floating dock, short, reversible motion and
+   physical-feeling press feedback. Animate only transforms/opacity; no timers,
+   JavaScript animation loop, or hidden controls while moving. */
+@media (max-width:899px) {
+  #nav.nav {
+    inset-inline:max(9px, env(safe-area-inset-left)) max(9px, env(safe-area-inset-right));
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    width:auto;
+    max-width:560px;
+    margin-inline:auto;
+    padding:5px 5px 4px;
+    gap:0;
+    border:1px solid var(--line);
+    border-radius:23px;
+    background:color-mix(in srgb,var(--surface) 97%,transparent);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    box-shadow:0 4px 12px rgb(13 44 34 / .08),0 12px 32px rgb(13 44 34 / .12);
+    align-items:end;
+  }
+  .content {
+    padding-bottom:calc(108px + env(safe-area-inset-bottom));
+  }
+  #nav.nav a:not(.side-only) {
+    position:relative;
+    min-height:54px;
+    min-width:0;
+    padding:5px 2px 3px;
+    gap:3px;
+    border-radius:15px;
+    font-size:clamp(10px,2.8vw,12px);
+    line-height:1.15;
+    touch-action:manipulation;
+    transition:color .14s ease,background-color .14s ease;
+  }
+  #nav.nav a:not(.side-only) svg.i {
+    width:42px;
+    height:29px;
+    padding:4px 10px;
+    border-radius:14px;
+    transition:transform .15s cubic-bezier(.2,.75,.25,1),background-color .16s ease;
+  }
+  #nav.nav a:not(.side-only):is([aria-current="page"],[aria-expanded="true"]) {
+    color:var(--primary);
+  }
+  #nav.nav a:not(.side-only):is([aria-current="page"],[aria-expanded="true"])::before {
+    content:"";
+    position:absolute;
+    inset-inline:0;
+    top:-2px;
+    width:18px;
+    height:3px;
+    margin-inline:auto;
+    background:var(--primary);
+    border-radius:999px;
+    pointer-events:none;
+  }
+  #nav.nav a:not(.side-only).has-alert::after {
+    top:6px;
+    left:calc(50% + 12px);
+  }
+  #nav.nav a:not(.side-only):active {
+    background:var(--surface-2);
+  }
+  #nav.nav a:not(.side-only):focus-visible {
+    outline:2px solid var(--primary);
+    outline-offset:-3px;
+  }
+  #nav.nav .fab {
+    width:54px;
+    height:54px;
+    margin-top:-20px;
+    margin-bottom:5px;
+    border:2px solid var(--surface);
+    border-radius:19px;
+    color:#fff;
+    background:linear-gradient(145deg,var(--hero-2),var(--hero-1));
+    box-shadow:0 5px 14px color-mix(in srgb,var(--primary) 35%,transparent);
+    touch-action:manipulation;
+    transition:transform .15s cubic-bezier(.2,.75,.25,1);
+  }
+  #nav.nav .fab:active { transform:scale(.93); }
+  #nav.nav .fab:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+  #topbar {
+    border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);
+  }
+  #topbar .icon-btn {
+    border:1px solid var(--line);
+    border-radius:15px;
+    background:var(--surface);
+    box-shadow:none;
+  }
+  #topbar .icon-btn:active { background:var(--primary-soft); color:var(--primary); }
+  #topbar .menu-btn {
+    background:var(--surface-2);
+    border-color:transparent;
+  }
+
+  /* More generous click targets around the swipe position indicator. */
+  .page .pager { align-items:center; gap:1px; min-height:24px; margin:-4px 0 -6px; }
+  .page .pager a,.page .pager a.on {
+    position:relative;
+    display:grid;
+    place-items:center;
+    width:24px;
+    height:24px;
+    background:transparent;
+    border-radius:999px;
+    transition:none;
+    touch-action:manipulation;
+  }
+  .page .pager a::before {
+    content:"";
+    display:block;
+    width:6px;
+    height:6px;
+    background:var(--muted);
+    opacity:.32;
+    border-radius:999px;
+    pointer-events:none;
+  }
+  .page .pager a.on::before {
+    width:18px;
+    opacity:1;
+    background:var(--primary);
+  }
+  .page .pager a:active::before { opacity:1; background:var(--primary); }
+
+  /* Drawer motion remains below the JS close timer (240ms). */
+  #drawer .panel {
+    transition:transform .23s cubic-bezier(.19,.83,.32,1);
+    border-radius:0 24px 24px 0;
+  }
+  #drawer .scrim { transition:opacity .2s ease; }
+  #drawer .panel :is(.dw-list,.dw-bottom) a:active { background:var(--surface-2); }
+
+  /* Sheets sit in the native dialog top layer, preserving focus and Escape. */
+  dialog.sheet { border:1px solid var(--line); border-bottom:0; }
+  dialog.sheet .grab { width:40px; height:4px; background:color-mix(in srgb,var(--muted) 42%,var(--line)); }
+  dialog.sheet .sheet-head .icon-btn {
+    border-radius:12px;
+    background:var(--surface-2);
+    width:44px;
+    height:44px;
+    box-shadow:none;
+  }
+
+  /* Only real click targets receive motion, not static financial summaries.
+     Using background/opacity/transform avoids layout work during touch. */
+  :is(.app,dialog.sheet,#drawer) :is(.btn,.chip,.tchip,.plan-chip,.seg button,.ttabs button,
+    .quick-tx-trigger,.home-module,.wallet-select,.family-snapshot a,.family-quick-card,
+    .week-action,.ta-card,.tb-menu-item):not(:disabled):not([aria-disabled="true"]) {
+    touch-action:manipulation;
+    transition:transform .14s ease,background-color .14s ease,border-color .14s ease;
+  }
+  :is(.app,dialog.sheet,#drawer) :is(.btn,.chip,.tchip,.plan-chip,.seg button,.ttabs button,
+    .quick-tx-trigger,.home-module,.wallet-select,.family-snapshot a,.family-quick-card,
+    .week-action,.ta-card,.tb-menu-item):not(:disabled):not([aria-disabled="true"]):active {
+    transform:translateY(1px) scale(.982);
+  }
+  :is(.app,dialog.sheet,#drawer) :is(.home-module,.quick-tx-trigger,.week-action,.family-quick-card,
+    .tb-menu-item,.wallet-select):not(:disabled):not([aria-disabled="true"]):active {
+    border-color:var(--primary);
+    background:var(--primary-soft);
+  }
+}
+@media(max-width:360px) {
+  #nav.nav { inset-inline:max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right)); padding-inline:3px; }
+  #nav.nav a:not(.side-only) { padding-inline:1px; font-size:10px; }
+  #nav.nav a:not(.side-only) svg.i { width:39px; padding-inline:8px; }
+  #nav.nav .fab { width:50px; height:50px; margin-top:-17px; margin-bottom:6px; }
+  .page .pager a,.page .pager a.on { width:23px; }
+}
+@media (max-width:899px) and (prefers-reduced-motion:no-preference) {
+  /* Only clip the transient horizontal swipe offset; do not conceal layout overflow. */
+  .content:has(#page:is(.slide-left,.slide-right)) { overflow-x:clip; }
+  /* Route navigation has its own class, so data updates do not replay it. */
+  #page.route-enter { animation:ragad-route-in .19s cubic-bezier(.2,.8,.25,1); }
+  #page.slide-left { animation:ragad-swipe-next .21s cubic-bezier(.2,.8,.25,1); }
+  #page.slide-right { animation:ragad-swipe-prev .21s cubic-bezier(.2,.8,.25,1); }
+  #page.route-enter > :is(.pager,.safe-spend-card,.hero,.demo-route-note) {
+    animation:ragad-route-detail .18s cubic-bezier(.2,.8,.25,1);
+  }
+  .app:has(#page:is(.route-enter,.slide-left,.slide-right)) #nav.nav a:not(.side-only)[aria-current="page"] svg.i,
+  #nav.nav a:not(.side-only)[aria-expanded="true"] svg.i {
+    animation:ragad-dock-select .2s cubic-bezier(.2,.8,.3,1);
+  }
+  dialog.sheet[open] { animation:ragad-sheet-in .23s cubic-bezier(.2,.86,.25,1); }
+  dialog.sheet[open]::backdrop { animation:ragad-modal-scrim .2s ease; }
+  .ta-demo-response { animation:ragad-route-in .18s ease-out; }
+  .safe-spend-detail[open] > :not(summary) { animation:ragad-route-in .16s ease-out; }
+}
+@keyframes ragad-route-in {
+  from { transform:translateY(5px); opacity:.92; }
+  to { transform:none; opacity:1; }
+}
+@keyframes ragad-route-detail {
+  from { opacity:.85; }
+  to { opacity:1; }
+}
+@keyframes ragad-swipe-next {
+  from { transform:translateX(10px); opacity:.9; }
+  to { transform:none; opacity:1; }
+}
+@keyframes ragad-swipe-prev {
+  from { transform:translateX(-10px); opacity:.9; }
+  to { transform:none; opacity:1; }
+}
+@keyframes ragad-dock-select {
+  from { transform:translateY(1px) scale(.94); }
+  to { transform:none; }
+}
+@keyframes ragad-sheet-in {
+  from { transform:translateY(26px); opacity:.86; }
+  to { transform:none; opacity:1; }
+}
+@keyframes ragad-modal-scrim {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #page.route-enter,#page.slide-left,#page.slide-right,#page.route-enter > *,
+  dialog.sheet[open],dialog.sheet[open]::backdrop,.ta-demo-response,
+  .safe-spend-detail[open] > :not(summary),
+  #nav.nav a:not(.side-only) svg.i { animation:none; }
+  #nav.nav a:not(.side-only),#nav.nav a:not(.side-only) svg.i,#nav.nav .fab,
+  #drawer .panel,#drawer .scrim,.page .pager a,
+  :is(.app,dialog.sheet,#drawer) :is(.btn,.chip,.tchip,.plan-chip,.seg button,.ttabs button,
+    .quick-tx-trigger,.home-module,.wallet-select,.family-snapshot a,.family-quick-card,
+    .week-action,.ta-card,.tb-menu-item) {
+    transition:none;
+  }
+  #nav.nav .fab:active,
+  :is(.app,dialog.sheet,#drawer) :is(.btn,.chip,.tchip,.plan-chip,.seg button,.ttabs button,
+    .quick-tx-trigger,.home-module,.wallet-select,.family-snapshot a,.family-quick-card,
+    .week-action,.ta-card,.tb-menu-item):active { transform:none; }
+  .slider .wallets-scroll { scroll-behavior:auto; }
+}
