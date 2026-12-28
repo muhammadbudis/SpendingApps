@@ -1,4 +1,8 @@
 const landingEnglish = {
+  "Angka berikut hanya ilustrasi. Pilih fitur untuk mencoba data Keluarga Aruna. Fitur berbayar ditampilkan sebagai pratinjau; akses penggunaan nyata mengikuti paket.": "These figures are examples. Explore features with the Aruna family demo. Paid features are shown as previews; real access follows your plan.",
+  "Jelajahi semua menu demo": "Explore all demo menus",
+  "Tanpa akun. Catatan contoh terpisah dari akun pribadi.": "No account required. Sample records are separate from your personal account.",
+
   "Mulai gratis.": "Start for free.",
   "Naik paket saat perlu.": "Upgrade when you need to.",
   "Atur uang sehari-hari, pantau tujuan keluarga, dan siapkan zakat sesuai kebutuhanmu.": "Manage daily spending, track family goals and prepare zakat as needed.",

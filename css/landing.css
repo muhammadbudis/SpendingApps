@@ -815,3 +815,34 @@ button, input, select, textarea { font-family: inherit; }
  .flow-ring{width:53px;height:53px}
  .flow-outcome{padding:10px}
 }
+
+/* Shared landing spacing rhythm; full-bleed sections remain separate from inset cards. */
+.ragad-landing{--landing-gutter:clamp(16px,3vw,24px);--landing-section-space:clamp(42px,5vw,72px);--landing-card-space:clamp(24px,3.2vw,44px);--landing-grid-gap:clamp(14px,2vw,24px)}
+.ragad-landing main .lp-wrap,.ragad-landing .site-footer .lp-wrap{width:min(1120px,calc(100% - var(--landing-gutter)*2))}
+.ragad-landing .lp-header-inner{background:#fff;border-color:#dce7df}
+.ragad-landing main>section:is(.pay-lab,.pay-features,.lp-section){padding-block:var(--landing-section-space)}
+.ragad-landing main>section.payday{padding-top:clamp(25px,3vw,44px);padding-bottom:var(--landing-card-space)}
+.ragad-landing .pay-layout{gap:clamp(24px,4vw,62px)}
+.ragad-landing .pay-lab>.lp-wrap{gap:var(--landing-card-space) clamp(30px,5vw,62px)}
+.ragad-landing .pay-grid,.ragad-landing .trial-grid,.ragad-landing .lp-plan-grid,.ragad-landing .faq-list{margin-top:var(--landing-card-space);gap:var(--landing-grid-gap)}
+.ragad-landing .pay-grid>a{display:flex;flex-direction:column;align-items:stretch}
+.ragad-landing .pay-grid .feature-tier{margin:17px 19px 0;font-size:11px;font-weight:750;line-height:1.2}
+.ragad-landing .feature-tier span{display:inline-flex;padding:5px 9px;border-radius:999px;background:#e4f0e7;color:#225a43}
+.ragad-landing .feature-tier[data-tier=basic] span{background:#f6e7c5;color:#725014}
+.ragad-landing .pay-grid h3{margin-top:9px}
+.ragad-landing .feature-demo-cta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 18px;margin-top:var(--landing-card-space);text-align:center}
+.ragad-landing .feature-demo-cta p{color:#53675b;font-size:13px}
+.ragad-landing .giving-guide{margin-block:0 var(--landing-section-space);padding:var(--landing-card-space);gap:var(--landing-grid-gap);border:1px solid #e4e7d9;background:#f3f4e9}
+.ragad-landing .giving-guide div{min-width:0}
+.ragad-landing .lp-start{margin-block:0 var(--landing-section-space);padding:var(--landing-card-space)}
+.ragad-landing .site-footer{padding-block:var(--landing-card-space) 24px}
+@media(max-width:860px){
+ .ragad-landing .pay-layout{max-width:620px}
+ .ragad-landing .pay-lab>.lp-wrap{max-width:620px}
+}
+@media(max-width:680px){
+ .ragad-landing .giving-guide,.ragad-landing .lp-start{border-radius:20px}
+ .ragad-landing .giving-guide .lp-button{width:100%}
+ .ragad-landing .feature-demo-cta .lp-button{width:100%}
+ .ragad-landing .feature-demo-cta p{max-width:32ch}
+}

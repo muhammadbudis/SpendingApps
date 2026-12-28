@@ -101,39 +101,26 @@ function screen() {
     </div>`;
   }
 
-  const showJourney = !login && (isSignup || fromDemo || !requested);
-  const title = !requested || !on ? copyFor('Selamat datang di Ragad', 'Welcome to Ragad') : fromDemo ? copyFor('Mulai catatan pribadimu', 'Start your own records') : isSignup
+  const title = isSignup
     ? copyFor('Buat akun Ragad', 'Create your account')
     : copyFor('Selamat datang kembali', 'Welcome back');
   const subtitle = fromDemo
     ? copyFor('Data contoh tetap di demo. Mulai dengan catatan pribadimu.', 'Demo data stays in the demo. Start with your own records.')
-    : isSignup && on
+    : isSignup
       ? copyFor('Simpan dan sinkronkan catatanmu dengan aman.', 'Save and sync your records securely.')
-      : !requested || !on ? copyFor('Pilih langkah pertamamu. Catat uang masuk, belanja, atau mulai anggaran keluarga.', 'Choose your first step. Record income, spending, or start a family budget.')
-        : copyFor('Masuk ke akunmu untuk melanjutkan', 'Sign in to your account to continue');
+      : copyFor('Masuk ke akunmu untuk melanjutkan', 'Sign in to your account to continue');
 
   const emailCta = hasWorker
     ? copyFor('Kirim Kode Verifikasi', 'Send Verification Code')
     : copyFor('Kirim Tautan Masuk', 'Send Sign-in Link');
 
-  const localBox = `<div class="wl-local-box${showJourney ? ' wl-first-steps' : ''}">
-    ${showJourney ? `<h2>${copyFor('Mulai tanpa akun', 'Start without an account')}</h2>
-      <div class="wl-step-grid" role="group" aria-label="${copyFor('Pilih langkah pertama', 'Choose a first step')}">
-        <button type="button" class="wl-step" data-wl-route="tx"><i>${ic('edit')}</i><span><b>${copyFor('Catat transaksi', 'Record a transaction')}</b><small>${copyFor('Uang masuk atau belanja', 'Income or spending')}</small></span>${ic('right')}</button>
-        <button type="button" class="wl-step" data-wl-route="budgets"><i>${ic('target')}</i><span><b>${copyFor('Atur anggaran', 'Set a budget')}</b><small>${copyFor('Rencana sampai gajian', 'Plan until payday')}</small></span>${ic('right')}</button>
-      </div>` : ''}
-    <button type="button" class="btn wl-main ${showJourney ? 'wl-local-btn' : on ? 'wl-local-btn' : 'primary wl-pill'}" id="wl-skip">${tr('Mulai di perangkat ini')}</button>
-    <p class="wl-note">${copyFor('Tanpa akun, catatan hanya tersimpan di browser ini. Data demo terpisah.', 'Without an account, records stay in this browser. Demo data stays separate.')}</p>
-  </div>`;
-  return `<div class="wl-card wl-auth-card${showJourney ? ' wl-journey-card' : ''}${showJourney && on ? ' wl-cloud-ready' : ''}" role="dialog" aria-modal="true" aria-labelledby="wl-title">
+  return `<div class="wl-card wl-auth-card" role="dialog" aria-modal="true" aria-labelledby="wl-title">
     <img class="wl-logo" src="assets/icons/icon-192.png" alt="Ragad">
     <div class="wl-head">
-      <h1 id="wl-title" tabindex="-1">${title}</h1>
+      <h1 id="wl-title">${title}</h1>
       <p class="wl-lead">${subtitle}</p>
     </div>
-    ${showJourney ? localBox : ''}
-    ${on ? `<div class="wl-auth-stack">
-      ${showJourney ? `<h2 class="wl-sync-title">${copyFor('Masuk untuk sinkronisasi', 'Sign in to sync')}</h2>` : ''}
+    ${on ? `
       <button type="button" class="btn google wl-main wl-pill" id="wl-google">${googleLogo()}<span>${copyFor(isSignup ? 'Daftar dengan Google' : 'Lanjut dengan Google', isSignup ? 'Sign up with Google' : 'Sign in with Google')}</span></button>
       <div class="wl-divider" aria-hidden="true"><span>${copyFor('atau', 'or')}</span></div>
       <form class="wl-form" id="wl-email-form" novalidate>
@@ -148,8 +135,11 @@ function screen() {
       </form>
       <p class="wl-switch">${isSignup ? copyFor('Sudah punya akun?', 'Already have an account?') : copyFor('Belum punya akun?', "Don't have an account?")} <button type="button" class="wl-switch-btn" id="wl-mode-toggle">${isSignup ? copyFor('Masuk', 'Sign in') : copyFor('Daftar', 'Sign up')}</button></p>
       <p class="wl-trust">${ic('lock')}<span>${copyFor('Koneksi terenkripsi · masuk tanpa kata sandi', 'Encrypted connection · passwordless sign-in')}</span></p>
-    </div>` : `<p class="wl-err" role="alert" hidden></p>`}
-    ${showJourney ? '' : localBox}
+    ` : `<p class="wl-err" role="alert" hidden></p>`}
+    <div class="wl-local-box">
+      <button type="button" class="btn wl-main ${on ? 'wl-local-btn' : 'primary wl-pill'}" id="wl-skip">${tr('Mulai di perangkat ini')}</button>
+      <p class="wl-note">${copyFor('Tanpa akun, catatan hanya tersimpan di browser ini.', 'Without an account, records stay in this browser.')}</p>
+    </div>
     <div class="wl-links">
       <button type="button" class="link wl-skip" id="wl-import">${tr('Impor data')}</button>
       <span aria-hidden="true">·</span>
@@ -222,7 +212,7 @@ function show() {
   }
   $('.app').inert = true;
   el.innerHTML = screen();
-  const focusTarget = $('.wl-journey-card #wl-title', el) || $('#wl-google', el) || $('#wl-confirm-email', el) || $('#wl-skip', el);
+  const focusTarget = $('#wl-google', el) || $('#wl-confirm-email', el) || $('#wl-skip', el);
   focusTarget?.focus({ preventScroll: true });
 
   mountTurnstile(el);
@@ -343,12 +333,6 @@ function show() {
   $('#wl-setup', el)?.addEventListener('click', () => openCloudSetup());
   $('#wl-import', el)?.addEventListener('click', () => { setSkip(true); hide(); location.hash = 'data'; });
   $('#wl-skip', el)?.addEventListener('click', () => { setSkip(true); hide(); });
-  el.querySelectorAll('[data-wl-route]').forEach(button => {
-    button.addEventListener('click', () => {
-      const route = button.dataset.wlRoute;
-      setSkip(true); hide(); location.hash = route;
-    });
-  });
 }
 
 // show the first screen when nobody is signed in and the user hasn't chosen "lanjut tanpa login"

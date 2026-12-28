@@ -104,12 +104,20 @@ const server = http.createServer(preview);
     assert.match(await p.locator('#pay-5').locator('..').innerText(),/Debt instalments/);
     assert.equal(await p.locator('#hitung .pay-links a').getAttribute('href'),'./index.html?demo=1#budgets');
     assert.equal(await p.locator('.pay-copy .pay-actions a').first().getAttribute('href'),'./index.html?start=1');
+    assert.equal(await p.locator('#fitur [data-tier=basic]').count(),2);
+    assert.equal(await p.locator('.feature-demo-cta a').innerText(),'Explore all demo menus');
+    assert.match(await p.locator('#fitur > p').last().innerText(),/Paid features are shown as previews/);
     for (const width of [320,390,768,1280,1440]) {
       await p.setViewportSize({width,height:840});
       await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1), 'page overflow at '+width);
       assert(await p.locator('#hitung').evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'simulator overflow at '+width);
       assert(await p.locator('#flow-motion').evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'motion graphic overflow at '+width);
+      const rhythm = await p.evaluate(()=>{const guide=document.getElementById('panduan'), demo=document.getElementById('demo'), feature=document.getElementById('fitur'), footer=document.querySelector('.lp-start'), header=document.querySelector('.lp-header-inner'); return {guideGap:demo.getBoundingClientRect().top-guide.getBoundingClientRect().bottom, featureGuideGap:guide.getBoundingClientRect().top-feature.getBoundingClientRect().bottom, footerGap:document.querySelector('.site-footer').getBoundingClientRect().top-footer.getBoundingClientRect().bottom, aligned:Math.abs(guide.getBoundingClientRect().left-demo.querySelector('.lp-wrap').getBoundingClientRect().left)<1, header:getComputedStyle(header).backgroundColor};});
+      assert(rhythm.guideGap>=40, 'breathing room after guide at '+width);
+      assert(rhythm.footerGap>=40, 'breathing room before footer at '+width);
+      assert(rhythm.aligned, 'consistent gutters at '+width);
+      assert.equal(rhythm.header,'rgb(255, 255, 255)');
     }
     await p.reload();
     await p.waitForFunction(() => document.querySelector('#pay-result').dataset.state === 'ok');
