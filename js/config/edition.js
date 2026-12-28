@@ -11,7 +11,7 @@ const edition = plans.legacy;
 
 // The installed edition determines access. Demo and older builds retain their features.
 export function requiredPlan(route, startedFree = false) {
-  const tier = startedFree && edition === plans.legacy ? plans.free : edition;
+  const tier = (sandbox || startedFree) && edition === plans.legacy ? plans.free : edition;
   if (tier === plans.legacy || tier === plans.premium || paymentState === 'paid' || paymentState === 'complimentary') return '';
   return routePlan(route, tier === plans.basic || paymentState === 'basic' ? 'basic' : 'free');
 }
@@ -23,7 +23,8 @@ export let hasAutomation = edition.automation;
 const mode = typeof document !== 'undefined' && document.querySelector('meta[name="ragad-billing"]')?.content;
 export const sumopodLocal = mode === 'sumopod-local' && location.origin === 'http://127.0.0.1:4181';
 export const sandbox = sumopodLocal || mode === 'sandbox';
-let ready = false, webhookReady = false, orderId;
+let ready = false, webhookReady = false, orderId, orderPlan, orderAmount, orderPhase;
+let offers = Object.freeze({ basic: catalog.basic.regular, premium: catalog.premium.regular });
 export let paymentState = 'free';
 let generation = 0;
 let activeUser;
@@ -36,18 +37,18 @@ function apply(state) {
   hasAdvisor = edition.advisor || premium;
 }
 
-async function call(action) {
+async function call(action, body = {}) {
   const user = activeUser,
     version = generation;
   if (!sandbox || (!user && !sumopodLocal)) throw Error('Signed out');
   const token = sumopodLocal ? null : await user.getIdToken();
   const result = await fetch('/api/ragad/' + action, {
     method: 'POST',
-    credentials: 'omit',
+    credentials: sumopodLocal ? 'same-origin' : 'omit',
     redirect: 'error',
     cache: 'no-store',
     headers: { 'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {}) },
-    body: '{}',
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
   });
   if (!result.ok) throw Error('Billing unavailable');
@@ -65,6 +66,17 @@ async function refresh(check = true) {
     ready = data.ready;
     webhookReady = data.webhookReady;
     orderId = data.order;
+    orderPlan = data.plan;
+    orderAmount = data.amount;
+    orderPhase = data.phase;
+    if (sumopodLocal) {
+      if (!['free','pending','paid','closed','refunded','uncertain'].includes(state)) throw Error('Invalid sandbox state');
+      const validPhase = ['launch','regular'].includes(data.offerPhase);
+      if (!validPhase || !['basic','premium'].every(plan => data.offers?.[plan] === catalog[plan][data.offerPhase])) throw Error('Invalid sandbox offers');
+      offers = Object.freeze({basic:data.offers.basic,premium:data.offers.premium});
+      if (['pending','paid','closed','refunded','uncertain'].includes(state) &&
+          (!Object.hasOwn(catalog,data.plan) || !['regular','launch'].includes(data.phase) || catalog[data.plan][data.phase] !== data.amount)) throw Error('Invalid sandbox order');
+    }
     // Distinguish Basic vs Premium entitlements strictly across devices.
     if (state === 'paid' && data.plan != null && data.plan !== 'premium') {
       apply(data.plan === 'basic' ? 'basic' : 'error');
@@ -89,6 +101,8 @@ export function billingUser(user, render) {
   activeUser = user;
   repaint = render;
   apply('free');
+  ready = webhookReady = false;
+  orderId = orderPlan = orderAmount = orderPhase = undefined;
   if (sandbox && (user || sumopodLocal)) {
     apply('checking');
     void refresh(true);
@@ -150,7 +164,7 @@ export function mountPlan(page, lang) {
   };
   if (paymentState === 'complimentary') {
     card.querySelector('p').textContent = en ? 'Your account has complimentary Premium access.' : 'Akunmu mendapat akses Premium gratis.';
-  } else if (paymentState === 'basic') {
+  } else if (paymentState === 'basic' && !sandbox) {
     card.querySelector('h2').textContent = 'Ragad Basic';
     card.querySelector('p').textContent = en ? 'Basic active' : 'Basic aktif';
   } else if (!sandbox) {
@@ -175,38 +189,55 @@ export function mountPlan(page, lang) {
   } else if (sumopodLocal) {
     card.querySelector('small').textContent = 'SUMOPOD · SANDBOX QRIS';
     const note = card.querySelector('p');
-    note.textContent = 'Simulasi lokal Premium Rp59.000. Jangan bayar dengan uang asli.';
-    if (orderId) {
+    const active = paid || paymentState === 'basic';
+    const name = plan => plan === 'basic' ? 'Basic' : 'Premium';
+    const money = amount => 'Rp' + amount.toLocaleString('id-ID');
+    note.textContent = en ? 'Local sandbox fixture only. Do not pay with real money.' : 'Simulasi lokal saja. Jangan bayar dengan uang asli.';
+    if (orderId && orderAmount != null) {
       const ref = document.createElement('p');
       ref.style.overflowWrap = 'anywhere';
-      ref.textContent = 'Order ID · ' + orderId;
+      ref.textContent = 'Order: ' + name(orderPlan) + ' · ' + money(orderAmount) + ' · ' + orderId;
       card.firstElementChild.append(ref);
     }
-    if (!ready && paymentState !== 'checking') note.append(' Isi sumopod.env, lalu klik Cek status.');
-    if (ready && !webhookReady && !paid) note.append(' Webhook belum dikonfigurasi. Cek hasil di dashboard Sumopod. Premium belum bisa aktif otomatis.');
-    if (ready && !paid && !['error','checking'].includes(paymentState)) {
-      button(paymentState === 'pending' ? 'Lanjutkan simulasi' : 'Uji Premium · Rp59.000', async e => {
-        const b = e.currentTarget;
-        b.disabled = true;
-        try {
-          const { url } = await call('checkout');
-          if (!['https://pay.sumopod.com','https://pay-sandbox.sumopod.com'].includes(new URL(url).origin)) throw Error();
-          const link = document.createElement('a');
-          link.className = 'btn primary';
-          link.href = url;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = 'Buka simulasi QRIS';
-          b.replaceWith(link);
-          note.textContent = webhookReady ? 'Selesaikan simulasi di Sumopod, lalu kembali ke sini dan klik Cek status.' : 'Periksa hasil di dashboard Sandbox Sumopod. Tanpa webhook, Ragad tetap menunggu.';
-        } catch {
-          note.textContent = 'Gagal membuat pembayaran. Periksa API Key Sandbox dan pengaturan QRIS.';
-          b.disabled = false;
-        }
-      });
+    if (!ready && paymentState !== 'checking') note.append(en ? ' Configure sandbox and check status.' : ' Isi sumopod.env, lalu klik Cek status.');
+    if (ready && !webhookReady && !active) note.append(en ? ' Webhook is not ready; no automatic activation.' : ' Webhook belum siap; paket belum bisa aktif otomatis.');
+    if (ready && !active && !['error','checking'].includes(paymentState)) {
+      const pending = paymentState === 'pending';
+      const choices = pending ? [orderPlan] : ['basic','premium'];
+      for (const plan of choices) {
+        const amount = pending ? orderAmount : offers[plan];
+        button((pending ? (en ? 'Resume ' : 'Lanjutkan ') : (en ? 'Test ' : 'Uji ')) + name(plan) + ' · ' + money(amount), async event => {
+          const b = event.currentTarget, version = generation;
+          controls.querySelectorAll('button').forEach(btn => btn.disabled = true);
+          try {
+            const data = await call('checkout',{plan});
+            const url = new URL(data.url);
+            if (version !== generation || data.plan !== plan ||
+                !['regular','launch'].includes(data.phase) || catalog[plan][data.phase] !== data.amount ||
+                data.amount !== amount || (pending && data.phase !== orderPhase) ||
+                !['https://pay.sumopod.com','https://pay-sandbox.sumopod.com'].includes(url.origin) ||
+                url.username || url.password) throw Error('Invalid sandbox checkout');
+            const link = document.createElement('a');
+            link.className = 'btn primary';
+            link.href = url.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = en ? 'Open QRIS test' : 'Buka simulasi QRIS';
+            controls.querySelectorAll('button').forEach(btn => { if (btn !== b && btn.dataset.checkout === 'true') btn.remove(); else btn.disabled = false; });
+            b.replaceWith(link);
+            note.textContent = en ? 'Test in Sumopod Sandbox, then check status here.' : 'Selesaikan simulasi di Sumopod Sandbox, lalu klik Cek status di sini.';
+          } catch {
+            note.textContent = en ? 'Checkout unavailable. Check status before retrying.' : 'Gagal membuat pembayaran. Cek status sebelum mencoba lagi.';
+            controls.querySelectorAll('button').forEach(btn => btn.disabled = false);
+          }
+        });
+        controls.lastElementChild.dataset.checkout = 'true';
+      }
     }
-    if (paid) note.textContent = 'Simulasi berhasil. Premium aktif di sesi lokal ini saja.';
-    button('Cek status', () => refresh(true));
+    if (active) note.textContent = en ? name(paymentState === 'basic' ? 'basic' : 'premium') + ' active in this fixture session only. Use a separate browser session to test the other plan.' : name(paymentState === 'basic' ? 'basic' : 'premium') + ' aktif di sesi uji ini saja. Gunakan sesi browser terpisah untuk menguji paket lain.';
+    if (paymentState === 'error' && orderId) note.textContent = en ? 'Checkout or receipt could not be verified. Check the sandbox dashboard before making another order.' : 'Pesanan atau bukti bayar belum terverifikasi. Periksa dashboard sandbox sebelum membuat pesanan lain.';
+    if (paymentState === 'revoked') note.textContent = en ? 'Access revoked. Refunds here are simulated.' : 'Akses dicabut. Refund di sini hanya simulasi.';
+    button(en ? 'Check status' : 'Cek status', () => refresh(true));
   } else if (!activeUser) {
     controls.innerHTML = `<a class="btn soft" href="index.html?start=1">${en ? 'Sign in' : 'Masuk dengan Google'}</a>`;
   } else {

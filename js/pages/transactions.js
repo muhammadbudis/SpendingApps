@@ -2,7 +2,8 @@ import { allocation } from '../ui/allocation.js';
 // Transaksi page: list, per-category view, filter sheet.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
-import { t as tr } from '../core/i18n.js';
+import { lang, t as tr } from '../core/i18n.js';
+import { openQuickTxSheet } from './transaction-form.js';
 import { money, num, today } from '../core/format.js';
 import { periodLabel } from '../core/periods.js';
 import { periodBar } from '../ui/period-bar.js';
@@ -39,9 +40,13 @@ export function filtered() {
     return true;
   });
 }
+const quickEntry = () => `<button type="button" id="tx-quick" class="card quick-tx-trigger"><span class="quick-tx-mark">${ic("edit")}</span><span class="quick-tx-copy"><b>${lang === "en" ? "Quick entry" : "Catat cepat"}</b><small>${lang === "en" ? "Type groceries 50k, for example" : "Ketik belanja 50rb, misalnya"}</small></span>${ic("right")}</button>`;
+const bindQuickEntry = page => $('#tx-quick', page).addEventListener('click', openQuickTxSheet);
+
 export function renderTx(page) {
   if (!state.items.length) {
-    page.innerHTML = `${emptyState('Belum ada transaksi', 'Impor file Excel atau CSV, atau tekan + untuk mencatat transaksi pertama.', importBtn())}`;
+    page.innerHTML = `${quickEntry()}${emptyState('Belum ada transaksi', 'Impor file Excel atau CSV, atau tekan + untuk mencatat transaksi pertama.', importBtn())}`;
+    bindQuickEntry(page);
     return;
   }
   const f = state.filter;
@@ -69,6 +74,7 @@ export function renderTx(page) {
   const searching = state.txSearch || f.q;
   const grp = state.txView === 'group';
   page.innerHTML = `
+    ${quickEntry()}
     <div class="transaction-controls">
       ${bar.html}
       <div class="txbar">
@@ -81,6 +87,7 @@ export function renderTx(page) {
     ${searching ? `<label class="search">${ic('search')}<span class="sr">${tr('Cari')}</span><input id="q" type="search" placeholder="${tr('Cari catatan, kategori, dompet…')}" value="${esc(f.q)}"></label>` : ''}
     ${chips.length ? `<div class="chips">${chips.map(([k, v]) => `<button class="chip x" data-clear="${k}">${esc(v)}${ic('close')}</button>`).join('')}</div>` : ''}
     <div id="tx-body"></div>`;
+  bindQuickEntry(page);
   const body = $('#tx-body');
   const draw = () => {
     const list = filtered();

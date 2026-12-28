@@ -16,7 +16,8 @@ test('Sandbox receipts require authentication, exact amount and a matching looku
   const data = {order_id, payment_id:randomUUID(), amount:59000, status:'completed'};
   const event = { event_type:'payment.completed', data };
   const lookup = () => post('status',{key},'');
-  assert.equal((await fetch(base+'/health')).status,200);
+  const health=await fetch(base+'/health'); assert.equal(health.status,200);
+  const multi=(await health.json()).plans.includes('basic');
   assert.equal((await lookup()).status,404);
   const ping = { event_type:'payment.test' };
   assert.equal((await post('webhook',ping,'')).status,401);
@@ -31,7 +32,7 @@ test('Sandbox receipts require authentication, exact amount and a matching looku
   const responses = await Promise.all([post('webhook',event), post('webhook',event)]);
   assert.deepEqual(responses.map(r=>r.status),[200,200]);
   assert.equal((await post('webhook',{event_type:'payment.expired',data:{...data,status:'expired'}})).status,409);
-  assert.deepEqual(await (await lookup()).json(),data);
+  assert.deepEqual(await (await lookup()).json(),{...data,...(multi?{plan:'premium',phase:'regular'}:{})});
   assert.equal((await post('status',{key:'0'.repeat(64)},'')).status,404);
 });
 
@@ -43,5 +44,6 @@ test('customer-paid QRIS requires the exact surcharge and a consistent net amoun
   for (const change of [{amount:59712},{fee:712},{fee:undefined},{net_amount:58999}])
     assert.equal((await notify(change)).status,400);
   assert.equal((await notify({})).status,200);
-  assert.deepEqual(await (await post('status',{key},'')).json(),data);
+  const multi=(await (await fetch(base+'/health')).json()).plans.includes('basic');
+  assert.deepEqual(await (await post('status',{key},'')).json(),{...data,...(multi?{plan:'premium',phase:'regular'}:{})});
 });

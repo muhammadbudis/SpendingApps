@@ -10,7 +10,8 @@ import { formatInput as fmtAmount } from '../core/format.js';
 import { addToGoal } from '../features/goals-model.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
-import { locale, t as tr } from '../core/i18n.js';
+import { lang, locale, t as tr } from '../core/i18n.js';
+import { parseQuickTransaction, suggestQuickTransaction } from '../features/quick-transaction.js';
 import { colorOf, iconOf, initials, isHidden, walletIcon, money, monthName, num, shiftDay, shiftMonth, today, avText } from '../core/format.js';
 import { LIMITS, calendarDate } from '../core/sanitize.js';
 import { parseCsvRows } from '../core/csv.js';
@@ -59,6 +60,57 @@ export function calc(expr) {
 }
 const fmtExpr = (s) => String(s).replace(/[.,]/g, '').replace(/\d+/g, (d) => num(Number(d))).replace(/\s+/g, '');
 const isExpr = (s) => /[-+x×*÷:/−]/i.test(String(s).replace(/^\s*-/, ''));
+
+// Quick capture deliberately has no persistence or AI. The normal transaction sheet
+// remains the only place that can save or change a transaction.
+export function openQuickTxSheet() {
+  if ($('#quick-tx-sheet') || $('#sheet').open) return;
+  const session = cloud.sessionId(), workspace = db.workspaceKey();
+  const trigger = document.activeElement;
+  const l = (id, en) => lang === 'en' ? en : id;
+  const d = document.createElement('dialog');
+  d.id = 'quick-tx-sheet'; d.className = 'sheet quick-tx-dialog';
+  d.setAttribute('aria-labelledby', 'quick-tx-title');
+  d.innerHTML = `<form class="sheet-in quick-tx-form" id="quick-tx-form" novalidate>
+    <div class="grab"></div>
+    <div class="sheet-head"><h2 id="quick-tx-title">${l("Catat cepat","Quick entry")}</h2><button type="button" class="icon-btn flat" data-quick-close aria-label="${tr("Tutup")}">${ic("close")}</button></div>
+    <p class="muted small" id="quick-tx-help">${l("Ketik satu transaksi dalam rupiah. Gunakan + untuk pemasukan, atau - untuk pengeluaran. Periksa detail sebelum menyimpan.","Type one transaction in rupiah. Use + for income, or - for expenses. Review the details before saving.")}</p>
+    <label class="quick-tx-field"><span class="flabel">${l("Catatan dan nominal","Note and amount")}</span><input id="quick-tx-input" class="quick-tx-input" type="text" maxlength="500" autocomplete="off" spellcheck="false" aria-describedby="quick-tx-help quick-tx-error" placeholder="${l("cth. belanja 50rb","e.g. groceries 50k")}"></label>
+    <div class="quick-tx-examples"><span>${l("Contoh","Examples")}</span><button type="button" class="chip" data-quick-example="${l("Belanja 50rb","Groceries 50k")}">${l("Belanja 50rb","Groceries 50k")}</button><button type="button" class="chip" data-quick-example="${l("+ Gaji 5jt","+ Salary 5 million")}">${l("+ Gaji 5jt","+ Salary 5 million")}</button></div>
+    <p class="quick-tx-local small">${ic("lock")}${l("Diproses di perangkat, tanpa AI. Belum ada transaksi tersimpan.","Processed on this device, without AI. Nothing has been saved.")}</p>
+    <p class="error" id="quick-tx-error" role="alert"></p><button type="submit" class="btn primary block">${l("Periksa detail","Review details")}${ic("right")}</button>
+  </form>`;
+  const input = $('#quick-tx-input', d), err = $('#quick-tx-error', d);
+  let continuing = false;
+  d.onclose = () => { d.remove(); if (!continuing) (trigger?.isConnected ? trigger : $('#tx-quick'))?.focus({ preventScroll: true }); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+  $('[data-quick-close]', d).onclick = () => d.close();
+  $$('[data-quick-example]', d).forEach(b => b.onclick = () => { input.value = b.dataset.quickExample; input.dispatchEvent(new Event('input')); input.focus(); });
+  input.oninput = () => { err.textContent = ''; input.removeAttribute('aria-invalid'); };
+  $('#quick-tx-form', d).onsubmit = e => {
+    e.preventDefault();
+    if (session !== cloud.sessionId() || workspace !== db.workspaceKey()) { d.close(); return; }
+    const parsed = parseQuickTransaction(input.value, lang);
+    if (!parsed.ok) {
+      const errors = {
+        amount: l("Masukkan satu nominal, misalnya 50rb.", "Enter one amount, for example 50k."),
+        multiple: l("Ditemukan beberapa angka. Catat satu transaksi saja, tanpa tanggal atau jumlah barang.", "Several numbers found. Enter one transaction, without a date or quantity."),
+        format: l("Format nominal belum jelas. Coba 50000, 50.000, 50rb, atau 1,5jt.", "Amount is unclear. Try 50000, 50,000, 50k, or 1.5 million."),
+        range: l("Nominal harus lebih dari nol dan dalam batas transaksi.", "Enter a positive amount within the transaction limit."),
+        note: l("Tambahkan catatan, misalnya makan 25rb.", "Add a note, for example lunch 25k."),
+        fullForm: l("Untuk transfer, tabungan, utang, pemberian, penyesuaian, atau tanggal lain, gunakan formulir transaksi biasa.", "For transfers, savings, debt, giving, adjustments, or other dates, use the regular transaction form."),
+      };
+      err.textContent = errors[parsed.code] || errors.format; input.setAttribute('aria-invalid', 'true'); input.focus(); return;
+    }
+    const preset = suggestQuickTransaction(parsed, { cats: state.cats, items: state.items, wallets: allWallets().map(([w]) => w), privateWallets: state.privateWallets });
+    continuing = true;
+    d.close(); d.remove();
+    openTxSheet(null, { ...preset, quickReview: true });
+    eventCount('quick_entry_prepared');
+  };
+  document.body.append(d); d.showModal(); input.focus();
+  eventCount('quick_entry_opened');
+}
 
 // ---------- add / edit ----------
 export function openTxSheet(existing, preset = {}) {
@@ -201,6 +253,7 @@ export function openTxSheet(existing, preset = {}) {
       <div class="sheet-head"><h2>${tr(existing ? 'Ubah transaksi' : 'Transaksi baru')}</h2><span class="hd-acts">
         ${existing || demo ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
         <button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></span></div>
+      ${!existing && preset.quickReview ? `<p class="quick-tx-review small">${ic("check")}${lang === "en" ? "Check type, amount, date, category and wallet before saving." : "Periksa jenis, nominal, tanggal, kategori dan dompet sebelum menyimpan."}</p>` : ''}
       ${v.receipt ? receiptBanner(v.receipt) : ''}
       <div class="ttabs" id="ttype" role="tablist">${MODES.map(([k, label, icon]) => `<button type="button" role="tab" data-v="${k}" class="m-${k}" aria-pressed="${v.mode === k}" aria-label="${tr(label)}" title="${tr(label)}"><span class="ti">${ic(icon)}</span><span class="tl">${tr(label)}</span></button>`).join('')}</div>
       ${HINT[v.mode] ? `<p class="thint m-${v.mode}">${ic('bulb')}<span>${tr(HINT[v.mode])}</span></p>` : ''}

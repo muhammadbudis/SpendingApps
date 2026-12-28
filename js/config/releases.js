@@ -1,6 +1,29 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.5',
+    id: {
+      features: [
+        'Catat cepat di Beranda dan Transaksi: ketik belanja 50rb atau + gaji 5jt, lalu periksa dan simpan transaksi.',
+        'Review keuangan mingguan: bandingkan dua periode tujuh hari berdasarkan catatan dan lihat langkah berikutnya untuk anggaran, cicilan dan tabungan.'
+      ],
+      fixes: [
+        'Tombol menu desktop tetap berada di pojok kiri atas, tepat di samping sidebar.',
+        'Kesiapan pengujian pembayaran Basic dan Premium di sandbox; pembayaran asli masih belum dibuka.'
+      ]
+    },
+    en: {
+      features: [
+        'Quick entry on Home and Transactions: type groceries 50k or + salary 5 million, then review and save.',
+        'Weekly financial review: compare two seven-day windows of recorded activity and see next steps for budgets, repayments and savings.'
+      ],
+      fixes: [
+        'Desktop menu toggle stays at the top-left edge next to the sidebar.',
+        'Basic and Premium sandbox payment testing readiness; real purchases remain closed.'
+      ]
+    }
+  },
+  {
     version: '6.12.4',
     id: {
       fixes: [

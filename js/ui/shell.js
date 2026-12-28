@@ -119,12 +119,36 @@ export function renderNav() {
   // Keep an accessible name and tooltip when the text label is hidden.
   $$('#nav a').forEach(a => { const label = a.textContent.trim(); a.title = label; a.setAttribute('aria-label', label); });
   $('#nav a[href="#more"]').onclick = (e) => { e.preventDefault(); openDrawer(); };
+  // The desktop control lives at the edge of the sidebar, not in the centered page header.
+  let toggle = $('#side-toggle');
+  if (!toggle) {
+    // A previous cached index may still be loaded during a PWA update.
+    toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.id = 'side-toggle'; toggle.className = 'icon-btn side-toggle';
+    toggle.setAttribute('aria-controls', 'nav');
+    $('#nav').after(toggle);
+  }
+  const syncToggle = () => {
+    const label = tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu');
+    toggle.setAttribute('aria-expanded', String(!sideMini()));
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+  };
+  toggle.hidden = false;
+  if (!toggle.firstChild) toggle.innerHTML = ic('menu');
+  syncToggle();
+  toggle.onclick = () => {
+    setSideMini(!sideMini());
+    syncToggle();
+    // Do not hide filtered links along with the search field.
+    const search = $('#nav input[type=search]');
+    if (sideMini() && search.value) { search.value = ''; search.oninput(); }
+  };
 }
 
 export function renderTop(extra = '') {
   const r = ROUTES[route];
   const back = `<button class="icon-btn flat menu-btn" id="menu-btn" aria-label="${tr('Menu')}">${ic('menu')}</button>`;
-  const toggle = `<button type="button" class="icon-btn side-toggle" id="side-toggle" aria-controls="nav" aria-expanded="${!sideMini()}" aria-label="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}" title="${tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu')}">${ic('menu')}</button>`;
   let title = tr(r.title);
   let sub = '';
   if (route === 'home') {
@@ -153,23 +177,10 @@ export function renderTop(extra = '') {
     <button class="tb-btn tb-add" id="tb-add" aria-label="${tr('Transaksi baru')}">${ic('plus')}<span>${tr('Transaksi baru')}</span></button>` + extra;
   if (route === 'tx') extra = `<button class="tb-btn direct-bulk" id="paste-grid">${ic('grid')}<span>${tr('Tempel tabel')}</span></button>` + extra;
   if (route === 'goals') extra = `<button class="tb-btn tb-scan" id="tb-goal" aria-label="${tr('Buat target')}" title="${tr('Buat target')}">${ic('plus')}<span>${tr('Buat target')}</span></button>` + extra;
-  const sidebarToggleFocused = document.activeElement?.id === 'side-toggle';
-  $('#topbar').innerHTML = `${back}${toggle}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
+  $('#topbar').innerHTML = `${back}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
   if(demo) $('#tb-scan')?.remove();
   $('#hide-btn').onclick = toggleHidden;
   $('#menu-btn').onclick = openDrawer;
-  $('#side-toggle').onclick = (event) => {
-    setSideMini(!sideMini());
-    const button = event.currentTarget;
-    const label = tr(sideMini() ? 'Lebarkan menu' : 'Ciutkan menu');
-    button.setAttribute('aria-expanded', String(!sideMini()));
-    button.setAttribute('aria-label', label);
-    button.title = label;
-    // A hidden search must never leave navigation links filtered out.
-    const search = $('#nav input[type=search]');
-    if (sideMini() && search.value) { search.value = ''; search.oninput(); }
-  };
-  if (sidebarToggleFocused) $('#side-toggle').focus({preventScroll:true});
   $('#export-btn')?.addEventListener('click', exportPeriod);
   $('#tb-add')?.addEventListener('click', () => openTxSheet());
   $('#paste-grid')?.addEventListener('click', () => $('#tb-bulk').click());

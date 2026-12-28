@@ -34,10 +34,20 @@ export function expectedAmount(tier, phase = 'regular') {
   return CATALOG[tier][phase];
 }
 
+// Documented QRIS fee: 0.7% + Rp300. All catalog prices are whole rupiah.
+export function qrisFeeForAmount(baseAmount) {
+  return Number.isSafeInteger(baseAmount) && baseAmount > 0
+    ? Math.round(baseAmount * 7 / 1000) + 300 : null;
+}
+
 // Accepts either merchant-absorbed exact amount or customer-paid exact surcharge.
 export function matchesAmount({ amount, fee, net_amount }, baseAmount, allowedFee = null) {
   if (!Number.isSafeInteger(baseAmount) || baseAmount <= 0) return false;
-  if (amount === baseAmount) return true;
+  if (amount === baseAmount) {
+    // Optional fields must still be coherent when provided; older receipts omit them.
+    return (fee == null || fee === allowedFee) &&
+      (net_amount == null || net_amount === baseAmount - (fee ?? 0));
+  }
   if (
     Number.isSafeInteger(allowedFee) &&
     allowedFee > 0 &&
@@ -50,11 +60,12 @@ export function matchesAmount({ amount, fee, net_amount }, baseAmount, allowedFe
   return false;
 }
 
-export function matchCatalogAmount(payload, allowedFee = null) {
+export function matchCatalogAmount(payload, feeFor = qrisFeeForAmount) {
   for (const tier of Object.keys(CATALOG)) {
     for (const phase of ['regular', 'launch']) {
       const base = CATALOG[tier][phase];
-      if (matchesAmount(payload, base, allowedFee)) {
+      const fee = typeof feeFor === 'function' ? feeFor(base) : feeFor;
+      if (matchesAmount(payload, base, fee)) {
         return { tier, phase, base };
       }
     }

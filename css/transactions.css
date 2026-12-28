@@ -24,3 +24,26 @@
 .empty .art svg.i { width: 34px; height: 34px; }
 .empty h3 { color: var(--text); font-size: 16px; margin-bottom: 4px; }
 .empty .btn { margin-top: 16px; }
+
+/* Quick entry: a compact shortcut and an underline input matching a transaction field. */
+.quick-tx-trigger { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 14px; min-width:0; margin:0; }
+.quick-tx-trigger:hover { background:var(--surface-2); }
+.quick-tx-mark { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; flex:none; color:var(--primary); background:var(--primary-soft); }
+.quick-tx-copy { display:grid; gap:2px; flex:1; min-width:0; }
+.quick-tx-copy b { color:var(--text); font-size:15px; }
+.quick-tx-copy small { color:var(--muted); font-size:12.5px; }
+.quick-tx-trigger > svg.i { color:var(--muted); width:18px; }
+.quick-tx-form { gap:14px; }
+.quick-tx-field { display:grid; gap:6px; min-width:0; }
+.quick-tx-input { display:block; width:100%; min-width:0; min-height:48px; border:0; border-bottom:2px solid var(--line); border-radius:0; background:transparent; padding:10px 0; }
+.quick-tx-input:focus { outline:none; border-bottom-color:var(--primary); box-shadow:0 1px 0 var(--primary); }
+.quick-tx-examples { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.quick-tx-examples > span { color:var(--muted); font-size:13px; }
+.quick-tx-examples .chip { background:var(--surface-2); border-radius:12px; padding:8px 12px; min-height:36px; }
+.quick-tx-local,.quick-tx-review { display:flex; align-items:start; gap:8px; color:var(--muted); }
+.quick-tx-local svg.i,.quick-tx-review svg.i { width:18px; height:18px; }
+.quick-tx-review { padding:10px 12px; background:var(--primary-soft); border-radius:12px; color:var(--text); }
+.quick-tx-review svg.i { color:var(--primary); }
+.quick-tx-form .error:empty { display:none; }
+.quick-tx-form > .btn { display:flex; align-items:center; justify-content:center; gap:6px; }
+@media(forced-colors:active) { .quick-tx-input:focus { outline:2px solid Highlight; outline-offset:2px; } }

@@ -114,3 +114,31 @@
 .zk-done svg.i { width: 18px; height: 18px; }
 .zk-maal { display: flex; gap: 10px; font-size: 13px; color: var(--muted); line-height: 1.45; margin: 0; }
 .zk-maal svg.i { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+
+/* A weekly review uses the same compact cards in either desktop or mobile layout. */
+.week-review-link { text-align:left; min-height:56px; }
+.week-review-link > span { min-width:0; display:grid; gap:2px; }
+.week-review-link small { color:var(--muted); font-size:13px; font-weight:400; }
+.weekly-review { border:1px solid var(--line); border-radius:12px; min-width:0; scroll-margin-top:100px; }
+.weekly-review > summary { cursor:pointer; font-weight:700; padding:12px; }
+.week-body { display:flex; flex-direction:column; min-width:0; gap:12px; padding:0 12px 12px; }
+.week-totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.week-stat, .week-largest { min-width:0; display:grid; gap:5px; padding:12px; background:var(--surface-2); border-radius:12px; overflow-wrap:anywhere; }
+.week-stat small, .week-stat span, .week-largest small { color:var(--muted); font-size:12px; }
+.week-stat > b, .week-largest strong { font-size:16px; font-variant-numeric:tabular-nums; }
+.week-comparison { font-weight:600; overflow-wrap:anywhere; }
+.week-actions { display:grid; gap:6px; min-width:0; }
+.week-actions h3 { font-size:15px; }
+.week-action { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); min-height:44px; }
+.week-action > span { flex:1; min-width:0; display:grid; gap:4px; overflow-wrap:anywhere; }
+.week-action small { color:var(--muted); font-size:13px; font-weight:400; }
+.week-action > svg, .week-tx-link > svg { flex:none; width:17px; height:17px; }
+.week-action:hover, .week-action:focus-visible { color:var(--primary); }
+.week-tx-link { display:flex; align-items:center; gap:5px; min-height:44px; }
+.week-calendar { display:grid; gap:8px; border-top:1px solid var(--line); padding-top:12px; }
+.week-calendar .btn { justify-self:start; }
+@media(max-width:420px){ .week-totals { grid-template-columns:1fr; } }
+
+/* Keep the two standard entries intact; the quick entry spans their row. */
+.first-entry #home-quick-entry { grid-column:1/-1; }
+.ledger-tools #home-quick-entry { flex-basis:100%; }

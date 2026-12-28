@@ -94,11 +94,12 @@ async function upcoming(link) {
   link.hidden = false;
 }
 
-const quickButtons = `<button class="btn soft" id="income-now">${ic("down")}${tr('Pemasukan')}</button><button class="btn soft" id="expense-now">${ic("up")}${tr('Pengeluaran')}</button>`;
+const quickButtons = `<button class="btn soft" id="income-now">${ic("down")}${tr('Pemasukan')}</button><button class="btn soft" id="expense-now">${ic("up")}${tr('Pengeluaran')}</button><button type="button" class="btn soft" id="home-quick-entry">${ic('spark')}${lang === 'en' ? 'Quick entry' : 'Catat cepat'}</button>`;
 function bindQuick(page) {
   const wallet = allWallets()[0]?.[0] || 'Tunai';
   $('#income-now', page).onclick = () => openTxSheet(null, { mode:'income', wallet, category:'Pemasukan', subcategory:'Gaji' });
   $('#expense-now', page).onclick = () => openTxSheet(null, { mode:'expense', wallet });
+  $('#home-quick-entry', page).onclick = () => import('./transaction-form.js').then(m => m.openQuickTxSheet());
 }
 export function renderHome(page) {
   if (!state.items.length) {
@@ -137,6 +138,7 @@ export function renderHome(page) {
     <div class="overview-body view-content">
       <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>${tr('Zakat & Kebaikan')}</b><small>${status}</small></span>${ic("right")}</a></div>
       ${familySnapshot(ym, s)}
+      <button type="button" id="week-review-open" class="card review-link week-review-link">${ic('calendar')}<span><b>${lang === 'en' ? 'Weekly financial review' : 'Review keuangan mingguan'}</b><small>${lang === 'en' ? 'See spending and your next steps' : 'Lihat belanja dan langkah berikutnya'}</small></span>${ic('right')}</button>
       ${allocation(s.items)}
       <div class="card"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>
         <div class="tx-list">${state.items.slice(0, 3).map(txRow).join('')}</div></div>
@@ -167,8 +169,17 @@ export function renderHome(page) {
     })()}
     </div>
     <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}<div>${zakat}${homeGiving()}</div></div>`;
-  sectionPicker('dashboardView', ['Ringkasan', 'Dompet', 'Analisis', 'Kebiasaan'],
-    $$('.view-content', page).map(panel => [panel])).classList.add('view-switch');
+  const views = sectionPicker('dashboardView', ['Ringkasan', 'Dompet', 'Analisis', 'Kebiasaan'],
+    $$('.view-content', page).map(panel => [panel]));
+  views.classList.add('view-switch');
+  $('#week-review-open', page)?.addEventListener('click', () => {
+    views.children[3]?.click();
+    const review = $('#week-review', page);
+    if (review) { review.open = true; review.querySelector('summary')?.focus({preventScroll:true}); review.scrollIntoView({block:'start'}); }
+  });
+  $$('[data-week-tx]', page).forEach(link => link.addEventListener('click', () => {
+    resetFilter(); const now = today(); Object.assign(state.filter, {from:shiftDay(now,-6), to:now});
+  }));
   firstBudget(page, ym);
   mountPurchase(page, ym, openTxSheet);
   if (hasAutomation) upcoming($('.next-bill', page));

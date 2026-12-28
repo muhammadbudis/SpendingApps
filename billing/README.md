@@ -1,17 +1,27 @@
-# Ragad · Sumopod Sandbox lokal
+# Ragad — Sumopod Sandbox lokal (Basic/Premium)
 
-Jalankan **node billing/sumopod-local.mjs** dari root repo dengan Node 24. Buka http://127.0.0.1:4181/index.html#settings. Versi ini memakai satu pengguna lokal tanpa Firebase. Gunakan data fiktif. Jangan publikasikan port aplikasi atau simpan kunci di repo.
+**Produksi masih off.** Pengujian default sepenuhnya mock: tidak mengakses credential atau payment API asli. Aktivasi hanya pada sesi browser fixture lokal, bukan akun Google atau entitlement production/cross-device. Tidak ada deploy Worker otomatis saat push GitHub.
 
-1. Di Managed Payment pilih Sandbox → Quick Start. Isi SUMOPOD_SANDBOX_KEY di %LOCALAPPDATA%\Ragad-Sandbox\sumopod.env. Simpan lalu klik Cek status.
-2. Pilih Uji Premium · Rp59.000 → Buka simulasi QRIS. Gunakan simulasi Sandbox saja. Periksa order di Payments. Jangan gunakan aplikasi bank atau uang asli.
-3. Untuk aktivasi otomatis di sesi uji, siapkan URL HTTPS khusus penerima POST /sumopod/webhook pada port lokal 8789. Daftarkan di Sandbox → Settings → Webhook. Masukkan Webhook Token ke SUMOPOD_WEBHOOK_TOKEN pada file yang sama sebelum checkout. Jangan gunakan Signing Secret sebagai token. Server membaca ulang file setiap permintaan.
-4. Kembali ke Ragad dan pilih Cek status. Status bersumber dari webhook terverifikasi, bukan halaman pengalihan. Jika notifikasi gagal, kirim ulang di tab Webhooks. Tanpa webhook, pesanan tetap menunggu. Restart server menghapus pesanan uji dari memori dan mereset Premium lokal.
+## Uji otomatis (disarankan)
 
-Uji otomatis dengan **node --test billing/sumopod.test.mjs**. Panduan API https://docs.sumopod.com/api/managed-payment
+- node --test billing/test.mjs billing/sumopod.test.mjs
+- Dengan Playwright: node scripts/test-sandbox-billing.cjs
 
-# Ragad · persiapan Midtrans Sandbox
+Pengujian mencakup katalog harga Basic Rp39.000 / promo Rp29.000 dan Premium Rp59.000 / promo Rp49.000, beserta biaya QRIS 0,7% + Rp300, isolasi sesi, retry, webhook idempotent, order/plan mismatch, refund simulasi, dan hak paket. Receipt Worker diuji dengan storage mock; tes integrasi Wrangler sandbox.test.mjs bersifat terpisah dan memerlukan emulator lokal; deploy Worker dan sandbox merchant nyata masih belum diuji. Dokumentasi [Managed Payment](https://docs.sumopod.com/api/managed-payment) hanya menyebut completed, failed, expired dan test; refund adalah skenario defensif lokal, **bukan** konfirmasi fitur refund merchant.
 
-Status awal pembayaran adalah off. Tidak ada tagihan nyata, transaksi produksi, atau kunci di repo. Uji otomatis memakai respons buatan. Uji Midtrans asli masih diperlukan.
+## Jika nanti ingin menguji Sandbox merchant (bukan uang asli)
+
+Jalankan node billing/sumopod-local.mjs dari root repo dengan Node 24. Buka http://127.0.0.1:4181/index.html#settings. Gunakan data fiktif. Jangan publikasikan port aplikasi atau simpan kunci di repo.
+
+1. Di Managed Payment pilih Sandbox, Quick Start. Isi SUMOPOD_SANDBOX_KEY di %LOCALAPPDATA%\Ragad-Sandbox\sumopod.env; simpan lalu klik Cek status. Harga regular default. Untuk skenario promo saja, set SUMOPOD_SANDBOX_PHASE=launch pada file lokal; bukan timer promo produksi.
+2. Pilih Uji Basic atau Uji Premium, lalu Buka simulasi QRIS. Gunakan simulator Sandbox saja. Jangan memasukkan uang asli atau memakai aplikasi bank. Pesanan pending mengunci paket dan harga; satu paket aktif per sesi. Gunakan browser Incognito terpisah untuk skenario lain.
+3. Untuk aktivasi otomatis fixture, daftarkan HTTPS endpoint khusus /sumopod/webhook dari listener loopback port 8789, atau Worker Sandbox yang telah diverifikasi. Isi SUMOPOD_WEBHOOK_TOKEN pada file lokal. Worker perlu build multi-plan terpisah (ALLOW_MULTI_PLAN=true); jangan deploy dari proses rilis web. SUMOPOD_WORKER_URL opsional menunjuk Worker Sandbox yang dikenal. Belum dilakukan deploy ini.
+4. Kembali ke pengaturan dalam sesi browser yang sama dan klik Cek status. Aktivasi bersumber dari webhook yang diautentikasi dan cocok dengan pesanan. Pesanan pending digunakan ulang tanpa membuat pesanan baru. Jika timeout atau respons checkout tidak dapat diverifikasi, sesi diblokir dari pesanan baru: rekonsiliasi dashboard Sandbox dahulu; jangan sekadar mengulang atau merestart.
+5. Restart server menghapus sesi/pesanan fixture di memori. Jangan gunakan ini untuk pengguna nyata. Aktivasi Google lintas perangkat, penyimpanan/jurnal order persisten, refund merchant, rekonsiliasi, KYC, deployment server produksi, dan pengujian keamanan masih diperlukan sebelum menerima pembayaran.
+
+# Arsip lama — Midtrans Sandbox (bukan integrasi Sumopod saat ini)
+
+Bagian ini hanya referensi integrasi lama; jangan gunakan untuk deployment Sumopod. Status awal pembayaran adalah off. Tidak ada tagihan nyata, transaksi produksi, atau kunci di repo. Uji otomatis memakai respons buatan. Uji Midtrans asli masih diperlukan.
 
 ## Paket uji
 

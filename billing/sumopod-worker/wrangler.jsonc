@@ -4,6 +4,7 @@
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
   "preview_urls": false,
+  "vars": { "ALLOW_MULTI_PLAN": "true" },
   "durable_objects": {
     "bindings": [{ "name": "RECEIPTS", "class_name": "Receipt" }]
   },

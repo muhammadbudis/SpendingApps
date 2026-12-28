@@ -8,12 +8,14 @@
 .sl-btn.prev { left: -6px; }
 .sl-btn.next { right: -6px; }
 .slider.at-start .sl-btn.prev, .slider.at-end .sl-btn.next { opacity: 0; pointer-events: none; }
-.topbar .side-toggle { display: none; }
+.app > .side-toggle { display: none; }
 @media (min-width: 900px) {
   .nav { transition: width 0.2s; }
   .nav .brand > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
-  .topbar .side-toggle { display: grid; width: 42px; height: 42px; }
-  .topbar .side-toggle svg.i { width: 22px; height: 22px; }
+  .app > .side-toggle:not([hidden]) { display: grid; width: 42px; height: 42px; align-self: flex-start; position: sticky; top: calc(var(--demo-height, 0px) + 8px); margin: 8px -50px 0 8px; z-index: 21; border: 1px solid var(--line); box-shadow: none; border-radius: 12px; }
+  .app > .side-toggle svg.i { width: 22px; height: 22px; }
+  /* The control reserves no layout width; leave a small clearance for the page heading. */
+  #topbar { padding-inline-start: max(64px, clamp(32px, 4vw, 68px)); }
   #nav.nav { overflow: hidden; }
   :root #nav.nav .rag-nav-scroll { overflow-x: hidden; }
   .side-mini #nav.nav { width: 76px; padding-inline: 8px; }

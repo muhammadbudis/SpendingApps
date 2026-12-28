@@ -19,6 +19,8 @@ jobs:
           node scripts/test-version.mjs
           node scripts/test-daily.mjs
           node scripts/test-payday-plan.mjs
+          node scripts/test-quick-transaction.mjs
+          node scripts/test-weekly-review.mjs
           node scripts/test-haul.mjs
           node scripts/test-release.mjs
           node scripts/test-support.mjs
@@ -30,7 +32,10 @@ jobs:
           node scripts/test-support-ui.cjs
           node scripts/test-mvp.cjs
           node scripts/test-budget-planner.cjs
+          node scripts/test-quick-transaction.cjs
+          node scripts/test-weekly-review.cjs
           node scripts/test-monetization.cjs
+          node scripts/test-sandbox-billing.cjs
           node scripts/test-backup.cjs scripts/fixture-v3.json
   rules:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.RAGAD_TEST_RULES == 'true'
