@@ -109,7 +109,8 @@ const server = http.createServer(preview);
     assert.match(await p.locator('#fitur > p').last().innerText(),/Paid features are shown as previews/);
     for (const width of [320,390,768,1280,1440]) {
       await p.setViewportSize({width,height:840});
-      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      await p.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+      await p.waitForFunction(()=>document.documentElement.scrollWidth <= innerWidth+1,null,{timeout:3000});
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1), 'page overflow at '+width);
       assert(await p.locator('#hitung').evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'simulator overflow at '+width);
       assert(await p.locator('#flow-motion').evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'motion graphic overflow at '+width);

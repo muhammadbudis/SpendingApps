@@ -74,7 +74,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jso
   assert.equal(await navLink.getAttribute('aria-current'),'page');
   if(await p.locator('html').evaluate(el=>el.classList.contains('side-mini')))await p.locator('#side-toggle').click();
   assert.equal(await navLink.locator('span').isVisible(),true);
-  await p.waitForFunction(()=>Math.abs(document.querySelector('#nav').getBoundingClientRect().width-232)<1);
+  await p.waitForFunction(()=>Math.abs(document.querySelector('#nav').getBoundingClientRect().width-248)<1);
   if(process.env.RAGAD_TELEGRAM_MENU_SHOTS)await p.screenshot({path:'artifacts/telegram-integrasi-desktop.png',fullPage:true});
   await p.evaluate(async()=>{(await import('/js/core/i18n.js')).setLang('en');app.render();});
   assert.match(await p.locator('#nav a[href="#integrations"]').getAttribute('aria-label'),/Telegram integration/i);
