@@ -69,11 +69,15 @@ export function setSideMini(on) {
   try { localStorage.setItem('sideMini', on ? '1' : ''); } catch {}
 }
 export function renderNav() {
+  const oldList = $('#nav .rag-nav-scroll');
+  const previousY = oldList?.scrollTop || 0;
+  const focusedHref = document.activeElement?.closest('#nav a')?.getAttribute('href');
   const item = (r, icon, label, cls = '') =>
-    `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && ROUTES[route].back === 'more' && innerWidth < 900) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
+    `<a href="#${r}" class="${cls}" ${route === r || ROUTES[route].nav === r || (r === 'more' && !['home','tx','reports'].includes(ROUTES[route].nav)) ? 'aria-current="page"' : ''}>${ic(icon)}<span>${tr(label)}</span></a>`;
   $('#nav').innerHTML = `
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span></div>
-    <div class="rag-nav-scroll"><label class="side-search side-only">${ic('search')}<input type="search" placeholder="${tr("Cari menu")}" aria-label="${tr("Cari menu")}"></label>
+    <label class="side-search side-only">${ic('search')}<input type="search" placeholder="${tr("Cari menu")}" aria-label="${tr("Cari menu")}"></label>
+    <div class="rag-nav-scroll"><p class="side-empty side-only" role="status" hidden>${tr("Tidak ada hasil")}</p>
     <div class="side-label side-only">${tr('Keuangan')}</div>
     ${item('home', 'home', 'Beranda')}
     ${item('summary','calendar','Ringkasan','side-only')}
@@ -102,26 +106,39 @@ export function renderNav() {
     $('#nav a[href="#settings"] span').textContent=tr("Profil demo");
   }
   const search=$('#nav input[type=search]');
+  const filterLinks = $$('#nav .rag-nav-scroll a');
   search.oninput=()=>{
     const q=search.value.trim().toLowerCase();
-    $$('#nav a').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q));
+    filterLinks.forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q));
     $$('#nav .side-label').forEach(el=>el.hidden=!!q);
+    $('#nav .side-empty').hidden = !q || filterLinks.some(a=>!a.hidden);
+    $('#nav .rag-nav-scroll').scrollTop = 0;
   };
   search.onkeydown=e=>{
-    if(e.key==='Enter') $('#nav a:not([hidden])')?.click();
+    if(e.key==='Enter') filterLinks.find(a=>!a.hidden)?.click();
     if(e.key==='Escape'){search.value='';search.oninput();}
   };
   $('#fab').onclick = () => openTxSheet();
   bindProfile($('#nav'));
   const list = $('#nav .rag-nav-scroll');
   const current = list.querySelector('[aria-current="page"]');
-  if (current && list.clientHeight) {
-    const extra = current.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
-    if (extra > 0) list.scrollTop = extra + 6;
+  if (list.clientHeight) {
+    list.scrollTop = previousY;
+    if (current) {
+      const bounds = list.getBoundingClientRect();
+      const row = current.getBoundingClientRect();
+      if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom + 6;
+      else if (row.top < bounds.top) list.scrollTop -= bounds.top - row.top + 6;
+    }
   }
   // Keep an accessible name and tooltip when the text label is hidden.
   $$('#nav a').forEach(a => { const label = a.textContent.trim(); a.title = label; a.setAttribute('aria-label', label); });
-  $('#nav a[href="#more"]').onclick = (e) => { e.preventDefault(); openDrawer(); };
+  const more = $('#nav a[href="#more"]');
+  more.setAttribute('aria-haspopup','dialog');
+  more.setAttribute('aria-controls','drawer');
+  more.setAttribute('aria-expanded','false');
+  more.onclick = (e) => { e.preventDefault(); openDrawer(); };
+  if (focusedHref) $$('#nav a').find(a => a.getAttribute('href') === focusedHref)?.focus({preventScroll:true});
   // The desktop control lives at the edge of the sidebar, not in the centered page header.
   let toggle = $('#side-toggle');
   if (!toggle) {
@@ -151,7 +168,7 @@ export function renderNav() {
 
 export function renderTop(extra = '') {
   const r = ROUTES[route];
-  const back = `<button class="icon-btn flat menu-btn" id="menu-btn" aria-label="${tr('Menu')}">${ic('menu')}</button>`;
+  const back = `<button class="icon-btn flat menu-btn" id="menu-btn" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" aria-label="${tr('Menu')}">${ic('menu')}</button>`;
   let title = tr(r.title);
   let sub = '';
   if (route === 'home') {
@@ -167,7 +184,7 @@ export function renderTop(extra = '') {
     sub=new Date().toLocaleDateString(locale(),{dateStyle:'full'});
     extra=`<button class="btn primary desktop-entry" id="tb-add">`+ic('plus')+tr('Catat')+'</button>';
   }
-  const eye = `<button class="icon-btn" id="hide-btn" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;
+  const eye = `<button class="icon-btn" id="hide-btn" aria-pressed="${isHidden()}" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;
   if (route === 'reports') extra = `<button class="icon-btn" id="export-btn" aria-label="${tr('Ekspor CSV')}">${ic('download')}</button>` + extra;
   if (route === 'tx') extra = `<details class="tb-add-menu" id="tb-add-menu">
       <summary class="tb-btn tb-more" aria-label="${tr('Tambah lainnya')}" title="${tr('Tambah lainnya')}">${ic('grid')}<span>${tr('Tambah lainnya')}</span>${ic('chev', 'i tb-chevron')}</summary>

@@ -104,3 +104,30 @@ details.explain summary { cursor: pointer; display: flex; gap: 8px; align-items:
 details.explain summary::-webkit-details-marker { display: none; }
 details.explain summary svg.i { width: 16px; height: 16px; }
 details.explain p { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+
+/* Searchable mobile drawer: keep close/search reachable and scroll only links. */
+html.drawer-open { overflow:hidden; overscroll-behavior:none; }
+.drawer[inert] { pointer-events:none; }
+.drawer .scrim { background:rgb(10 20 18 / .48); }
+.drawer .panel { width:min(352px,88vw); gap:9px; overflow:hidden; padding-inline:max(12px,env(safe-area-inset-left)) 12px; border-radius:0 20px 20px 0; }
+.drawer .dw-head { flex:none; padding:0 2px 2px 4px; }
+.drawer .dw-head .icon-btn { width:44px; height:44px; border-radius:13px; background:var(--surface-2); }
+.drawer .dw-search { display:flex; align-items:center; gap:10px; flex:none; min-height:46px; padding:0 12px; background:var(--surface-2); border:1px solid var(--line); border-radius:13px; margin:0 2px; }
+.drawer .dw-search svg.i { width:18px; height:18px; color:var(--muted); }
+.drawer .dw-search input { flex:1; min-width:0; width:100%; border:0; outline:none; background:none; font-size:16px; }
+.drawer .dw-search:focus-within { outline:2px solid var(--primary); outline-offset:-2px; }
+.drawer .dw-scroll { display:flex; flex-direction:column; flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 2px 4px; }
+.drawer .dw-scroll > * { flex:none; }
+.drawer .dw-scroll [hidden] { display:none!important; }
+.drawer .dw-empty { padding:14px; }
+.drawer .dw-tip { padding:10px 12px 0; }
+.drawer .panel :is(.dw-list,.dw-bottom) a { min-height:46px; padding:10px 12px; gap:12px; border-radius:12px; transition:background-color .15s ease,color .15s ease; }
+.drawer .panel :is(.dw-list,.dw-bottom) a > span { min-width:0; overflow-wrap:anywhere; }
+.drawer .panel :is(.dw-list,.dw-bottom) a[aria-current="page"] { font-weight:700; color:var(--primary); background:var(--primary-soft); box-shadow:inset 3px 0 var(--primary); }
+.drawer .panel :is(.dw-list,.dw-bottom) a:focus-visible,.drawer .rag-profile:focus-visible { outline-offset:-3px; }
+.drawer .dw-nw { margin:0 2px 12px; }
+.drawer .dw-nw b { overflow-wrap:anywhere; }
+.drawer .dw-bottom { margin-top:10px; }
+@media(prefers-reduced-motion:reduce) {
+  .drawer .panel,.drawer .scrim,.drawer .panel :is(.dw-list,.dw-bottom) a { transition:none; }
+}

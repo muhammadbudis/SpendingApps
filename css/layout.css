@@ -107,3 +107,31 @@
 .topbar h1 { letter-spacing: -.035em; line-height: 1.18; }
 .topbar .sub { margin-top: 4px; letter-spacing: normal; }
 .nav a[aria-current="page"] { font-weight: 700; }
+
+/* App chrome: active pill, touch feedback and stable sticky header. */
+#topbar .icon-btn { flex-shrink:0; transition:background-color .16s ease,border-color .16s ease,transform .12s ease; }
+#topbar .icon-btn:active { transform:scale(.95); }
+#topbar #hide-btn[aria-pressed="true"] { color:var(--primary); background:var(--primary-soft); }
+#topbar h1 { overflow-wrap:anywhere; }
+@media(max-width:899px) {
+  #topbar { padding-block:calc(12px + env(safe-area-inset-top)) 12px; gap:8px; }
+  #topbar h1 { font-size:clamp(18px,5.4vw,23px); }
+  #topbar .menu-btn { margin-inline-start:-4px; }
+  #topbar .icon-btn { width:44px; height:44px; }
+  #nav.nav { align-items:end; gap:2px; padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right)); box-shadow:0 -8px 24px rgb(16 40 30 / .05); }
+  #nav.nav a:not(.side-only) { min-width:0; min-height:50px; gap:2px; padding:3px 2px 4px; border-radius:14px; font-size:clamp(10px,2.8vw,11.5px); line-height:1.2; text-align:center; justify-content:center; transition:color .16s ease; }
+  #nav.nav a:not(.side-only) svg.i { width:44px; height:28px; padding:3px 10px; border-radius:16px; transition:background-color .16s ease,transform .12s ease; }
+  #nav.nav a:not(.side-only):is([aria-current="page"],[aria-expanded="true"]) { color:var(--primary); font-weight:700; }
+  #nav.nav a:not(.side-only):is([aria-current="page"],[aria-expanded="true"]) svg.i { background:var(--primary-soft); }
+  #nav.nav a:not(.side-only):active svg.i { transform:scale(.92); }
+  #nav.nav a:not(.side-only) > span { display:block; max-width:100%; overflow-wrap:anywhere; }
+  #nav.nav a:not(.side-only).has-alert::after { top:3px; left:calc(50% + 13px); }
+  #nav.nav .fab { width:54px; height:54px; border-radius:19px; margin-top:-19px; margin-bottom:3px; box-shadow:0 5px 16px rgb(27 82 62 / .26); }
+  #nav.nav a:not(.side-only):focus-visible { outline:2px solid var(--primary); outline-offset:-2px; }
+  #nav.nav .fab:focus-visible { outline-offset:3px; }
+}
+@media (hover:hover) { #topbar .icon-btn:hover { border-color:var(--primary); background:var(--primary-soft); } }
+@media(prefers-reduced-motion:reduce) {
+  #topbar .icon-btn,#nav.nav a:not(.side-only) svg.i,#nav.nav a:not(.side-only),#nav.nav .fab { transition:none; }
+  #topbar .icon-btn:active,#nav.nav a:not(.side-only):active svg.i,#nav.nav .fab:active { transform:none; }
+}

@@ -33,3 +33,25 @@
 @media (min-width: 900px) { .nav .brand { padding-left: 6px; padding-right: 0; } .nav .brand img { width: 30px; height: 30px; } }
 
 @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
+
+/* The menu search stays visible while its results/sections scroll independently. */
+@media (min-width:900px) {
+  #nav.nav > .side-search { order:0; flex:none; margin-block:4px 6px; min-height:43px; }
+  #nav.nav > .side-search:focus-within { outline:2px solid var(--honey); outline-offset:-2px; }
+  #nav.nav > .side-search input:focus-visible { outline:none; }
+  #nav.nav .rag-nav-scroll { overscroll-behavior-y:contain; scroll-padding-block:6px; }
+  #nav.nav .side-empty { padding:12px; color:#e0eae4; font-size:13px; }
+  #nav.nav a { transition:background-color .15s ease,color .15s ease; }
+  #nav.nav a:not([aria-current]):active { background:#ffffff22; }
+  #nav.nav a:focus-visible { outline:2px solid var(--honey); outline-offset:-3px; }
+  #nav.nav a > span { min-width:0; overflow-wrap:anywhere; }
+  #nav.nav .rag-profile:focus-visible { outline-offset:-3px; }
+  #nav.nav .rag-profile,#nav.nav .fab { transition:background-color .15s ease,filter .15s ease; }
+  #nav.nav .fab:hover { filter:brightness(1.06); }
+  #nav.nav .fab:focus-visible { outline-color:white; outline-offset:-3px; }
+  .app > .side-toggle { width:44px; height:44px; transition:background-color .15s ease,border-color .15s ease; }
+  .app > .side-toggle:hover { background:var(--primary-soft); border-color:var(--primary); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #nav.nav a,#nav.nav .rag-profile,#nav.nav .fab,.app > .side-toggle { transition:none; }
+}
