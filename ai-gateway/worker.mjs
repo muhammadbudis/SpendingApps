@@ -3,6 +3,7 @@
 // - Auth: Verifies Firebase Auth RS256 ID tokens via Google's official JWKs.
 // - Billing safety: Exact-once 5 free starter coins, atomic D1 deduction,
 //   automatic refund on AI failure, and global daily hard cap.
+import { dailyNeuronLimit, estimateNeurons, measuredNeurons, reserveNeuronBudget, adjustNeuronBudget } from './budget.mjs';
 const JWK_URL = 'https://www.googleapis.com/robot/v1/metadata/jwk/securetoken@system.gserviceaccount.com';
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_PROMPT_CHARS = 1000;
@@ -157,8 +158,7 @@ async function refundOneCoin(env, uid, spendRef) {
   }
 }
 
-async function checkDailyCap(env, maxDaily) {
-  const day = new Date().toISOString().slice(0, 10);
+async function checkDailyCap(env, maxDaily, day) {
   await env.DB.prepare(
     'INSERT OR IGNORE INTO ai_daily_usage (day, calls) VALUES (?, 0)',
   ).bind(day).run();
@@ -168,8 +168,7 @@ async function checkDailyCap(env, maxDaily) {
   return res.meta?.changes === 1;
 }
 
-async function releaseDailyCap(env) {
-  const day = new Date().toISOString().slice(0, 10);
+async function releaseDailyCap(env, day) {
   await env.DB.prepare(
     'UPDATE ai_daily_usage SET calls = MAX(0, calls - 1) WHERE day = ?',
   ).bind(day).run();
@@ -231,16 +230,6 @@ export default {
       const history = cleanHistory(body?.history);
       if (!prompt) return json({ ok: false, error: 'empty-message' }, 400);
 
-      await ensureWallet(env, user.uid, starterCoins);
-      const allowedCap = await checkDailyCap(env, maxDaily);
-      if (!allowedCap) return json({ ok: false, error: 'daily-limit' }, 429);
-
-      const spendRef = await spendOneCoin(env, user.uid);
-      if (!spendRef) {
-        await releaseDailyCap(env);
-        return json({ ok: false, error: 'insufficient-coins', coins: 0 }, 402);
-      }
-
       const system = lang === 'en'
         ? 'You are Ragad Assistant, a concise, practical household budgeting helper for Indonesian families (amounts in IDR). Answer in clear English, max 160 words, plain text. Only use the summary figures provided. Never give investment advice, tax advice, legal advice, or religious rulings (fatwa). Never ask for passwords, bank credentials, or API keys.'
         : 'Kamu adalah Asisten Ragad, pembantu anggaran rumah tangga yang singkat, praktis, dan ramah untuk keluarga Indonesia (nominal dalam Rupiah/IDR). Jawab dalam Bahasa Indonesia yang jelas, maksimal 160 kata, teks polos tanpa tabel markdown. Gunakan hanya ringkasan angka yang diberikan. Jangan memberi nasihat investasi, pajak, hukum, atau fatwa zakat. Jangan pernah meminta kata sandi, akses bank, atau kunci API.';
@@ -249,24 +238,43 @@ export default {
         ? `Ringkasan bulan ini (IDR): ${JSON.stringify(context)}\n\nPertanyaan pengguna: ${prompt}`
         : prompt;
 
+      const messages = [{ role: 'system', content: system }, ...history, { role: 'user', content: userContent }];
+      const maxTokens = 450;
+      const day = new Date().toISOString().slice(0,10);
+      const budget = dailyNeuronLimit(env.AI_DAILY_NEURONS);
+      const reserved = estimateNeurons(model,messages,maxTokens);
+      if(!reserved || !budget) return json({ok:false,error:'ai-disabled'},503);
+      await ensureWallet(env,user.uid,starterCoins);
+      if(!await checkDailyCap(env,maxDaily,day))return json({ok:false,error:'daily-limit'},429);
+      if(!await reserveNeuronBudget(env.DB,day,reserved,budget)){
+        await releaseDailyCap(env,day);
+        return json({ok:false,error:'daily-limit'},429);
+      }
+      const spendRef=await spendOneCoin(env,user.uid);
+      if(!spendRef){
+        await adjustNeuronBudget(env.DB,day,reserved,0);
+        await releaseDailyCap(env,day);
+        return json({ok:false,error:'insufficient-coins',coins:0},402);
+      }
+
       try {
         const result = await env.AI.run(model, {
-          messages: [
-            { role: 'system', content: system },
-            ...history,
-            { role: 'user', content: userContent },
-          ],
-          max_tokens: 450,
+          messages,
+          max_tokens: maxTokens,
           temperature: 0.4,
         });
         const reply = String(result?.response || result?.choices?.[0]?.message?.content || '').trim();
         if (!reply) throw new Error('empty_ai_response');
+        const measured=measuredNeurons(model,result?.usage);
+        // A missing/invalid usage report leaves the conservative reservation intact.
+        if(measured!==null)await adjustNeuronBudget(env.DB,day,reserved,measured).catch(()=>{});
         const wallet = await env.DB.prepare('SELECT coins FROM ai_wallets WHERE uid = ?').bind(user.uid).first();
         return json({ ok: true, reply, coins: Number(wallet?.coins ?? 0) });
       } catch (err) {
-        console.error(JSON.stringify({ event: 'ai_run_error', message: String(err?.message || err) }));
+        console.error('ai_run_error'); // no prompt or upstream detail in logs
         await refundOneCoin(env, user.uid, spendRef);
-        await releaseDailyCap(env);
+        // Unknown whether provider consumed inference: keep request and neuron reservation.
+        // Coins are still refunded to the customer.
         const wallet = await env.DB.prepare('SELECT coins FROM ai_wallets WHERE uid = ?').bind(user.uid).first();
         return json({ ok: false, error: 'ai-unavailable', coins: Number(wallet?.coins ?? 0) }, 502);
       }

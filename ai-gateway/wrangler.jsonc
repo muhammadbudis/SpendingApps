@@ -19,7 +19,8 @@
     "AI_ENABLED": "true",
     "AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "STARTER_COINS": "5",
-    "MAX_DAILY_CALLS": "500"
+    "MAX_DAILY_CALLS": "500",
+    "AI_DAILY_NEURONS": "8000"
   },
   "d1_databases": [
     {

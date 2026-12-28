@@ -1,0 +1,8 @@
+# Ragad v6.12.8 - Optimasi kuota cloud
+
+- Firestore memakai satu listener per sumber data, mulai dari snapshot awal yang terkonfirmasi server hingga perubahan berikutnya. Tidak ada query koleksi penuh tambahan sebelum listener. Salinan IndexedDB tetap digunakan saat offline; snapshot cache/pending tidak menggantikan ledger.
+- Menghindari kehilangan transaksi lokal yang belum diterima server. Penghapusan yang dikonfirmasi server dan isolasi akun diuji dengan Firebase sintetis; pesan kuota tercapai menjaga data lokal tersedia. Konfigurasi dan aturan produksi Firestore tidak berubah.
+- AI Ragad tetap memakai Workers AI dan D1. Guard estimasi harian 8.000 neuron dari 10.000 kuota gratis, dengan reservasi atomik dan penyesuaian usage valid; panggilan yang ditolak tidak memotong koin. Kegagalan provider mengembalikan koin, tetapi cadangan kuota tetap dihitung jika penggunaan belum jelas. Skema baru aditif, tidak mengubah ledger koin.
+- Spark dan Cloudflare Free tetap dipertahankan. Telegram, dompet bersama dan pembayaran tetap belum diaktifkan untuk umum.
+- Pengujian lokal: fixture browser sinkronisasi (offline, deduplikasi, penghapusan, upload pending, ganti akun, quota failure), unit/integrasi AI dengan D1 sintetis, audit release/version, dan 32 pemeriksaan layout/PWA offline. Bundle AI diuji dry-run; tidak memakai transaksi atau inferensi produksi.
+- Penghematan reads aktual diukur setelah rilis melalui dashboard; pembacaan awal dari perangkat yang belum sinkron masih memerlukan snapshot penuh. Delta sync menyusul setelah validasi kompatibilitas perubahan dan penghapusan antarperangkat.

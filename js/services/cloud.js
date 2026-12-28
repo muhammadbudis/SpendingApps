@@ -9,6 +9,7 @@ import { firebaseConfig as fileConfig, vapidKey } from '../config/firebase-confi
 import { eventCount } from '../services/metrics.js';
 import { duplicateIds, uniqueById } from '../core/dedupe.js';
 import { newOnly } from '../core/model.js';
+import { authoritative, observeInitial } from './cloud-observer.js';
 
 // ----- config: file first, else the one pasted in the app -----
 const LS_KEY = 'firebaseConfig';
@@ -507,114 +508,132 @@ async function startSync() {
   const my = ++gen;
   const uid = user.uid;
   const alive = () => my === gen && user?.uid === uid;
-  setStatus('syncing');
+  setStatus(navigator.onLine ? 'syncing' : 'offline');
   const { fs } = fb;
+  const watches = [];
+  const watch = ref => {
+    const w = observeInitial((next, error) => fs.onSnapshot(ref, { includeMetadataChanges: true }, next, error));
+    watches.push(w); unsub.push(w.stop);
+    return w;
+  };
+  const onError = e => {
+    if (!alive()) return;
+    // Quota failure must never turn a cached or incomplete view into an empty ledger.
+    const exhausted = e?.code === 'resource-exhausted' || e?.code === 'firestore/resource-exhausted';
+    setStatus('error', exhausted ? 'Kuota sinkronisasi sementara tercapai. Data lokal tetap tersedia. Coba lagi setelah kuota pulih.' : e?.message || String(e));
+  };
   try {
     const familyWorkspace = workspace === 'family' && !!family;
+    const sharedCol = txCol();
     const privateCol = familyWorkspace ? userTxCol() : null;
-    // First contact: merge both sides. Remote wins on conflicts. A local-only item is uploaded only when it is
-    // really new: not deleted elsewhere (see knownIds) and not the same transaction under another id.
+    const stateRef = metaDoc();
+    // One subscription per data source, reused after initial merge. A cold device
+    // still needs a complete authoritative snapshot to correctly reconcile deletions.
+    const sharedWatch = watch(sharedCol), privateWatch = privateCol ? watch(privateCol) : null;
+    const metaWatch = watch(stateRef), resetWatch = watch(syncDoc());
     const [snap, privateSnap, metaSnap, syncSnap] = await Promise.all([
-      fs.getDocs(txCol()),
-      privateCol ? fs.getDocs(privateCol) : Promise.resolve(null),
-      fs.getDoc(metaDoc()),
-      fs.getDoc(syncDoc()),
+      sharedWatch.first, privateWatch ? privateWatch.first : Promise.resolve(null),
+      metaWatch.first, resetWatch.first,
     ]);
+    resetWatch.stop();
     if (!alive()) return;
-    const sharedItems = snap.docs
-      .map((d) => d.data())
-      .filter((item) => !familyWorkspace || item.privacy !== 'private')
-      .map((item) => ({ ...item, ...(familyWorkspace ? { privacy: 'shared' } : {}) }));
-    const privateItems = privateSnap
-      ? privateSnap.docs.map((d) => d.data()).filter((item) => item.privacy === 'private').map((item) => ({ ...item, privacy: 'private' }))
-      : [];
+    const sharedItems = remoteSnapshotItems(snap, familyWorkspace ? 'shared' : 'personal');
+    const privateItems = privateSnap ? remoteSnapshotItems(privateSnap, 'private') : [];
     const remote = [...sharedItems, ...privateItems];
-    const remoteIds = new Set(remote.map((item) => item.id));
+    const remoteIds = new Set(remote.map(item => item.id));
     const known = knownIds(uid);
     const resetAt = syncSnap.exists() && Number.isFinite(syncSnap.data().resetAt) ? syncSnap.data().resetAt : 0;
-    const localOnly = uniqueById(hooks.getItems()).filter((t) =>
-      !remoteIds.has(t.id) &&
-      !(known && known.has(t.id)) &&
-      (!resetAt || (Number.isFinite(t.createdAt) && t.createdAt > resetAt)));
-    // Recurring and bulk entries have stable IDs. Identical amounts and notes can be intentional.
+    const localOnly = uniqueById(hooks.getItems()).filter(t => !remoteIds.has(t.id) &&
+      !(known && known.has(t.id)) && (!resetAt || (Number.isFinite(t.createdAt) && t.createdAt > resetAt)));
     const explicit = t => t.id.startsWith('auto-') || t.source === 'bulk';
     const upload = [...localOnly.filter(explicit), ...newOnly(remote, localOnly.filter(t => !explicit(t)))];
-    // writes go into Firestore's offline queue at once; don't wait for the server here, or a slow / blocked
-    // connection keeps the app on "Menyinkronkan…" with no live updates
-    if (familyWorkspace) {
-      const sharedUpload = upload.filter((item) => item.privacy !== 'private').map((item) => ({ ...item, privacy: 'shared' }));
-      const privateUpload = upload.filter((item) => item.privacy === 'private');
-      if (sharedUpload.length) writeBatched(sharedUpload.map((t) => ['set', t.id, t]), familyTxCol()).catch((e) => alive() && setStatus('error', e.message));
-      if (privateUpload.length) writeBatched(privateUpload.map((t) => ['set', t.id, t]), userTxCol()).catch((e) => alive() && setStatus('error', e.message));
-    } else if (upload.length) {
-      writeBatched(upload.map((t) => ['set', t.id, t]), userTxCol()).catch((e) => alive() && setStatus('error', e.message));
+    // Preserve local-only transactions until Firestore confirms their writes. This
+    // runs in the background; startSync is never awaited by app startup.
+    if (upload.length) {
+      if (familyWorkspace) {
+        const sharedUpload = upload.filter(t => t.privacy !== 'private').map(t => ({ ...t, privacy: 'shared' }));
+        const privateUpload = upload.filter(t => t.privacy === 'private');
+        if (sharedUpload.length) await writeBatched(sharedUpload.map(t => ['set', t.id, t]), sharedCol);
+        if (!alive()) return;
+        if (privateUpload.length) await writeBatched(privateUpload.map(t => ['set', t.id, t]), privateCol);
+      } else await writeBatched(upload.map(t => ['set', t.id, t]), sharedCol);
     }
+    if (!alive()) return;
     if (metaSnap.exists()) await hooks.setMeta(metaSnap.data(), true);
-    else fs.setDoc(metaDoc(), hooks.getMeta()).catch((e) => alive() && setStatus('error', e.message));
+    else await fs.setDoc(stateRef, hooks.getMeta());
     if (!alive()) return;
 
-    // Apply snapshots one at a time, always the newest; status comes from the newest snapshot right away.
-    // (v6.4.1 awaited the slow local save before setting the status, so an older "from cache" snapshot could
-    // finish last and leave the status on "Menyinkronkan…" for good.)
-    let next = null, busy = false, cleaned = false;
-    let latestShared = sharedItems;
-    let latestPrivate = privateItems;
-    let sharedInSync = false;
-    let privateInSync = !familyWorkspace;
-    const updateSnapshot = (kind, snapshot) => {
-      const docs = snapshot.docs.map((d) => d.data());
-      if (kind === 'private') latestPrivate = docs.filter((item) => item.privacy === 'private').map((item) => ({ ...item, privacy: 'private' }));
-      else latestShared = docs
-        .filter((item) => !familyWorkspace || item.privacy !== 'private')
-        .map((item) => ({ ...item, ...(familyWorkspace ? { privacy: 'shared' } : {}) }));
-      const changes = snapshot.docChanges();
-      const ownWritesOnly = snapshot.metadata.hasPendingWrites && changes.every((c) => c.doc.metadata.hasPendingWrites);
-      if (changes.length && !ownWritesOnly) {
-        next = [...latestShared, ...latestPrivate];
-        apply();
+    let shared = null, personal = privateWatch ? null : { snapshot: null, revision: 0 };
+    let next = null, busy = false, cleaned = false, lastQueued = '', failure = false;
+    const update = (kind, result, error) => {
+      if (!alive() || failure) return;
+      if (error) { failure=true; onError(error); return; }
+      if (kind === 'private') personal=result; else shared=result;
+      // Do not apply cached or pending local snapshots, even after reconnect.
+      if (!shared || !personal || !authoritative(shared.snapshot) || (privateWatch && !authoritative(personal.snapshot))) {
+        setStatus(navigator.onLine ? 'syncing' : 'offline'); return;
       }
-      const inSync = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
-      if (kind === 'private') privateInSync = inSync;
-      else sharedInSync = inSync;
-      if (sharedInSync && privateInSync) {
-        saveKnownIds(uid, [...new Set([...latestShared, ...latestPrivate].map((item) => item.id))]);
+      const version=shared.revision+':'+personal.revision;
+      if(version===lastQueued){if(!busy&&!next)setStatus('synced');return;}
+      lastQueued=version;
+      const items=remoteSnapshotItems(shared.snapshot,familyWorkspace?'shared':'personal');
+      const members=privateWatch ? remoteSnapshotItems(personal.snapshot,'private') : [];
+      next={items:[...items,...members],version};
+      if(!cleaned){
+        cleaned=true;
+        const extra=duplicateIds(items);
+        if(extra.length)writeBatched(extra.map(id=>['del',id]),sharedCol).catch(onError);
       }
-      setStatus(sharedInSync && privateInSync ? 'synced' : !navigator.onLine ? 'offline' : 'syncing');
+      apply();
     };
     const apply = async () => {
       if (busy) return;
-      busy = true;
-      while (next && alive()) {
-        const items = next; next = null;
-        try { await hooks.setItems(items); } catch (e) { console.warn('sync apply', e); }
-      }
-      busy = false;
-    };
-    unsub.push(fs.onSnapshot(txCol(), { includeMetadataChanges: true }, (s) => {
-      if (!alive()) return;
-      updateSnapshot('shared', s);
-      // once per session: remove copies that earlier versions uploaded twice
-      if (!cleaned) {
-        cleaned = true;
-        const extra = duplicateIds(s.docs.map((d) => d.data()).filter((item) => !familyWorkspace || item.privacy !== 'private'));
-        if (extra.length) {
-          console.info(`sync: removing ${extra.length} duplicate transactions`);
-          writeBatched(extra.map((id) => ['del', id])).catch((e) => alive() && setStatus('error', e.message));
+      busy=true;
+      try {
+        while(next && alive() && !failure) {
+          const item=next; next=null;
+          // A newer event may have made the current view non-authoritative.
+          if(!authoritative(shared?.snapshot) || (privateWatch && !authoritative(personal?.snapshot))) {lastQueued='';break;}
+          await hooks.setItems(item.items);
+          if(!alive())return;
+          saveKnownIds(uid,[...new Set(item.items.map(t=>t.id))]);
         }
+      } catch(e){failure=true;onError(e);}
+      finally {
+        busy=false;
+        if(alive()&&!failure)setStatus(authoritative(shared?.snapshot)&&(!privateWatch||authoritative(personal?.snapshot))?'synced':navigator.onLine?'syncing':'offline');
       }
-    }, (e) => alive() && setStatus('error', e.message)));
-    if (familyWorkspace) {
-      unsub.push(fs.onSnapshot(privateCol, { includeMetadataChanges: true }, (s) => {
-        if (alive()) updateSnapshot('private', s);
-      }, (e) => alive() && setStatus('error', e.message)));
-    }
-    unsub.push(fs.onSnapshot(metaDoc(), async (d) => {
-      if (!alive() || d.metadata.hasPendingWrites || !d.exists()) return;
-      await hooks.setMeta(d.data(), false);
-    }, (e) => alive() && setStatus('error', e.message)));
+    };
+    sharedWatch.start((r,e)=>update('shared',r,e));
+    if(privateWatch)privateWatch.start((r,e)=>update('private',r,e));
+    // The same meta listener is retained. Initial data already applied; skip the
+    // first unchanged notification, but catch a newer authoritative revision.
+    let lastMeta=JSON.stringify(metaSnap.exists()?metaSnap.data():null), metaPending=null, metaBusy=false;
+    const applyMeta=async()=>{
+      if(metaBusy)return;metaBusy=true;
+      try{while(metaPending&&alive()){
+        const d=metaPending;metaPending=null;
+        await hooks.setMeta(d.data(),false);
+      }}catch(e){onError(e);}finally{metaBusy=false;}
+    };
+    metaWatch.start((r,e)=>{
+      if(!alive())return;
+      if(e)return onError(e);
+      const d=r?.snapshot;
+      if(!authoritative(d)||!d.exists())return;
+      const json=JSON.stringify(d.data());
+      if(json===lastMeta)return;
+      lastMeta=json;metaPending=d;applyMeta();
+    });
   } catch (e) {
-    if (alive()) setStatus('error', e.message || String(e));
+    for(const w of watches)w.stop();
+    if(alive())onError(e);
   }
+}
+function remoteSnapshotItems(snapshot,kind){
+  return snapshot.docs.map(d=>d.data())
+    .filter(t=>kind==='private'?t.privacy==='private':kind==='shared'?t.privacy!=='private':true)
+    .map(t=>kind==='personal'?t:{...t,privacy:kind});
 }
 // the offline label changes back when the connection returns (Firestore then sends a fresh snapshot)
 addEventListener('offline', () => { if (status === 'syncing' || status === 'synced') setStatus('offline'); });

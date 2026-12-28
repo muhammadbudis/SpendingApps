@@ -27,10 +27,12 @@ jobs:
           node scripts/test-release.mjs
           node scripts/test-support.mjs
           node scripts/audit-mvp.mjs --strict
-          node --test billing/test.mjs billing/sumopod.test.mjs billing/telegram.test.mjs billing/telegram-local.test.mjs waitlist-worker/worker.test.mjs
+          node --test billing/test.mjs billing/sumopod.test.mjs billing/telegram.test.mjs billing/telegram-local.test.mjs ai-gateway/budget.test.mjs ai-gateway/worker-budget.test.mjs waitlist-worker/worker.test.mjs
       - run: npm install --prefix "$RUNNER_TEMP/browser" --no-fund --no-audit playwright@1.66.1
       - name: Configure browser test dependencies
         run: echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+      - name: Firestore sync quota and privacy fixture
+        run: node scripts/test-cloud-sync.cjs
       - name: scripts/test-support-ui.cjs
         if: success() || failure()
         run: node scripts/test-support-ui.cjs

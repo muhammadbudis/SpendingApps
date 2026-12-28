@@ -1,6 +1,23 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.8',
+    id: {
+      fixes: [
+        'Sinkronisasi cloud lebih hemat: satu listener untuk data awal dan perubahan berikutnya.',
+        'Data lokal tetap tersedia saat koneksi atau kuota cloud bermasalah; snapshot cache tidak menggantikan riwayat transaksi.',
+        'AI Ragad memiliki penjaga estimasi kuota harian sebelum permintaan diproses.'
+      ]
+    },
+    en: {
+      fixes: [
+        'More efficient cloud sync: a single listener for the initial data and subsequent changes.',
+        'Local data remains available if connectivity or cloud quota fails; cached snapshots never replace the ledger.',
+        'Ragad AI checks an estimated daily quota budget before processing a request.'
+      ]
+    }
+  },
+  {
     version: '6.12.7',
     id: {
       features: ['Menu Integrasi Telegram tersedia dari sidebar, menu ponsel dan Transaksi.'],

@@ -8,7 +8,9 @@ Menggantikan input manual API Key di browser dengan **Asisten AI Ragad bawaan** 
   - `5` koin gratis sekali per UID (`INSERT OR IGNORE` dengan `ref_id = 'starter:' + uid`).
   - Pemotongan koin **atomik** (`UPDATE ... WHERE coins >= 1`), anti *race condition* / klik ganda.
   - Refund otomatis bila pemanggilan AI gagal atau timeout.
-  - `MAX_DAILY_CALLS` (default `500`/hari) + kill switch `AI_ENABLED=false`.
+  - `MAX_DAILY_CALLS` (default `500` percobaan/hari), batas cadangan estimasi `AI_DAILY_NEURONS=8000` dari kuota 10.000 neuron/hari, dan kill switch `AI_ENABLED=false`.
+  - Biaya neuron dihitung konservatif dari pesan dan batas output; hasil usage yang valid menyesuaikan estimasi. Panggilan gagal tetap memakai cadangan (biaya upstream mungkin sudah terpakai) tetapi koin pengguna tetap dikembalikan. Model tak dikenal ditolak sampai tarifnya diverifikasi. Ini guard aplikasi, bukan pengganti hard limit Cloudflare Free.
+  - Instalasi lama: jalankan skema aditif `neuron-budget.sql` pada D1 ragad-ai sebelum menerbitkan Worker baru; jangan mengubah plan atau menghapus ledger.
 
 ## Deploy Cepat (3 Langkah)
 
