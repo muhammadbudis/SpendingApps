@@ -72,6 +72,9 @@ jobs:
       - name: scripts/test-pricing-polish.cjs
         if: success() || failure()
         run: node scripts/test-pricing-polish.cjs
+      - name: scripts/test-demo-parity.cjs
+        if: success() || failure()
+        run: node scripts/test-demo-parity.cjs
       - name: scripts/test-monetization.cjs
         if: success() || failure()
         run: node scripts/test-monetization.cjs

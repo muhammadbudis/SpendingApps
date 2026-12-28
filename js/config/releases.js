@@ -4,21 +4,21 @@ export const releases = [
     version: '6.12.9',
     id: {
       features: [
-        'Landing page baru dengan simulasi gaji dan motion graphic alokasi yang dapat diputar ulang.',
-        'Navigasi desktop dan seluler lebih mudah dicari; onboarding langsung ke transaksi atau anggaran.',
+        'Landing page dengan spacing konsisten, simulasi gaji dan motion graphic yang dapat diputar ulang.',
+        'Navigasi desktop dan seluler lebih interaktif dan mudah dicari; tampilan masuk tetap seperti sebelumnya.',
         'Catat Cepat menampilkan pratinjau draf sebelum konfirmasi; anggaran dan review mingguan lebih visual.',
         'Halaman paket menjelaskan rencana harga sekali bayar, perbandingan fitur, dan notifikasi peluncuran.'
       ],
-      fixes: ['Pembelian, Telegram publik dan sinkronisasi pasangan masih belum diaktifkan.']
+      fixes: ['Demo menampilkan antarmuka asli dengan data contoh, label paket, dan aksi berbayar yang terkunci. Pembelian, Telegram publik dan sinkronisasi pasangan masih belum diaktifkan.']
     },
     en: {
       features: [
-        'New landing page with a salary simulator and replayable allocation motion graphic.',
-        'Searchable desktop and mobile navigation; onboarding directly to transactions or budgets.',
+        'Landing page with consistent spacing, a salary simulator and replayable allocation motion graphic.',
+        'More interactive, searchable desktop and mobile navigation; the familiar sign-in design is retained.',
         'Quick entry previews a draft before confirmation; budgets and weekly review are more visual.',
         'Pricing page clarifies planned one-time prices, feature comparisons and launch notifications.'
       ],
-      fixes: ['Purchases, public Telegram and partner sync remain disabled.']
+      fixes: ['Demo uses the actual interface with sample data, plan labels and locked paid actions. Purchases, public Telegram and partner sync remain disabled.']
     }
   },
   {
