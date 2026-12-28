@@ -29,6 +29,7 @@ import { renderMaintenance } from '../pages/maintenance.js';
 import { renderMore } from '../pages/more.js';
 import { exportPeriod, renderReports } from '../pages/reports.js';
 import { renderSettings } from '../pages/settings.js';
+import { renderIntegrations } from '../features/telegram.js';
 import { renderZakat } from '../pages/zakat.js';
 import { openTxSheet } from '../pages/transaction-form.js';
 import { renderTx } from '../pages/transactions.js';
@@ -52,6 +53,7 @@ export const ROUTES = {
   categories: { title: 'Kelola kategori', render: renderCategories, nav: 'categories' },
   data: { title: 'Impor & Ekspor', render: renderData, nav: 'data' },
   settings: { title: 'Pengaturan', render: renderSettings, nav: 'settings' },
+  integrations: { title: 'Integrasi', render: renderIntegrations, nav: 'integrations', back: 'more' },
   zakat: { title: 'Zakat & Kebaikan', render: renderZakat, nav: 'zakat', back: 'more' },
   family: { title: 'Family Hub', render: renderFamily, nav: 'more', back: 'more' },
   calendar: { title: 'Kalender & Agenda', render: renderCalendar, nav: 'more', back: 'more' },
@@ -76,6 +78,7 @@ export function renderNav() {
     ${item('home', 'home', 'Beranda')}
     ${item('summary','calendar','Ringkasan','side-only')}
     ${item('tx', 'list', 'Transaksi')}
+    ${item('integrations', 'telegram', 'Integrasi Telegram', 'side-only')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
     ${item('reports', 'chart', 'Laporan')}
     ${item('assets', 'wallet', 'Aset', 'side-only')}
@@ -95,7 +98,7 @@ export function renderNav() {
     ${accountChip()}
     ${item('more', 'menu', 'Menu', 'mobile-only' + (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? ' has-alert' : ''))}`;
   if (demo) {
-    for(const r of ['advisor','automation','data']) $('#nav a[href="#'+r+'"]')?.remove();
+    for(const r of ['advisor','automation','data','integrations']) $('#nav a[href="#'+r+'"]')?.remove();
     $('#nav a[href="#settings"] span').textContent=tr("Profil demo");
   }
   const search=$('#nav input[type=search]');

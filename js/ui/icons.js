@@ -3,6 +3,7 @@ import { $ } from '../core/utils.js';
 
 // ---------- icons (simple line icons) ----------
 export const P = {
+  telegram: '<path d="m22 3-7.5 18-4.4-7.1L3 10.5 22 3Z"/><path d="m10.1 13.9 7.5-6.5"/>',
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
   chart: '<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',

@@ -1,8 +1,10 @@
-# Ragad (PWA) v6.12.6
+# Ragad (PWA) v6.12.7
 
 Ragad adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://ragad.id/
 Halaman produk: https://ragad.id/landing.html
+
+v6.12.7 menambahkan menu Integrasi Telegram; pairing bot dan satu transaksi dummy diverifikasi di staging, tetapi layanan Telegram publik tetap belum aktif. Lihat [catatan rilis v6.12.7](RILIS-6.12.7.md).
 
 v6.12.6 menambahkan simulasi gaji tanpa daftar dan estimasi jatah harian di Beranda; dompet pasangan dan Telegram dalam persiapan aktivasi (belum aktif). Lihat [catatan rilis v6.12.6](RILIS-6.12.6.md).
 

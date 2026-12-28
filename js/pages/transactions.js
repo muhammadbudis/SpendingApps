@@ -4,6 +4,7 @@ import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { lang, t as tr } from '../core/i18n.js';
 import { openQuickTxSheet } from './transaction-form.js';
+import { telegramEntryHtml } from '../features/telegram.js';
 import { money, num, today } from '../core/format.js';
 import { periodLabel } from '../core/periods.js';
 import { periodBar } from '../ui/period-bar.js';
@@ -41,11 +42,15 @@ export function filtered() {
   });
 }
 const quickEntry = () => `<button type="button" id="tx-quick" class="card quick-tx-trigger"><span class="quick-tx-mark">${ic("edit")}</span><span class="quick-tx-copy"><b>${lang === "en" ? "Quick entry" : "Catat cepat"}</b><small>${lang === "en" ? "Type groceries 50k, for example" : "Ketik belanja 50rb, misalnya"}</small></span>${ic("right")}</button>`;
+const captureEntries = () => {
+  const telegram=telegramEntryHtml();
+  return telegram ? `<div class="capture-entries">${quickEntry()}${telegram}</div>` : quickEntry();
+};
 const bindQuickEntry = page => $('#tx-quick', page).addEventListener('click', openQuickTxSheet);
 
 export function renderTx(page) {
   if (!state.items.length) {
-    page.innerHTML = `${quickEntry()}${emptyState('Belum ada transaksi', 'Impor file Excel atau CSV, atau tekan + untuk mencatat transaksi pertama.', importBtn())}`;
+    page.innerHTML = `${captureEntries()}${emptyState('Belum ada transaksi', 'Impor file Excel atau CSV, atau tekan + untuk mencatat transaksi pertama.', importBtn())}`;
     bindQuickEntry(page);
     return;
   }
@@ -74,7 +79,7 @@ export function renderTx(page) {
   const searching = state.txSearch || f.q;
   const grp = state.txView === 'group';
   page.innerHTML = `
-    ${quickEntry()}
+    ${captureEntries()}
     <div class="transaction-controls">
       ${bar.html}
       <div class="txbar">

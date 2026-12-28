@@ -9,18 +9,35 @@ import { suggestQuickTransaction } from './quick-transaction.js';
 
 const l=(id,en)=>lang==='en'?en:id;
 const blockedCategories=new Set(['Penyesuaian Saldo','Utang & Piutang','Saldo Awal','Berbagi']);
-const isStaging=()=>!demo && location.protocol==='https:' && location.hostname!=='ragad.id' &&
-  !location.hostname.endsWith('.ragad.id') && document.querySelector('meta[name="ragad-telegram"]')?.content==='staging';
+const isStaging=()=>{
+  if(demo||location.hostname==='ragad.id'||location.hostname.endsWith('.ragad.id'))return false;
+  const mode=document.querySelector('meta[name="ragad-telegram"]')?.content;
+  if(mode==='local-staging')return location.protocol==='http:'&&location.hostname==='localhost'&&window.isSecureContext&&
+    cloud.configSource()==='file'&&!!cloud.projectId()&&cloud.projectId()===document.querySelector('meta[name="ragad-telegram-project"]')?.content;
+  return location.protocol==='https:'&&mode==='staging';
+};
 const allowed=()=>isStaging()&&!cloud.isFamilyWorkspace()&&!!cloud.currentUser()?.uid;
 const newDraftId=id=>typeof id==='string'&&/^tg_[a-f0-9-]{36}$/.test(id);
 const validBot=bot=>typeof bot==='string'&&/^[A-Za-z0-9_]{5,32}$/.test(bot)&&/bot$/i.test(bot);
 const localDate=value=>{const d=new Date(value);return new Date(d.valueOf()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
 
+export const telegramAvailabilityText=()=>isStaging()?tr('Uji coba'):tr('Belum aktif');
+
+export function telegramEntryHtml(){
+  if(demo)return '';
+  return `<a id="tx-telegram-link" class="card quick-tx-trigger telegram-entry" href="#integrations"><span class="quick-tx-mark telegram-mark">${ic('telegram')}</span><span class="quick-tx-copy"><b>${tr('Catat lewat Telegram')}</b><small>${telegramAvailabilityText()} · ${l('Draf transaksi pribadi','Personal transaction drafts')}</small></span>${ic('right')}</a>`;
+}
+
 export function telegramSettingsHtml(){
   const staging=isStaging();
-  return `<section class="card" id="telegram-settings"><div class="card-head"><h3>${ic('mail')} ${l('Catat lewat Telegram','Telegram capture')}</h3><span class="pill">${staging?l('Uji coba','Staging'):l('Belum aktif','Not active')}</span></div>
-    <p class="small muted">${staging?l('Pesan menjadi draf pribadi. Tinjau di Ragad sebelum menyimpan.','Messages become personal drafts. Review in Ragad before saving.'):l('Sedang dipersiapkan. Integrasi belum menerima pesan atau menulis transaksi.','In preparation. This integration does not accept messages or record transactions yet.')}</p>
-    ${staging?(allowed()?`<button type="button" class="btn ghost" id="telegram-open">${l('Kelola Telegram','Manage Telegram')}${ic('right')}</button>`:`<p class="small muted">${l('Masuk ke akun Ragad dan buka ruang pribadi untuk menggunakan uji coba.','Sign into Ragad and open your personal workspace to use staging.')}</p>`):''}
+  return `<section class="card telegram-connect-card" id="telegram-settings">
+      <div class="telegram-connect-top"><span class="telegram-connect-mark">${ic('telegram')}</span>
+        <div class="telegram-connect-copy"><span class="telegram-kicker">${tr('Integrasi')}</span><h2>Telegram</h2><p>${l('Catat pengeluaran dan pemasukan dari chat, tanpa membuka formulir dari awal.','Capture expenses and income from chat without starting a form from scratch.')}</p></div>
+        <span class="telegram-state" data-stage="${staging}">${telegramAvailabilityText()}</span></div>
+      <div class="telegram-connect-status"><div><b>${staging?l('Tersedia untuk pengujian','Available for staging'):l('Integrasi belum dibuka','Integration is not open yet')}</b>
+      <p class="small muted">${staging?l('Pesan menjadi draf pribadi. Tinjau di Ragad sebelum menyimpan.','Messages become personal drafts. Review in Ragad before saving.'):l('Sedang dipersiapkan. Integrasi belum menerima pesan atau menulis transaksi.','In preparation. This integration does not accept messages or record transactions yet.')}</p></div>
+      ${staging?(allowed()?`<button type="button" class="btn primary" id="telegram-open">${l('Kelola Telegram','Manage Telegram')}${ic('right')}</button>`:`<a class="btn ghost" href="#settings">${l('Masuk ke akun Ragad','Sign into Ragad')}${ic('right')}</a>`):''}</div>
+      ${staging&&!allowed()?`<p class="small muted">${l('Masuk ke akun Ragad dan buka ruang pribadi untuk menggunakan uji coba.','Sign into Ragad and open your personal workspace to use staging.')}</p>`:''}
     </section>`;
 }
 
@@ -28,6 +45,24 @@ export function bindTelegramSettings(page){
   $('#telegram-open',page)?.addEventListener('click',openTelegramPanel);
 }
 
+export function renderIntegrations(page){
+  page.innerHTML=`<div class="integration-stack">
+    ${telegramSettingsHtml()}
+    <div class="integration-details">
+      <section class="card integration-detail"><div class="integration-detail-head"><span class="mi">${ic('mail')}</span><h3>${l('Contoh pencatatan','Capture examples')}</h3></div>
+        <p class="small muted">${isStaging()?l('Kirim satu transaksi dalam rupiah ke chat pribadi bot.','Send one Rupiah transaction to the bot in a private chat.'):l('Contoh pesan setelah integrasi dibuka.','Examples for when the integration opens.')}</p>
+        <div class="telegram-example"><code>${l('belanja 50rb','groceries 50k')}</code><span>${tr('Pengeluaran')}</span></div>
+        <div class="telegram-example"><code>${l('+ gaji 5jt','+ salary 5 million')}</code><span>${tr('Pemasukan')}</span></div>
+        <p class="small muted">${l('Transfer, tabungan, utang dan zakat tetap memakai formulir transaksi biasa.','Transfers, savings, debt and giving continue to use the regular transaction form.')}</p>
+      </section>
+      <section class="card integration-detail"><div class="integration-detail-head"><span class="mi">${ic('check')}</span><h3>${l('Cara kerjanya','How it works')}</h3></div>
+        <ol class="integration-steps"><li><b>${l('Sambungkan akun','Pair account')}</b><span>${l('Konfirmasi kode dari Telegram di Ragad.','Confirm the code from Telegram in Ragad.')}</span></li><li><b>${l('Kirim pesan','Send a message')}</b><span>${l('Satu transaksi menjadi satu draf pribadi.','One transaction becomes one personal draft.')}</span></li><li><b>${l('Tinjau lalu simpan','Review and save')}</b><span>${l('Pilih kategori dan dompet sebelum mencatat.','Choose the category and wallet before recording.')}</span></li></ol>
+      </section>
+    </div>
+    <section class="card integration-privacy"><span class="mi">${ic('lock')}</span><div><h3>${l('Kamu tetap memegang kendali','You stay in control')}</h3><p class="small muted">${l('Ragad tidak otomatis menyimpan pesan ke buku kas. Saat tersedia, integrasi hanya menerima chat pribadi. Jangan kirim PIN, OTP atau nomor rekening. Telegram juga menerima pesan yang kamu kirim.','Ragad never automatically records chat messages. Once available, the integration only accepts private chats. Never send PINs, OTPs or account numbers. Telegram also receives your messages.')}</p></div></section>
+  </div>`;
+  bindTelegramSettings(page);
+}
 export async function openTelegramPanel(){
   if(!allowed()||$('#telegram-dialog')||$('#sheet')?.open)return;
   const uid=cloud.currentUser().uid, session=cloud.sessionId(), workspace=db.workspaceKey(), trigger=document.activeElement;
@@ -39,7 +74,7 @@ export async function openTelegramPanel(){
   let busy=false, status=null, pairing=null;
   d.innerHTML=`<div class="sheet-in"><div class="grab"></div><div class="sheet-head"><h2 id="telegram-title">${l('Telegram • Uji coba','Telegram • Staging')}</h2><button type="button" class="icon-btn flat" id="telegram-close" aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <p class="small muted">${l('Hanya chat pribadi. Jangan kirim PIN, OTP, nomor rekening atau data rahasia. Telegram ikut menerima pesan yang kamu kirim.','Private chats only. Never send PINs, OTPs, account numbers or sensitive information. Telegram also receives messages you send.')}</p>
-    <div id="telegram-body"></div><p class="error" id="telegram-error" role="alert"></p></div>`;
+    <p class="small muted">${l('Akun uji coba','Test account')}: ${esc(cloud.currentUser()?.email||'')}</p><div id="telegram-body"></div><p class="error" id="telegram-error" role="alert"></p></div>`;
   const body=$('#telegram-body',d),err=$('#telegram-error',d);
   const notice=text=>{err.textContent=text;};
   const request=async(action,payload={})=>{
@@ -56,6 +91,7 @@ export async function openTelegramPanel(){
     try{await fn(e);}catch(error){
       if(active()) {
         const messages={
+          unauthorized:l('Akun Google ini tidak diizinkan untuk uji coba. Masuk dengan akun staging yang benar melalui Pengaturan.','This Google account is not authorized for staging. Sign in with the designated staging account via Settings.'),
           invalid_confirmation:l('Kode konfirmasi belum cocok. Periksa kode dari bot.','Confirmation code does not match. Check the code from the bot.'),
           pairing_expired:l('Kode sambungan kedaluwarsa. Buat kode baru.','The pairing code expired. Create a new code.'),
           confirmation_locked:l('Terlalu banyak percobaan. Buat kode sambungan baru.','Too many attempts. Generate a new pairing code.'),
@@ -122,9 +158,10 @@ export async function openTelegramPanel(){
       <label class="field"><span>${tr('Kategori')}</span><select required class="input" id="telegram-category">${catOptions(draft.type)}</select></label>
       <label class="field"><span>${tr('Dompet')}</span><select required class="input" id="telegram-wallet"><option value="">${l('Pilih dompet','Choose wallet')}</option>${wallets.map(w=>`<option ${hint.wallet===w?'selected':''} value="${esc(w)}">${esc(w)}</option>`).join('')}</select></label>
       <label class="field"><span>${tr('Catatan')}</span><input class="input" maxlength="500" autocomplete="off" required id="telegram-note" value="${esc(draft.note)}"></label>
-      ${!wallets.length?`<p class="small muted">${l('Buat dompet di ruang pribadi terlebih dahulu.','Create a wallet in your personal workspace first.')}</p>`:''}
+      ${!wallets.length?`<p class="small muted">${l('Buat dompet di ruang pribadi terlebih dahulu. Draf ini akan tetap tersedia.','Create a wallet in your personal workspace first. This draft remains available.')}</p><a href="#assets" class="btn ghost block" id="telegram-wallet-setup">${l('Buka menu Aset','Open Assets')}${ic('right')}</a>`:''}
       <button type="submit" class="btn primary block" ${!wallets.length?'disabled':''}>${l('Simpan transaksi pribadi','Save personal transaction')}</button>
     </form>`;
+    $('#telegram-wallet-setup',body)?.addEventListener('click',e=>{e.preventDefault();close();location.hash='#assets';});
     $('#telegram-type',body).onchange=()=>{$('#telegram-category',body).innerHTML=catOptions($('#telegram-type',body).value);};
     $('#telegram-back',body).onclick=()=>{if(!busy)draw();};
     $('#telegram-review',body).onsubmit=guard(async()=>{

@@ -13,7 +13,7 @@ import { emergencyWallets } from '../features/health.js';
 import { money } from '../core/format.js';
 
 import { bindReceiptSettings, receiptSettingsHtml } from '../features/receipt/settings.js';
-import { telegramSettingsHtml, bindTelegramSettings } from '../features/telegram.js';
+import { telegramAvailabilityText } from '../features/telegram.js';
 import { ic } from '../ui/icons.js';
 import { render, toast } from '../ui/shell.js';
 
@@ -79,7 +79,6 @@ export function renderSettings(page) {
     </div>` : ''}
     <div class="section-title">${tr('Scan struk')}</div>
     ${receiptSettingsHtml()}
-    ${telegramSettingsHtml()}
     <div class="section-title">${tr('Skor kesehatan')}</div>
     <div class="card"><div class="field"><span>${tr('Dompet dana darurat')}</span>
       <div class="pick" id="semerg">${allWallets().map(([w]) => `<button type="button" data-v="${esc(w)}" aria-pressed="${emergencyWallets().includes(w)}">${esc(w)}</button>`).join('')}</div>
@@ -92,6 +91,7 @@ export function renderSettings(page) {
     <div class="menu">
       ${standalone ? `<div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Aplikasi sudah terpasang')}</span></div>`
         : `<button id="install"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Pasang di perangkat')}<small>${tr(state.deferredInstall ? 'Tambahkan ke layar utama' : 'Di Chrome: menu ⋮ → Install app / Add to Home screen')}</small></span><span class="chev">${ic('right')}</span></button>`}
+      <a id="settings-telegram" href="#integrations"><span class="mi">${ic('telegram')}</span><span class="txt">${tr('Integrasi Telegram')}<small>${telegramAvailabilityText()}</small></span><span class="chev">${ic('right')}</span></a>
       <button id="help-beta"><span class="mi">${ic('info')}</span><span class="txt">${lang==='en'?'Support and privacy':'Bantuan dan privasi'}</span></button>
       <button id="copy-feedback"><span class="mi">${ic('copy')}</span><span class="txt">${lang==='en'?'Copy feedback template':'Salin format masukan'}<small>${lang==='en'?'No personal data or automatic sending':'Tanpa data pribadi atau pengiriman otomatis'}</small></span></button>
       <button id="release-history"><span class="mi">${ic('spark')}</span><span class="txt">${tr('Riwayat pembaruan')}<small>${tr('Fitur baru dan perbaikan tiap versi')}</small></span><span class="chev">${ic('right')}</span></button>
@@ -145,7 +145,6 @@ export function renderSettings(page) {
     hardReload();
   };
   bindReceiptSettings(page);
-  bindTelegramSettings(page);
   const changed = async () => { await saveSettings(); await syncNotifySetup(); render(); };
   $$('#slang button', page).forEach((b) => b.onclick = () => { setLang(b.dataset.v); render(); });
   for (const [id, key] of [['stheme','theme'], ['palette','palette'], ['typeface','typeface']]) {

@@ -34,11 +34,13 @@ export function openDrawer() {
   const cur = ROUTES[route].nav;
   const a = ([r, i, l], extra = '') => `<a href="#${r}" ${cur === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${tr(l)}</span>${extra}</a>`;
   const over = overBudgetCount();
+  // Keep integrations discoverable in the drawer without changing the swipe/pager sequence.
+  const drawerItems = MENU.filter(([key]) => key !== 'zakat').flatMap(m => m[0] === 'tx' && !demo ? [m,['integrations','telegram','Integrasi Telegram']] : [m]);
   d.innerHTML = `<div class="scrim" data-x></div><aside class="panel" role="dialog" aria-modal="true" aria-label="${tr('Menu')}">
     <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${APP_NAME}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     ${accountChip()}
     <a href="#assets" class="dw-nw"><span>${tr('Kekayaan bersih')}</span><b>${money(netWorth().total)}</b></a>
-    <nav class="dw-list"><div class="side-label">${tr('Keuangan')}</div>${MENU.filter(([key]) => key !== 'zakat').map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
+    <nav class="dw-list"><div class="side-label">${tr('Keuangan')}</div>${drawerItems.map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
     <div class="dw-bottom">
       ${a(['advisor', 'bot', 'AI Ragad'])}
       <div class="side-label">${tr('Keluarga')}</div>

@@ -1,6 +1,17 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.7',
+    id: {
+      features: ['Menu Integrasi Telegram tersedia dari sidebar, menu ponsel dan Transaksi.'],
+      fixes: ['Pairing bot, draf dan pencatatan transaksi dummy telah diverifikasi di staging terpisah. Integrasi Telegram publik masih belum aktif.']
+    },
+    en: {
+      features: ['Telegram integration has a dedicated sidebar, mobile menu and Transactions shortcut.'],
+      fixes: ['Bot pairing, drafts and synthetic transaction recording were verified in separate staging. Public Telegram integration is not active yet.']
+    }
+  },
+  {
     version: '6.12.6',
     id: {
       features: [

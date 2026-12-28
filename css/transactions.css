@@ -47,3 +47,40 @@
 .quick-tx-form .error:empty { display:none; }
 .quick-tx-form > .btn { display:flex; align-items:center; justify-content:center; gap:6px; }
 @media(forced-colors:active) { .quick-tx-input:focus { outline:2px solid Highlight; outline-offset:2px; } }
+
+/* Capture integrations remain visible without taking over the regular transaction workflow. */
+.capture-entries { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; }
+@media(min-width:660px){ .capture-entries { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.telegram-entry .telegram-mark,.telegram-connect-mark { background:#e1f1fc; color:#126fa6; }
+.integration-stack { width:100%; max-width:900px; margin-inline:auto; display:grid; gap:16px; min-width:0; }
+.telegram-connect-card { display:grid; gap:16px; padding:20px; min-width:0; }
+.telegram-connect-top { display:flex; align-items:flex-start; flex-wrap:wrap; gap:12px; }
+.telegram-connect-mark { width:54px; height:54px; flex:none; display:grid; place-items:center; border-radius:16px; }
+.telegram-connect-mark svg.i { width:30px; height:30px; }
+.telegram-connect-copy { flex:1; min-width:180px; display:grid; gap:4px; }
+.telegram-kicker { font-size:11px; font-weight:700; color:var(--muted); letter-spacing:.04em; text-transform:uppercase; }
+.telegram-connect-copy h2 { margin:0; font-size:24px; }
+.telegram-connect-copy p { color:var(--muted); margin:0; line-height:1.5; font-size:14px; }
+.telegram-state { border:1px solid var(--line); background:var(--surface-2); color:var(--muted); padding:5px 11px; font-weight:700; font-size:12px; border-radius:999px; white-space:nowrap; }
+.telegram-state[data-stage="true"] { background:var(--primary-soft); color:var(--primary); border-color:transparent; }
+.telegram-connect-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px; border-radius:14px; background:var(--surface-2); }
+.telegram-connect-status > div { flex:1; min-width:170px; }
+.telegram-connect-status p { margin:4px 0 0; line-height:1.5; }
+.telegram-connect-status .btn { min-height:44px; flex-shrink:0; }
+.integration-details { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+@media(min-width:760px){ .integration-details { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.integration-detail { display:grid; align-content:start; gap:12px; min-width:0; }
+.integration-detail p { margin:0; line-height:1.5; }
+.integration-detail-head { display:flex; align-items:center; gap:9px; }
+.integration-detail-head .mi,.integration-privacy .mi { display:grid; flex:none; place-items:center; width:36px; height:36px; border-radius:12px; color:var(--primary); background:var(--primary-soft); }
+.integration-detail h3,.integration-privacy h3 { margin:0; font-size:16px; }
+.telegram-example { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:var(--surface-2); border-radius:12px; padding:10px 12px; }
+.telegram-example code { color:var(--text); font-size:14px; overflow-wrap:anywhere; }
+.telegram-example > span { color:var(--muted); font-size:12px; }
+.integration-steps { display:grid; gap:12px; padding:0; margin:0; list-style:none; counter-reset:integration-step; }
+.integration-steps li { display:grid; gap:3px; position:relative; min-width:0; padding-left:35px; counter-increment:integration-step; }
+.integration-steps li::before { content:counter(integration-step); position:absolute; left:0; top:0; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:var(--primary-soft); color:var(--primary); font-size:12px; font-weight:700; }
+.integration-steps span { color:var(--muted); font-size:13px; line-height:1.5; }
+.integration-privacy { display:flex; align-items:flex-start; gap:12px; }
+.integration-privacy p { margin:4px 0 0; line-height:1.5; }
+@media(max-width:360px){ .telegram-connect-card { padding:16px; } .telegram-connect-copy { min-width:135px; } }

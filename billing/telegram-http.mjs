@@ -18,9 +18,12 @@ async function bodyOf(req) {
   if(!body||typeof body!=='object'||Array.isArray(body))throw Object.assign(new Error(),{status:400});
   return body;
 }
-export function telegramHttp({ service, verifyToken, webhookSecret, origin }) {
-  if(!service||typeof verifyToken!=='function'||!validWebhookSecret(webhookSecret)||new URL(origin).origin!==origin||
-      !origin.startsWith('https://'))throw new Error('telegram_http_configuration_invalid');
+export function telegramHttp({ service, verifyToken, webhookSecret, origin, localPolling=false, serveWeb }) {
+  const url=new URL(origin);
+  const local=localPolling===true && url.protocol==='http:' && url.hostname==='localhost' && !!url.port;
+  const secure=!localPolling && url.protocol==='https:' && validWebhookSecret(webhookSecret);
+  if(!service||typeof verifyToken!=='function'||url.origin!==origin||(!local&&!secure)||
+      (local&&typeof serveWeb!=='function'))throw new Error('telegram_http_configuration_invalid');
   return createServer(async(req,res)=>{
     res.setHeader('Content-Type','application/json; charset=utf-8');
     res.setHeader('Cache-Control','private, no-store');
@@ -28,9 +31,13 @@ export function telegramHttp({ service, verifyToken, webhookSecret, origin }) {
     res.setHeader('Referrer-Policy','no-referrer');
     const send=(status,body)=>{res.statusCode=status;res.end(JSON.stringify(body));};
     try{
+      // The local poller has no incoming webhook and no reverse proxy; defend against DNS rebinding.
+      if(local&&req.headers.host!==url.host)return send(403,{error:'forbidden'});
+      if(local&&['GET','HEAD'].includes(req.method))return await serveWeb(req,res);
       if(req.method!=='POST')return send(404,{error:'not_found'});
       const route=(req.url||'').startsWith(API)?req.url.slice(API.length):'';
       if(route==='webhook'){
+        if(local)return send(404,{error:'not_found'});
         if(!compareSecret(req.headers['x-telegram-bot-api-secret-token'],webhookSecret))return send(403,{error:'forbidden'});
         return send(200,await service.webhook(await bodyOf(req)));
       }
