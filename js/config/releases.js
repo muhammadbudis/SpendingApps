@@ -1,6 +1,29 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.6',
+    id: {
+      features: [
+        'Coba simulasi gaji keluarga langsung di halaman produk tanpa daftar atau menyimpan data.',
+        'Beranda memperkirakan jatah aman belanja harian berdasarkan saldo, anggaran, kewajiban, dan siklus gajian yang tercatat.'
+      ],
+      fixes: [
+        'Dompet bersama pasangan terpisah dari catatan pribadi, dalam persiapan pengujian akses. Sinkronisasi pasangan belum diaktifkan.',
+        'Integrasi Telegram disiapkan untuk meninjau dan menyimpan draf transaksi; bot belum tersedia untuk umum.'
+      ]
+    },
+    en: {
+      features: [
+        'Try a family salary simulation on the product page without signing up or saving data.',
+        'Home estimates daily safe spending from recorded funds, budget, commitments and the payday cycle.'
+      ],
+      fixes: [
+        'Separate shared wallet access is in security testing. Partner sync is not active yet.',
+        'Telegram integration is prepared for reviewing and saving transaction drafts; the bot is not publicly available yet.'
+      ]
+    }
+  },
+  {
     version: '6.12.5',
     id: {
       features: [

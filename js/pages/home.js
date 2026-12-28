@@ -6,19 +6,19 @@ import { balanceTrend } from '../ui/widgets.js';
 import { familySnapshot } from '../features/giving.js';
 import { allocation } from '../ui/allocation.js';
 import { validRule } from '../core/sanitize.js';
-import { getKV } from '../core/db.js';
+import { getKV, workspaceKey } from '../core/db.js';
 import { hasAutomation, hasAdvisor, requiredPlan } from '../config/edition.js';
-import { dailyPlan, normalizePayday, paceStatus } from '../features/daily.js';
+import { safeDailySpend, spendingHorizon } from '../features/safe-spend.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
 import { lang, locale, t as tr } from '../core/i18n.js';
-import { walletIcon, shiftDay, daysInMonth, money, monthName, shiftMonth, today } from '../core/format.js';
+import { walletIcon, shiftDay, daysInMonth, money, monthName, shiftMonth, today, isHidden, toggleHidden } from '../core/format.js';
 import { periodFor } from '../core/periods.js';
 import { allWallets, isExpense, monthStats, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { alertMonth, alertRows } from '../features/budget-alerts.js';
-import { budgetRowHtml, budgetRows, groupRows } from '../features/budget-model.js';
-import { healthCard } from '../features/health.js';
+import { budgetRowHtml, budgetRows, groupRows, groupType } from '../features/budget-model.js';
+import { healthCard, emergencyWallets } from '../features/health.js';
 import { habitCard, quickTemplates } from '../features/habit.js';
 import { tracking, zakatCard } from '../features/zakat.js';
 import { homeGiving } from '../features/giving.js';
@@ -50,21 +50,9 @@ function moduleLauncher() {
 
 function overview(ym) {
   const groups = groupRows(ym);
-  const payday = normalizePayday(state.settings.payday);
   const remaining = groups.reduce((total, group) => total + group.amount - group.spent, 0);
   const limit = groups.reduce((total, group) => total + group.amount, 0);
   const percent = limit ? Math.round((limit - remaining) / limit * 100) : 0;
-  const plan = dailyPlan(groups, ym, today(), 0, payday);
-  const pace = paceStatus(groups, ym, today(), payday);
-  const en = lang === 'en';
-  const paceText = pace && (pace.spentTotal > 0 || pace.status === 'over') ? (() => {
-    const abs = money(Math.abs(pace.diffPerDay));
-    if (pace.status === 'over') return { cls: 'over', text: en ? 'Over budget' : 'Melebihi batas' };
-    if (pace.status === 'ahead') return { cls: 'ahead', text: en ? `Saving ~${abs}/day` : `Hemat ~${abs}/hr` };
-    if (pace.status === 'on') return { cls: 'on', text: en ? 'Right on pace' : 'Pas sesuai rencana' };
-    return { cls: 'fast', text: en ? `~${abs}/day faster` : `Agak cepat ~${abs}/hr` };
-  })() : null;
-  const cycleHint = payday ? (en ? `payday ${payday}` : `siklus tgl ${payday}`) : (en ? 'month end' : 'akhir bulan');
   const alerts = state.settings.budgetAlerts ? alertRows(ym).filter(row => row.pct * 100 >= state.settings.alertAt) : [];
   const over = alerts.filter(row => row.pct > 1).length;
   const warning = [
@@ -72,15 +60,83 @@ function overview(ym) {
     alerts.length > over && tr('{n} hampir habis', { n: alerts.length - over })
   ].filter(Boolean).join(' · ');
   return `<a href="#budgets" class="card budget-glance">
-    <div class="glance-title">${ic('target')}${tr(remaining < 0 ? 'Anggaran terlampaui' : 'Sisa anggaran')}${ic('right')}</div>
-    <strong class="${remaining < 0 ? 'neg' : ''}">${limit ? money(Math.abs(remaining)) : tr('Atur anggaran')}</strong>
-    ${plan ? `<div class="glance-daily"><span>~<b>${money(plan.daily)}</b>/${en ? 'day' : 'hr'} · ${plan.days} ${en ? 'days left' : 'hari'} (${cycleHint})</span>${paceText ? `<em class="pace-pill ${paceText.cls}">${paceText.text}</em>` : ''}</div>` : ''}
-    ${limit ? `<div class="glance-track">
+    <div class="glance-title">${ic('target')}${isHidden() ? tr('Anggaran') : tr(remaining < 0 ? 'Anggaran terlampaui' : 'Sisa anggaran')}${ic('right')}</div>
+    <strong class="${remaining < 0 && !isHidden() ? 'neg' : ''}">${limit ? money(Math.abs(remaining)) : tr('Atur anggaran')}</strong>
+    ${limit && !isHidden() ? `<div class="glance-track">
       <div class="glance-label"><span>${monthName(ym)}</span><b>${tr('{n}% terpakai', { n: percent })}</b></div>
       <progress class="${percent >= 100 ? 'full' : ''}" max="${limit}" value="${Math.max(0, limit - remaining)}" aria-label="${tr('Anggaran')}"></progress>
     </div>` : ''}
-    ${warning ? `<div class="glance-warning">${ic('alert')}${warning}</div>` : ''}
+    ${warning && !isHidden() ? `<div class="glance-warning">${ic('alert')}${warning}</div>` : ''}
   </a>`;
+}
+
+const local = (id,en)=>lang==='en'?en:id;
+const spendDate = date=>new Date(date+'T12:00:00').toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'});
+function safeSpendCard(){
+  return `<section class="card safe-spend-card" id="safe-spend-card" aria-labelledby="safe-spend-title">
+    <header class="safe-spend-heading"><span class="safe-spend-icon">${ic('wallet')}</span><div><p>${local('Patokan belanja hari ini','Today’s spending guide')}</p><h2 id="safe-spend-title">${local('Berapa uang aman dibelanjakan sampai gajian?','How much can I spend until payday?')}</h2></div></header>
+    <div class="safe-spend-body" aria-live="polite">${local('Menghitung dari catatanmu…','Calculating from your records…')}</div>
+  </section>`;
+}
+
+async function mountSafeSpend(page){
+  const card = $('#safe-spend-card',page);
+  if(!card)return;
+  const body=card.querySelector('.safe-spend-body');
+  const date=today(),month=date.slice(0,7),workspace=workspaceKey(),horizon=spendingHorizon(date,state.settings.payday);
+  const target = horizon.payday
+    ? local(`Gajian berikutnya: ${spendDate(horizon.target)}`,`Next payday: ${spendDate(horizon.target)}`)
+    : local(`Patokan akhir bulan: ${spendDate(horizon.target)}`,`Month-end guide: ${spendDate(horizon.target)}`);
+  const period = `<p class="safe-spend-period">${esc(target)} <span>· ${horizon.days} ${local('hari termasuk hari ini','days including today')}</span></p>`;
+  const links=`<div class="safe-spend-links"><a href="#budgets" class="btn soft">${local('Atur anggaran','Edit budget')}</a><a href="#settings" class="link">${local('Tanggal gajian & dompet cadangan','Payday & reserve wallets')}</a></div>`;
+  const showHidden=()=>{
+    body.innerHTML=`${period}<p class="safe-spend-limited">${local('Nominal disembunyikan.','Amounts hidden.')}</p><button type="button" id="safe-spend-reveal" class="btn soft">${local('Tampilkan nominal','Reveal amounts')}</button>`;
+    card.querySelector('#safe-spend-reveal').onclick=toggleHidden;
+  };
+  if(isHidden()){showHidden();return;}
+  let rules;
+  try {rules=(await getKV('automation'))??[];}catch{rules=null;}
+  if(!card.isConnected||workspaceKey()!==workspace||today()!==date)return;
+  if(isHidden()){showHidden();return;}
+  const grouped=new Map();
+  for(const [key,value] of Object.entries(state.mbudgets[month]||{})){
+    const name=key.split('::')[0];grouped.set(name,(grouped.get(name)||0)+value);
+  }
+  const groups=[...grouped].map(([name,value])=>({
+    name,type:groupType(name),amount:state.budgetCaps[month]?.[name]>0?Math.min(value,state.budgetCaps[month][name]):value
+  }));
+  const plan=safeDailySpend({date,payday:state.settings.payday,items:state.items,groups,assets:state.assets,
+    debtPlan:state.budgetDebtPlans[month]||0,plannedFunds:state.budgetFunds[month]??null,goals:state.goals,
+    protectedWallets:emergencyWallets(),privateWallets:state.privateWallets,sharedWorkspace:state.sharedWorkspace,rules});
+  const disclaimer=`<p class="safe-spend-note">${local('Estimasi dari data tercatat, bukan jaminan. Cek saldo dan tagihan yang belum tercatat sebelum belanja. Pemasukan mendatang tidak diasumsikan tersedia.', 'An estimate from recorded data, not a guarantee. Check balances and unrecorded bills before spending. Future income is not assumed available.')}</p>`;
+  if(plan.status!=='ready'){
+    const msg={
+      budget:local('Buat anggaran belanja bulan ini dulu.','Set this month’s spending budget first.'),
+      wallet:local('Catat saldo awal atau pemasukan agar saldo dompet diketahui.','Record an opening balance or income so wallet funds are known.'),
+      debt:local('Ada utang tanpa tenggat atau rencana cicilan. Lengkapi rencananya dulu untuk memperkirakan jatah belanja.','Debt has no due date or monthly repayment plan. Complete the plan before estimating spending.'),
+      schedule:local('Jadwal tagihan belum dapat diperiksa. Coba buka kembali Beranda.','Bill schedules could not be checked. Reopen Home to try again.'),
+      amount:local('Jumlah catatan terlalu besar untuk dihitung dengan aman. Periksa nominal.','Recorded totals are too large to calculate safely. Check amounts.')
+    }[plan.status];
+    body.innerHTML=`${period}<strong class="safe-spend-limited" id="safe-spend-amount">${local('Belum dapat dihitung','Not enough data')}</strong><p>${msg}</p>${links}${disclaimer}`;
+    return;
+  }
+  const line=(name,value)=>`<div><dt>${name}</dt><dd>${money(value)}</dd></div>`;
+  body.innerHTML=`${period}
+    <div class="safe-spend-result"><strong id="safe-spend-amount">${money(plan.daily)}</strong><span>/ ${local('hari','day')}</span></div>
+    <p class="safe-spend-caption">${plan.daily>0?local('Perkiraan batas belanja harian setelah menyisihkan komitmen yang tercatat.','Estimated daily spending limit after recorded commitments are set aside.'):local('Tidak ada ruang belanja harian dari saldo dan rencana tercatat. Tinjau kebutuhan serta komitmen dahulu.','Recorded balances and plans leave no daily spending room. Review essentials and commitments first.')}</p>
+    <details class="safe-spend-detail"><summary>${local('Dari mana angka ini?','How is this calculated?')}</summary><dl>
+      ${line(local('Saldo dompet yang dipakai','Eligible recorded wallet balance'),plan.cash)}
+      ${line(local('Tagihan / belanja terjadwal','Scheduled bills / spending'),plan.bills)}
+      ${line(local('Cadangan cicilan','Debt repayment reserve'),plan.debtReserve)}
+      ${line(local('Cadangan tabungan','Savings reserve'),plan.savingReserve)}
+      ${line(local('Cadangan berbagi','Giving reserve'),plan.givingReserve)}
+      ${plan.otherReserve?line(local('Penyesuaian terjadwal','Scheduled adjustments'),plan.otherReserve):''}
+      ${line(local('Saldo setelah komitmen','Balance after commitments'),Math.max(0,plan.cash-plan.reserves))}
+      ${line(local('Sisa batas anggaran belanja','Remaining spending budget ceiling'),Math.max(0,plan.budgetLeft))}
+      ${line(local('Dana untuk dibagi sampai gajian','Funds available until payday'),plan.available)}
+      </dl><small>${local('Mengambil batas terendah antara sisa saldo dan anggaran, lalu dibagi jumlah hari. Dompet dana darurat serta tujuan transfer tabungan yang dianggarkan tidak dihitung. Komitmen sejenis yang mungkin tumpang tindih memakai nilai terbesar.', 'Uses the lower of remaining cash and budget, divided by days. Emergency wallets and destinations of budgeted savings transfers are excluded. Potentially overlapping commitments of the same kind use the larger amount.')}</small>
+      ${plan.crossMonth?`<small>${local('Jadwal melewati akhir bulan. Tidak menambahkan dana atau anggaran bulan depan; memakai sisa anggaran bulan ini sebagai batas konservatif.', 'The cycle crosses month end. No next-month funds or budget are added; the current month’s remaining budget acts as a conservative ceiling.')}</small>`:''}
+    </details>${links}${disclaimer}`;
 }
 
 async function upcoming(link) {
@@ -104,7 +160,7 @@ function bindQuick(page) {
 export function renderHome(page) {
   if (!state.items.length) {
     const month = alertMonth();
-    page.innerHTML = `<section class="card first-entry">
+    page.innerHTML = `${safeSpendCard()}<section class="card first-entry">
       <div class="start-logo"><img src="assets/icons/icon-192.png" alt="" width="34" height="34">Ragad</div>
       <h2>${tr('Catat transaksi pertama')}</h2>
       <p class="muted">${lang === 'en' ? 'Choose income or an expense, then enter the amount. You can set a budget later.' : 'Pilih pemasukan atau pengeluaran, lalu isi nominalnya. Anggaran bisa diatur nanti.'}</p>
@@ -116,6 +172,7 @@ export function renderHome(page) {
       </div></section>${familySnapshot(month, monthStats(month))}${heroHtml()}${moduleLauncher()}`;
     $('#first-wallet', page).onclick = () => import('./assets-sheets.js').then(m => m.openWalletSheet());
     bindQuick(page);
+    mountSafeSpend(page);
     firstBudget(page, month);
     mountPurchase(page, month, openTxSheet);
     return;
@@ -133,6 +190,7 @@ export function renderHome(page) {
   const status = z.due ? 'Haul · ' + new Date(z.due+'T12:00:00').toLocaleDateString(locale(),{dateStyle:'medium'}) : !z.fresh ? tr("Periksa harga emas") : z.wealth >= z.nisab ? tr("Nisab tercapai") : tr("Belum mencapai nisab");
 
   page.innerHTML = `
+    ${safeSpendCard()}
     <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
     <a class="card next-bill" hidden href="#automation"></a>
     <div class="overview-body view-content">
@@ -180,6 +238,7 @@ export function renderHome(page) {
   $$('[data-week-tx]', page).forEach(link => link.addEventListener('click', () => {
     resetFilter(); const now = today(); Object.assign(state.filter, {from:shiftDay(now,-6), to:now});
   }));
+  mountSafeSpend(page);
   firstBudget(page, ym);
   mountPurchase(page, ym, openTxSheet);
   if (hasAutomation) upcoming($('.next-bill', page));

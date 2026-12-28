@@ -112,54 +112,89 @@ if (film && 'IntersectionObserver' in window && !navigator.connection?.saveData 
   observer.observe(film);
 }
 
-// Volatile example only. No storage or analytics.
+// Volatile example only. No storage, account calls or analytics.
+// Values are whole rupiah: accept ungrouped digits, Indonesian dots or English commas.
 const inputs = Array.from(document.querySelectorAll('.pay-fields input'));
 const costs = Array.from(document.querySelectorAll('[data-cost]'));
 const textAt = (id, value) => { document.getElementById(id).textContent = value; };
-const numberAt = i => Number(inputs[i].value.replace(/\D/g,''));
 const enabled = button => button.getAttribute('aria-pressed') === 'true';
-function paintBudget(){
-  const en = document.documentElement.lang === 'en';
-  const days = numberAt(1);
-  const left = numberAt(0) - costs.reduce((total,b,i)=>total+(enabled(b)?numberAt(i+2):0),0);
-  textAt('salary-value',rupiah(numberAt(0)));
-  textAt('pay-caption',en ? 'Example · Toggle an item to recalculate' : 'Simulasi · Ketuk pos untuk mengubah hitungan');
-  costs.forEach((b,i)=>{
-    b.querySelector('span').textContent='−'+rupiah(numberAt(i+2));
-    inputs[i+2].classList.toggle('excluded',!enabled(b));
-  });
-  const deficit = left < 0;
-  const amount = deficit ? rupiah(-left) : days ? rupiah(Math.floor(left/days)) : '—';
-  textAt('daily-label',deficit ? (en?'Shortfall':'Kurang') : (en?'Daily budget':'Jatah per hari'));
-  textAt('daily-value',amount);
-  textAt('left-summary',deficit ? (en?'Allocations exceed income':'Alokasi melebihi gaji') :
-    (en?'Remaining ':'Sisa ')+rupiah(left)+(en?' for ':' untuk ')+days+(en?' days':' hari'));
-  textAt('per-day',deficit ? (en?'Short by ':'Kurang ')+amount : !days ?
-    (en?'Enter the number of days':'Isi jumlah hari') : amount+(en?' per day':' per hari'));
-  inputs.forEach((input,i)=>{
-    if(input.value) input.value=numberAt(i).toLocaleString(en?'en-US':'id-ID');
-  });
+function parseBudgetField(input, i) {
+  const raw = input.value.trim();
+  if (i === 1) {
+    return /^\d{1,2}$/.test(raw) && +raw >= 1 && +raw <= 31 ? +raw : null;
+  }
+  // Do not turn a negative, fractional, or non-numeric pasted value into a different amount.
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+)$/.test(raw)) return null;
+  const digits = raw.replace(/[.,]/g, '');
+  if (digits.length > 11) return null;
+  return Number(digits);
 }
-inputs.forEach((input,i)=>input.addEventListener('input',()=>{
-  if(i>=2) costs[i-2].setAttribute('aria-pressed','true');
-  const pos=input.selectionStart;
-  const tail=input.value.slice(pos).replace(/\D/g,'').length;
-  input.value=input.value.replace(/\D/g,'').slice(0,i===1?2:11);
+function formatBudgetField(input, i) {
+  const value = parseBudgetField(input, i);
+  if (value !== null) input.value = value.toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'id-ID');
+}
+function paintBudget() {
+  const en = document.documentElement.lang === 'en';
+  const values = inputs.map(parseBudgetField);
+  const [income, days] = values;
+  const included = costs.filter(enabled);
+  const invalidMoney = income === null || included.some(b => values[Number(b.dataset.field)] === null);
+  const excluded = costs.some(b => !enabled(b));
+  const result = document.getElementById('pay-result');
+  const warning = document.getElementById('pay-warning');
+  inputs.forEach((input, i) => {
+    const includedField = i < 2 || included.some(b => Number(b.dataset.field) === i);
+    input.setAttribute('aria-invalid', String(includedField && values[i] === null));
+    if (input !== document.activeElement) formatBudgetField(input, i);
+  });
+  textAt('salary-value', income === null ? '—' : rupiah(income));
+  textAt('pay-caption', en ? 'Example · Toggle allocations to compare scenarios' : 'Simulasi · Ketuk pos untuk membandingkan skenario');
+  costs.forEach(b => {
+    const i = Number(b.dataset.field);
+    b.querySelector('span').textContent = values[i] === null ? '—' : '−' + rupiah(values[i]);
+    inputs[i].classList.toggle('excluded', !enabled(b));
+  });
+  warning.hidden = !excluded;
+  warning.textContent = excluded ? (en ? 'Some allocations are excluded. Include every unpaid commitment before spending.' : 'Ada pos yang tidak dihitung. Sertakan semua kewajiban yang belum dibayar sebelum belanja.') : '';
+  textAt('daily-label', en ? 'Estimated per day' : 'Estimasi per hari');
+  if (invalidMoney || days === null) {
+    result.dataset.state = 'invalid';
+    textAt('daily-value', '—');
+    textAt('per-day', '—');
+    textAt('left-summary', invalidMoney
+      ? (en ? 'Enter whole, non-negative rupiah amounts (0 is allowed).' : 'Isi nominal rupiah bulat, tidak negatif (boleh 0).')
+      : (en ? 'Enter 1–31 days until payday.' : 'Isi 1–31 hari sampai gajian.'));
+    return;
+  }
+  const left = income - included.reduce((total, b) => total + values[Number(b.dataset.field)], 0);
+  const deficit = left < 0;
+  const daily = Math.floor(Math.max(0, left) / days);
+  result.dataset.state = deficit ? 'deficit' : 'ok';
+  textAt('daily-value', rupiah(daily));
+  textAt('left-summary', deficit
+    ? (en ? 'Allocations exceed income · daily limit Rp0' : 'Alokasi melebihi gaji · batas harian Rp0')
+    : (en ? 'Remaining ' : 'Sisa ') + rupiah(left) + (en ? ' for ' : ' untuk ') + days + (en ? (days === 1 ? ' day' : ' days') : ' hari'));
+  textAt('per-day', deficit ? (en ? 'Short by ' : 'Kurang ') + rupiah(-left) : rupiah(daily) + (en ? ' per day' : ' per hari'));
+}
+inputs.forEach((input, i) => {
+  input.addEventListener('input', () => {
+    if (i >= 2) costs.find(b => Number(b.dataset.field) === i)?.setAttribute('aria-pressed', 'true');
+    paintBudget();
+  });
+  input.addEventListener('blur', () => formatBudgetField(input, i));
+});
+costs.forEach(b => b.addEventListener('click', () => {
+  b.setAttribute('aria-pressed', String(!enabled(b)));
   paintBudget();
-  let index=input.value.length;
-  for(let n=tail;n && index>0;) if(/\d/.test(input.value[--index])) n--;
-  input.setSelectionRange(index,index);
 }));
-costs.forEach(b=>b.addEventListener('click',()=>{
-  b.setAttribute('aria-pressed',String(!enabled(b)));
-  paintBudget();
-}));
-document.getElementById('pay-reset')?.addEventListener('click',()=>{
-  inputs.forEach(input=>input.value=input.defaultValue);
-  costs.forEach(b=>b.setAttribute('aria-pressed','true'));
+document.getElementById('pay-reset')?.addEventListener('click', () => {
+  inputs.forEach(input => input.value = input.defaultValue);
+  costs.forEach(b => b.setAttribute('aria-pressed', 'true'));
   paintBudget();
 });
 if (inputs.length) {
-  document.addEventListener('landing-language-change',paintBudget);
+  // Explicitly return to the example on each load; no applicant/customer state is used.
+  inputs.forEach(input => input.value = input.defaultValue);
+  document.addEventListener('landing-language-change', paintBudget);
   paintBudget();
 }

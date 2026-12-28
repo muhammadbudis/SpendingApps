@@ -1,6 +1,5 @@
 import { t as uiText, locale as uiLocale } from "../core/i18n.js";
 import { groupRows } from './budget-model.js';
-import { dailyPlan, normalizePayday } from './daily.js';
 import { lang } from '../core/i18n.js';
 import { Z } from '../config/zakat-config.js';
 import { state, allWallets } from '../core/state.js';
@@ -85,15 +84,16 @@ export function incomeResult(sheet, open, before, wallet) {
   sheet.showModal();
 }
 
-// The same budgeted spending groups used by Anggaran, including today's allowance.
+// Monthly budget snapshot; the cash-constrained daily estimate is shown separately on Home.
 export function familySnapshot(ym, stats) {
   const groups = groupRows(ym);
-  const plan = dailyPlan(groups, ym, today(), 0, normalizePayday(state.settings.payday));
+  const spending=groups.filter(g=>!g.reserved&&!g.saving);
+  const left=spending.reduce((total,g)=>total+g.amount-g.spent,0);
   const given = stats.items.reduce((n,t) => t.type === 'expense' && t.date <= today() &&
     Object.hasOwn(Z.kategori,t.zis) ? n+t.amount : n,0);
   const en = lang === 'en';
   const tiles = [
-    ['budgets', en?'Daily budget':'Patokan hari ini', plan ? money(plan.daily) : (en?'Set budget':'Atur anggaran')],
+    ['budgets', en?'Budgeted spending left':'Sisa pos belanja', spending.length ? money(left) : (en?'Set budget':'Atur anggaran')],
     ['goals', en?'Saved this month':'Ditabung bulan ini', money(stats.saved)],
     ['zakat', en?'Given this month':'Berbagi bulan ini',money(given)]
   ];

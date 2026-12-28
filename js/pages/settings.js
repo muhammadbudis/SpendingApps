@@ -13,6 +13,7 @@ import { emergencyWallets } from '../features/health.js';
 import { money } from '../core/format.js';
 
 import { bindReceiptSettings, receiptSettingsHtml } from '../features/receipt/settings.js';
+import { telegramSettingsHtml, bindTelegramSettings } from '../features/telegram.js';
 import { ic } from '../ui/icons.js';
 import { render, toast } from '../ui/shell.js';
 
@@ -78,6 +79,7 @@ export function renderSettings(page) {
     </div>` : ''}
     <div class="section-title">${tr('Scan struk')}</div>
     ${receiptSettingsHtml()}
+    ${telegramSettingsHtml()}
     <div class="section-title">${tr('Skor kesehatan')}</div>
     <div class="card"><div class="field"><span>${tr('Dompet dana darurat')}</span>
       <div class="pick" id="semerg">${allWallets().map(([w]) => `<button type="button" data-v="${esc(w)}" aria-pressed="${emergencyWallets().includes(w)}">${esc(w)}</button>`).join('')}</div>
@@ -143,6 +145,7 @@ export function renderSettings(page) {
     hardReload();
   };
   bindReceiptSettings(page);
+  bindTelegramSettings(page);
   const changed = async () => { await saveSettings(); await syncNotifySetup(); render(); };
   $$('#slang button', page).forEach((b) => b.onclick = () => { setLang(b.dataset.v); render(); });
   for (const [id, key] of [['stheme','theme'], ['palette','palette'], ['typeface','typeface']]) {

@@ -100,3 +100,14 @@
   .family-calendar-grid { gap: 7px; }
   .family-day { max-width: 56px; justify-self: center; width: 100%; }
 }
+/* Shared wallet UI; gated until cross-account security rules are verified. */
+.shared-wallet-panel { min-width:0; }
+.shared-wallet-panel h3 { font-size:15px; margin:4px 0 0; }
+.shared-wallet-form { display:flex; flex-direction:column; gap:9px; min-width:0; padding:12px 0; border-top:1px solid var(--line); }
+.shared-wallet-form input, .shared-wallet-form select, .shared-wallet-form textarea { width:100%; min-width:0; }
+.shared-wallet-form textarea { resize:vertical; overflow-wrap:anywhere; }
+.shared-wallet-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px 0; border-top:1px solid var(--line); min-width:0; }
+.shared-wallet-row > div, .shared-wallet-row > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.shared-wallet-row small { display:block; margin-top:3px; }
+.shared-wallet-summary { display:grid; gap:5px; border-radius:12px; padding:14px; background:var(--surface-2); overflow-wrap:anywhere; }
+.shared-wallet-summary strong { font-size:clamp(19px, 3vw, 26px); }

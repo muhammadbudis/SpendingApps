@@ -21,3 +21,30 @@
 .home-module.tone-rose { --tile-bg: var(--expense-soft); --tile-fg: var(--expense); }
 .home-module.tone-green { --tile-bg: var(--income-soft); --tile-fg: var(--income); }
 .home-module.tone-purple { --tile-bg: var(--primary-soft); --tile-fg: var(--primary); }
+
+/* Berapa aman dibelanjakan? First answer on Home, with local estimate details. */
+.safe-spend-card { border:1px solid var(--line); border-top:3px solid var(--primary); padding:clamp(14px,2.2vw,24px); min-width:0; }
+.safe-spend-heading { display:flex; align-items:center; gap:10px; min-width:0; }
+.safe-spend-heading > div { min-width:0; }
+.safe-spend-heading p { color:var(--primary); font-size:12px; font-weight:700; }
+.safe-spend-heading h2 { font-size:clamp(18px,2vw,23px); line-height:1.3; margin:2px 0 0; }
+.safe-spend-icon { display:grid; place-items:center; flex:none; color:var(--primary); background:var(--primary-soft); width:42px; height:42px; border-radius:11px; }
+.safe-spend-body { display:grid; gap:9px; margin-top:12px; min-width:0; }
+.safe-spend-period { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+.safe-spend-result { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px; color:var(--primary); min-width:0; }
+.safe-spend-result strong { font-size:clamp(30px,4.6vw,48px); letter-spacing:-.045em; line-height:1.15; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; max-width:100%; }
+.safe-spend-result span { font-weight:600; }
+.safe-spend-limited { font-size:clamp(17px,2vw,21px); font-weight:700; }
+.safe-spend-caption { font-size:14px; }
+.safe-spend-detail { border:1px solid var(--line); border-radius:12px; padding:11px 13px; }
+.safe-spend-detail > summary { cursor:pointer; color:var(--primary); font-weight:700; }
+.safe-spend-detail dl { display:grid; gap:6px; margin:12px 0; }
+.safe-spend-detail dl > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); gap:8px; }
+.safe-spend-detail dt { color:var(--muted); font-size:13px; min-width:0; overflow-wrap:anywhere; }
+.safe-spend-detail dd { margin:0; font-size:13px; font-weight:700; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.safe-spend-detail small { display:block; color:var(--muted); margin-top:8px; font-size:12px; line-height:1.45; }
+.safe-spend-links { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.safe-spend-links a,.safe-spend-body > button { min-height:44px; }
+.safe-spend-links .link { display:inline-flex; align-items:center; font-size:13px; }
+.safe-spend-body > button { justify-self:start; }
+.safe-spend-note { font-size:12px; color:var(--muted); line-height:1.5; }

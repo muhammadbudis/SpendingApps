@@ -4,6 +4,7 @@ import { familyData } from '../features/family-data.js';
 import * as cloud from '../services/cloud.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
+import { mountSharedWalletPanel } from '../features/shared-wallet-panel.js';
 
 export function renderFamily(page) {
   const data = familyData();
@@ -19,6 +20,7 @@ export function renderFamily(page) {
         <p class="muted small">${events.length ? esc(dayLabel(events[0].date)) + ' · ' + esc(events[0].title) : tr('Mulai dari kalender untuk menjadwalkan kegiatan keluarga.')}</p></div>
     </section>
 
+    <section id="shared-wallet-panel"></section>
     <div class="family-overview">
     <section class="card family-section">
       <div class="card-head"><h2>${tr('Agenda berikutnya')}</h2><a class="link" href="#calendar">${tr('Lihat kalender')}</a></div>
@@ -34,4 +36,5 @@ export function renderFamily(page) {
       <a class="family-quick-card" href="#couple"><span>${ic('heart')}</span><b>${tr('Berdua & Jurnal')}</b><small>${tr('Momen, jurnal, dan tautan penting')}</small></a>
     </section>
     <p class="family-privacy-note">${ic('lock')}<span>${tr(cloud.isFamilyWorkspace() ? 'Data Family Hub ini dibagikan kepada anggota workspace keluarga.' : !cloud.currentUser() ? 'Catatan keluarga tersimpan di perangkat ini.' : 'Data Family Hub ini tersimpan di ruang pribadi akun Google Anda.')}</span></p>`;
+  mountSharedWalletPanel(page.querySelector('#shared-wallet-panel'));
 }

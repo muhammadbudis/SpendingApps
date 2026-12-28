@@ -6,12 +6,12 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ragad — Anggaran harian dan zakat keluarga</title>
-  <meta name="description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun.">
+  <meta name="description" content="Atur gaji keluarga, siapkan cicilan utang, tabungan dan zakat. Coba simulasi belanja harian Ragad tanpa akun.">
   <meta name="theme-color" content="#f5f7f4">
   <link rel="canonical" href="https://ragad.id/landing">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Ragad — Anggaran harian dan zakat keluarga">
-  <meta property="og:description" content="Lihat jatah belanja harian, pantau tabungan, dan siapkan zakat keluarga. Coba demo Ragad tanpa akun.">
+  <meta property="og:description" content="Atur gaji keluarga, siapkan cicilan utang, tabungan dan zakat. Coba simulasi belanja harian Ragad tanpa akun.">
   <meta property="og:url" content="https://ragad.id/landing">
   <meta property="og:image" content="https://ragad.id/assets/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
@@ -46,43 +46,54 @@
 
   <main id="konten">
     <section class="payday">
-      <div class="lp-wrap">
-        <p class="kicker">Keuangan keluarga Muslim</p>
-        <h1>Gaji sudah masuk.<br> Hari ini bisa <em>belanja berapa?</em></h1>
-        <p class="pay-lead">Atur belanja harian, sisihkan tabungan, dan pantau kapan harta keluarga mencapai nisab.</p>
-        <div class="pay-actions">
-          <a class="lp-button" href="./index.html?start=1">Mulai gratis <span aria-hidden="true">→</span></a>
-          <a class="lp-button" href="./index.html?demo=1">Coba demo gratis</a>
-        </div>
-        <p class="giving-line"><a href="#panduan">Kapan perlu menyiapkan zakat? →</a></p>
-        <div class="pay-journey">
-          <p class="pay-caption" id="pay-caption">Contoh 30 hari · Ketuk pos untuk mengubah hitungan</p>
-          <div class="pay-track">
-            <a href="#hitung" class="pay-stop" id="edit-salary"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12V7q0-3 4-3h23v7M6 10h29v25H6q-2 0-2-3V9m31 9H24v9h11M28 22h1"/></svg></i><b>Gaji masuk</b><span id="salary-value">Rp6.000.000</span></a>
-            <button class="pay-stop" data-cost="2400000" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 18 20 4l17 14M8 16v19h24V16M17 35V23h6v12"/></svg></i><b>Tagihan</b><span>−Rp2.400.000</span></button>
-            <button class="pay-stop" data-cost="1200000" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 17c1-7 12-10 20-5l5-4v10l4 2v7l-5 1-3 7h-5l-1-4H14l-1 4H8l-1-7q-4-4-1-10M6 20q-6 0-4-5M26 18h1M14 14h6"/></svg></i><b>Tabungan</b><span>−Rp1.200.000</span></button>
-            <button class="pay-stop" data-cost="300000" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 35 5 20C-5 6 13 0 20 12 27 0 45 6 35 20Z"/></svg></i><b>Berbagi</b><span>−Rp300.000</span></button>
-            <a class="pay-stop pay-result" href="#hitung"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 16h30l-4 18H9ZM12 16l8-12 8 12M16 23v5m8-5v5"/></svg></i><b id="daily-label">Jatah per hari</b><span id="daily-value" aria-live="polite">Rp70.000</span></a>
+      <div class="lp-wrap pay-layout">
+        <div class="pay-copy">
+          <p class="kicker">Keuangan keluarga Muslim</p>
+          <h1>Bukan sekadar mencatat uang.<br><em>Atur gaji keluarga.</em></h1>
+          <p class="pay-lead">Rencanakan kebutuhan sampai gajian, lunasi utang, dan siapkan zakat. Ketahui patokan belanja harian sebelum uang habis.</p>
+          <div class="pay-actions">
+            <a class="lp-button" href="./index.html?start=1">Mulai gratis <span aria-hidden="true">→</span></a>
+            <a class="lp-button" href="./index.html?demo=1">Coba demo gratis</a>
           </div>
-          <a class="pay-adjust" href="#hitung">Coba dengan angkamu <span aria-hidden="true">↓</span></a>
+          <p class="pay-trust"><span>Tanpa akun</span><span>Simulasi tidak disimpan</span><span>Hitung di perangkat</span></p>
         </div>
+        <section id="hitung" class="pay-form" aria-labelledby="pay-heading">
+          <p class="kicker">Simulasi gaji bulanan</p>
+          <h2 id="pay-heading">Berapa boleh belanja hari ini?</h2>
+          <p>Ubah angka contoh untuk melihat estimasi sampai gajian. Semua nominal dalam rupiah.</p>
+          <div class="pay-fields" role="group" aria-label="Nominal simulasi">
+            <label><span>Gaji bersih</span><input id="pay-0" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="6.000.000"></label>
+            <label><span>Hari sampai gajian</span><input id="pay-1" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="30"></label>
+            <label><span>Tagihan</span><input id="pay-2" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="1.800.000"></label>
+            <label><span>Tabungan</span><input id="pay-3" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="1.200.000"></label>
+            <label><span>Dana berbagi / zakat</span><input id="pay-4" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="300.000"></label>
+            <label><span>Cicilan utang</span><input id="pay-5" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="600.000"></label>
+          </div>
+          <div class="pay-total" id="pay-result" aria-live="polite" aria-atomic="true">
+            <span class="pay-result-label">Estimasi batas belanja harian</span>
+            <strong id="per-day">Rp70.000 per hari</strong>
+            <small id="left-summary">Sisa Rp2.100.000 untuk 30 hari</small>
+            <small id="pay-warning" hidden></small>
+          </div>
+          <p class="pay-note">Asumsi tidak ada pengeluaran lain. Sisihkan seluruh kewajiban terlebih dahulu. Dana berbagi / zakat adalah alokasi pilihanmu, bukan hasil perhitungan zakat.</p>
+          <div class="pay-links"><a href="./index.html?demo=1#budgets">Coba atur anggaran →</a><button id="pay-reset" type="button">Ulangi contoh</button></div>
+          <noscript><p>Aktifkan JavaScript untuk mengubah simulasi.</p></noscript>
+        </section>
       </div>
     </section>
-    <section id="hitung" class="pay-lab">
+    <section class="pay-lab">
       <div class="lp-wrap">
-        <div class="pay-form">
-          <p class="kicker">Simulasi anggaran</p>
-          <h2>Bagaimana kalau gajimu berbeda?</h2>
-          <p>Ubah nominal dan jumlah hari. Angka di sini hanya untuk simulasi dan tidak disimpan.</p>
-          <div class="pay-fields">
-            <label>Gaji masuk<input id="pay-0" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="6.000.000"></label>
-            <label>Jumlah hari<input id="pay-1" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="30"></label>
-            <label>Tagihan<input id="pay-2" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="2.400.000"></label>
-            <label>Tabungan<input id="pay-3" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="1.200.000"></label>
-            <label>Berbagi<input id="pay-4" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="300.000"></label>
+        <div class="pay-journey">
+          <p class="pay-caption" id="pay-caption">Simulasi · Ketuk pos untuk mengubah hitungan</p>
+          <div class="pay-track">
+            <a href="#hitung" class="pay-stop" id="edit-salary"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12V7q0-3 4-3h23v7M6 10h29v25H6q-2 0-2-3V9m31 9H24v9h11M28 22h1"/></svg></i><b>Gaji masuk</b><span id="salary-value">Rp6.000.000</span></a>
+            <button class="pay-stop" data-cost="1800000" data-field="2" type="button" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 18 20 4l17 14M8 16v19h24V16M17 35V23h6v12"/></svg></i><b>Tagihan</b><span>−Rp1.800.000</span></button>
+            <button class="pay-stop" data-cost="1200000" data-field="3" type="button" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 17c1-7 12-10 20-5l5-4v10l4 2v7l-5 1-3 7h-5l-1-4H14l-1 4H8l-1-7q-4-4-1-10M6 20q-6 0-4-5M26 18h1M14 14h6"/></svg></i><b>Tabungan</b><span>−Rp1.200.000</span></button>
+            <button class="pay-stop" data-cost="300000" data-field="4" type="button" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 35 5 20C-5 6 13 0 20 12 27 0 45 6 35 20Z"/></svg></i><b>Berbagi</b><span>−Rp300.000</span></button>
+            <button class="pay-stop" data-cost="600000" data-field="5" type="button" aria-pressed="true"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="6" y="7" width="28" height="26" rx="4"/><path d="M12 15h16m-16 7h10m-10 5h7"/></svg></i><b>Cicilan utang</b><span>-Rp600.000</span></button>
+            <a class="pay-stop pay-result" href="#hitung"><i><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 16h30l-4 18H9ZM12 16l8-12 8 12M16 23v5m8-5v5"/></svg></i><b id="daily-label">Estimasi per hari</b><span id="daily-value" aria-live="polite">Rp70.000</span></a>
           </div>
-          <div class="pay-total" aria-live="polite"><small id="left-summary"></small><strong id="per-day"></strong></div>
-          <div class="pay-links"><a href="./index.html?demo=1#budgets">Coba atur anggaran →</a><button id="pay-reset">Ulangi contoh</button></div>
+          <a class="pay-adjust" href="#hitung">Edit nominal simulasi <span aria-hidden="true">↓</span></a>
         </div>
         <figure class="lp-film">
           <video controls muted playsinline preload="none" width="1280" height="800"

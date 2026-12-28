@@ -225,18 +225,29 @@ async function run() {
     assert.equal(await chat.locator('.support-mine').count(),0);
     await chat.locator('header button').click();
     await p.context().setOffline(false);
+    // The landing calculator is usable without an account; the allocation journey
+    // below it reflects the same live estimate.
+    assert.equal(await p.innerText('#per-day'),'Rp70.000 per hari');
     assert.equal(await p.innerText('#daily-value'),'Rp70.000');
-    await click('[data-cost="300000"]');
+    await click('[data-field="4"]');
     assert.equal(await p.innerText('#daily-value'),'Rp80.000');
+    assert(await p.locator('#pay-warning').isVisible());
     await fill('#pay-4',300000);
     assert.equal(await p.innerText('#daily-value'),'Rp70.000');
+    assert.equal(await p.locator('#pay-warning').isVisible(),false);
+    await fill('#pay-5',900000);
+    assert.equal(await p.innerText('#per-day'),'Rp60.000 per hari');
+    await fill('#pay-5',600000);
     await fill('#pay-0',3000000);
     assert.match(await p.innerText('#per-day'),/Kurang Rp900.000/);
+    assert.equal(await p.innerText('#daily-value'),'Rp0');
     await fill('#pay-0',6000000);
     await p.fill('#pay-1','');
     assert.equal(await p.innerText('#daily-value'),'—');
+    assert.equal(await p.locator('#pay-1').getAttribute('aria-invalid'),'true');
     await click('#pay-reset');
     await click('#site-language');
+    assert.equal(await p.innerText('#per-day'),'Rp70,000 per day');
     assert.equal(await p.innerText('#daily-value'),'Rp70,000');
     await click('#support-open');
     await chat.locator('.support-topics button').last().click();
