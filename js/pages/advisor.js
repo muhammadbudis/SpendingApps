@@ -84,13 +84,13 @@ export async function renderAdvisor(page) {
     ? [
         ['target', 'Check a planned spend', 'Ask if buying a specific item fits today’s allowance', 'Based on my budget summary, is it safe to spend Rp100,000 today? What happens to my daily guide?'],
         ['chart', 'Monthly check-up', 'See income vs spending and where to tighten gently', 'Give me a concise check-up of this month’s income, spending, and daily pace.'],
-        ['clock', 'Stretch until payday', 'Practical small steps to keep daily spending comfortable', 'Give 3 practical ways to stretch my remaining budget until the end of this cycle.'],
+        ['clock', payday ? 'Stretch until payday' : 'Stretch until month end', 'Practical small steps to keep daily spending comfortable', 'Give 3 practical ways to stretch my remaining budget until the end of this cycle.'],
         ['gift', 'Split surplus & giving', 'Balance savings goals and voluntary charity calmly', 'If I have money left this month, how should I calmly split it between savings and voluntary giving?'],
       ]
     : [
         ['target', 'Sebelum checkout', 'Timbang kebutuhanmu dan dampaknya ke sisa anggaran.', 'Berdasarkan ringkasan anggaranku, aman nggak kalau belanja Rp100.000 hari ini? Bagaimana pengaruhnya ke patokan harian?'],
         ['chart', 'Baca arah keuanganmu', 'Pahami pemasukan, pengeluaran, dan ritme belanja.', 'Tolong evaluasi singkat pemasukan, pengeluaran, dan ritme belanjaku bulan ini.'],
-        ['clock', 'Jaga bekal sampai gajian', 'Cari penyesuaian kecil yang bisa kamu jalani.', 'Beri 3 langkah praktis supaya sisa anggaranku cukup nyaman sampai akhir siklus.'],
+        ['clock', payday ? 'Jaga bekal sampai gajian' : 'Jaga bekal sampai akhir bulan', 'Cari penyesuaian kecil yang bisa kamu jalani.', 'Beri 3 langkah praktis supaya sisa anggaranku cukup nyaman sampai akhir siklus.'],
         ['gift', 'Sisihkan untuk yang berarti', 'Beri ruang untuk tabungan dan rencana berbagi.', 'Kalau bulan ini ada sisa, bagaimana pembagian sederhana yang bijak antara tabungan dan sedekah sukarela?'],
       ];
 
