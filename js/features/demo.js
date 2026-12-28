@@ -234,7 +234,7 @@ export function decorateDemoRoute(page,route) {
   if(!demo)return;
   const info=demoRouteInfo(route);
   if(!info)return;
-  page.querySelector('.demo-route-note')?.remove();
+  page.querySelector(':scope > .demo-route-note')?.remove();
   const cta=info.plan
     ? '<a class="btn soft" href="'+planPageLink(info.plan)+'">'+copy('Bandingkan '+info.plan,'Compare '+info.plan)+ic('right')+'</a>'
     : route==='advisor' ? '<a class="btn soft" href="index.html?start=login">'+copy('Masuk untuk mencoba','Sign in to try')+ic('right')+'</a>'
