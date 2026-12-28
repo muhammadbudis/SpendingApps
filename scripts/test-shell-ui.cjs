@@ -38,6 +38,8 @@ async function run(){
       assert.equal(await p.evaluate(()=>document.activeElement.matches('.dw-head button')),true);
       const q=p.locator('.dw-search input');
       await q.fill('anggaran');
+      assert.equal(await q.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+      assert.notEqual(await q.evaluate(el=>getComputedStyle(el.parentElement).borderBottomColor),await q.evaluate(el=>getComputedStyle(el.parentElement).borderTopColor));
       assert.equal(await p.locator('.dw-list a:visible,.dw-bottom a:visible').count(),1);
       await q.fill('abcdefg');
       await visible('.dw-empty');
@@ -62,7 +64,7 @@ async function run(){
     assert.equal(await p.getAttribute('#nav a[href="#more"]','aria-current'),'page');
     await screenshot('mobile-budget');
     // Desktop menu: search stays fixed while menu scrolls; collapse supports accessible labels.
-    await p.setViewportSize({width:1280,height:760});
+    await p.setViewportSize({width:1366,height:633});
     await p.goto(origin+'/index.html?demo=1#home');
     await visible('#nav .side-search');
     const search=p.locator('#nav .side-search input');
@@ -71,12 +73,24 @@ async function run(){
     const searchAfter=await search.boundingBox();
     assert.equal(searchBefore.y,searchAfter.y);
     await search.fill('anggaran');
+    assert.equal(await search.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+    assert.notEqual(await search.evaluate(el=>getComputedStyle(el.parentElement).borderBottomColor),await search.evaluate(el=>getComputedStyle(el.parentElement).borderTopColor));
+    await screenshot('desktop-search-focused');
     assert.equal(await p.locator('#nav .rag-nav-scroll a:visible').count(),1);
     await search.fill('does not match');
     await visible('.side-empty');
     await search.press('Escape');
     assert.equal(await search.inputValue(),'');
+    await search.blur();
     await screenshot('desktop-expanded');
+    const home=p.locator('#nav a[href="#home"]');
+    const reports=p.locator('#nav a[href="#reports"]');
+    const resting=await reports.evaluate(el=>getComputedStyle(el).backgroundColor);
+    await reports.hover();
+    await p.waitForTimeout(180);
+    assert.notEqual(await reports.evaluate(el=>getComputedStyle(el).backgroundColor),resting);
+    await screenshot('desktop-reports-hover');
+    if(await home.getAttribute('aria-current')==='page') assert.notEqual(await home.evaluate(el=>getComputedStyle(el).backgroundColor),resting);
     await click('#side-toggle');
     await p.waitForFunction(()=>document.documentElement.classList.contains('side-mini'));
     assert.equal(await p.getAttribute('#side-toggle','aria-expanded'),'false');
@@ -115,6 +129,32 @@ async function run(){
     await visible('#drawer.open .panel');
     assert.equal(await p.locator('.dw-nw .hidden-amt').count(),1);
     await click('.dw-head button');
+    // An actual local English workspace, not a production signed-in record.
+    await p.evaluate(()=>{localStorage.setItem('lang','en');localStorage.setItem('sideMini','');localStorage.setItem('theme','dark');});
+    await p.setViewportSize({width:1366,height:633});
+    await p.goto(origin+'/index.html#home');
+    await p.reload();
+    await visible('#nav a[href="#home"]');
+    if(await p.getAttribute('#side-toggle','aria-expanded')==='false') await click('#side-toggle');
+    await visible('#nav .side-search input');
+    const realSearch=p.locator('#nav .side-search input');
+    assert.equal(await realSearch.getAttribute('placeholder'),'Search menu');
+    assert.equal(await p.locator('#nav .nav-tier:visible').count(),0);
+    await realSearch.fill('telegram');
+    assert.equal(await p.locator('#nav .rag-nav-scroll a:visible').count(),1);
+    assert.equal(await realSearch.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+    assert.notEqual(await realSearch.evaluate(el=>getComputedStyle(el.parentElement).borderBottomColor),await realSearch.evaluate(el=>getComputedStyle(el.parentElement).borderTopColor));
+    await screenshot('desktop-real-dark-en-search');
+    await realSearch.fill('');
+    await realSearch.blur();
+    await screenshot('desktop-real-dark-en');
+    // Demo chooses its own startup theme; when rendered dark its visual tokens must still match real.
+    const realTokens=await p.evaluate(()=>['--text','--bg','--surface'].map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()));
+    await p.goto(origin+'/index.html?demo=1#home');
+    await visible('#nav .side-search input');
+    const demoTokens=await p.evaluate(()=>{document.documentElement.dataset.theme='dark';return ['--text','--bg','--surface'].map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim());});
+    assert.deepEqual(demoTokens,realTokens,'theme tokens match between demo and real UI');
+    await screenshot('desktop-demo-dark-en');
     assert.equal(errors.length,0,errors.join('\n'));
     console.log('Shell: 320/390px active navigation; drawer search, focus trap, Escape, route change, fixed desktop search, collapse, reduced motion, dark mode, integration and private amounts OK');
   } finally { await browser.close(); }
