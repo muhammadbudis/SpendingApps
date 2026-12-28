@@ -75,6 +75,12 @@ jobs:
       - name: scripts/test-demo-parity.cjs
         if: success() || failure()
         run: node scripts/test-demo-parity.cjs
+      - name: scripts/test-premium-features.cjs
+        if: success() || failure()
+        run: node scripts/test-premium-features.cjs
+      - name: scripts/test-mobile-delight.cjs
+        if: success() || failure()
+        run: node scripts/test-mobile-delight.cjs
       - name: scripts/test-monetization.cjs
         if: success() || failure()
         run: node scripts/test-monetization.cjs

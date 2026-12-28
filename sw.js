@@ -213,13 +213,15 @@ async function readData() {
   const t = db.transaction(['transactions', 'kv'], 'readonly');
   const kv = t.objectStore('kv');
   const get = (k) => req(kv.get(k));
-  const [items, settings, mbudgets, cats, assets, notified, lang, goals, zakatConfig, owner] = await Promise.all([
-    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'), get('goals'), get('zakatConfig'), get('cloudOwnerUid'),
+  const [items, settings, mbudgets, cats, assets, notified, lang, goals, zakatConfig, owner, startedFree] = await Promise.all([
+    req(t.objectStore('transactions').getAll()), get('settings'), get('mbudgets'), get('cats'), get('assets'), get('notified'), get('lang'), get('goals'), get('zakatConfig'), get('cloudOwnerUid'), get('startedFree'),
   ]);
   db.close();
   // This worker only knows the legacy database, not the authenticated account.
   if (owner) return { settings: { notify: false } };
-  return { items: items || [], settings: settings || {}, mbudgets: mbudgets || {}, cats: cats || [], assets: assets || [], goals: goals || [], zakatConfig: zakatConfig || {}, notified: notified || {}, lang: lang || 'id' };
+  // The three new Premium-only features are a loopback preview until verified grandfathering is ready.
+  const previewPremium = ['localhost','127.0.0.1','telegram-staging.example.invalid'].includes(self.location.hostname);
+  return { items: items || [], settings: settings || {}, mbudgets: mbudgets || {}, cats: cats || [], assets: assets || [], goals: goals || [], zakatConfig: previewPremium && startedFree===true ? {} : (zakatConfig || {}), notified: notified || {}, lang: lang || 'id' };
 }
 async function saveNotified(notified) {
   const db = await idb();
