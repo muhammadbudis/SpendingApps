@@ -75,7 +75,7 @@ export async function renderAdvisor(page) {
   const payday = normalizePayday(state.settings.payday);
   const plan = dailyPlan(groupRows(month), month, today(), 0, payday);
   const name = demo ? '' : firstName();
-  let coins = user ? 5 : 0;
+  let coins = user ? null : 0;
   let threads = demo ? [makeThread()] : await loadThreads();
   let activeId = threads[0].id;
   let sending = false;
@@ -113,7 +113,7 @@ export async function renderAdvisor(page) {
           ${ic('clock')}<span>${l('Arsip', 'History')}</span>
         </button>
         <button type="button" class="ta-coin-btn" id="ta-coin-btn" aria-label="${l('Buka saldo dan isi koin', 'Open coin balance and top up')}">
-          ${ic('coins')}<span id="ta-coin-num">${user ? '5' : '0'}</span><small>${l('koin', 'coins')}</small>
+          ${ic('coins')}<span id="ta-coin-num">${user ? '&mdash;' : '0'}</span><small>${l('koin', 'coins')}</small>
         </button>
       </div>
     </div>
@@ -251,7 +251,7 @@ export async function renderAdvisor(page) {
               l('Tiga langkah: sisihkan tagihan, lihat patokan belanja harian, dan tinjau ulang pengeluaran yang bisa ditunda.','Three steps: reserve bills, review daily spending, and identify purchases that can wait.'),
               l('Pastikan kebutuhan dan kewajiban tercukupi sebelum menambah tabungan dan sedekah sukarela.','Cover essential costs and commitments before adding savings and voluntary giving.')
             ];
-            const response=l('Ini contoh respons (bukan AI langsung): ','Example response (not live AI): ')+(guide[topic]||guide[0]);
+            const response=l('Ini contoh, bukan jawaban AI asli: ','This is an example, not a real AI answer: ')+(guide[topic]||guide[0]);
             let sample=feedEl.querySelector('.ta-demo-response');
             if(!sample){sample=document.createElement('section');sample.className='card ta-demo-response';sample.setAttribute('role','status');feedEl.append(sample);}
             sample.replaceChildren(makeEntry('user', card.dataset.q || '').row, makeEntry('assistant', response).row);

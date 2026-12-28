@@ -35,12 +35,15 @@ const server=http.createServer((req,res)=>preview(req,res));
     assert.equal(await p.locator('.pricing-card[data-tier=basic] .pricing-primary').getAttribute('href'),'./paket.html?plan=basic#waitlist');
     assert.equal(await p.locator('.pricing-card[data-tier=premium] .pricing-primary').getAttribute('href'),'./paket.html?plan=premium#waitlist');
     assert.deepEqual(await p.locator('.pricing-table tbody tr').evaluateAll(rows=>rows.map(r=>Array.from(r.cells).slice(1).map(c=>c.classList.contains('included')))),[
-      [true,true,true],[true,true,true],[false,false,true],[false,false,true],[false,false,true],[true,true,true],[false,true,true],[false,false,true],[false,false,true],[false,false,true]
+      [true,true,true],[true,true,true],[false,false,true],[false,false,true],[true,true,true],[false,true,true],[false,false,true],[false,false,true],[false,false,true]
     ]);
     assert.match(await p.locator('.pricing-card[data-tier=premium]').innerText(),/Zakat & Kebaikan lengkap/);
     assert.match(await p.locator('.pricing-card[data-tier=premium]').innerText(),/AI Ragad [(]berbasis koin[)]/);
-    assert.match(await p.locator('.pricing-card[data-tier=premium]').innerText(),/Integrasi Telegram [(]belum aktif[)]/);
-    assert.equal(await p.locator('.pricing-table tbody tr').filter({hasText:'Integrasi Telegram'}).locator('td').last().innerText(),'Rencana');
+    assert.doesNotMatch(await p.locator('.pricing-card[data-tier=premium]').innerText(),/Telegram/);
+    assert.match(await p.locator('.upcoming-feature').innerText(),/Segera hadir.*Belum aktif/is);
+    assert.equal(await p.locator('.pricing-table tbody tr').filter({hasText:'Integrasi Telegram'}).count(),0);
+    assert.deepEqual(await p.locator('[data-coin-price]').allInnerTexts(),['Rp15.000','Rp39.000','Rp99.000','Rp199.000']);
+    assert.match(await p.locator('.coin-explain').innerText(),/5 koin awal, sekali per akun/);
     assert.doesNotMatch(await p.locator('.pricing-card[data-tier=free] ul').innerText(),/Nisab|AI Ragad|Telegram/);
     assert.equal(await p.locator('.pricing-card[data-tier=basic] .lp-plan-price').textContent(),'Rp29.000');
     assert.equal(await p.locator('.pricing-card[data-tier=premium] .lp-plan-price').textContent(),'Rp49.000');
@@ -96,7 +99,8 @@ const server=http.createServer((req,res)=>preview(req,res));
     assert.equal(await p.locator('#order-interest').textContent(),'Notify me at launch');
     assert.equal(await p.locator('#compare-heading').textContent(),'Features by plan');
     assert.match(await p.locator('.pricing-card[data-tier=premium]').innerText(),/Ragad AI [(]coin-based[)]/);
-    assert.match(await p.locator('.pricing-card[data-tier=premium]').innerText(),/Telegram integration [(]not active[)]/);
+    assert.match(await p.locator('.upcoming-feature').innerText(),/Coming soon.*not active/is);
+    assert.deepEqual(await p.locator('[data-coin-price]').allInnerTexts(),['Rp15,000','Rp39,000','Rp99,000','Rp199,000']);
     assert.equal(await p.locator('#waitlist-submit').textContent(),'Join launch waitlist');
     await p.locator('#record-fitrah').click();
     assert.match(await p.locator('#trial-balance').textContent(),/Rp820,000/);

@@ -1,4 +1,4 @@
-import { catalog, planPageLink } from './config/catalog.js';
+import { catalog, planPageLink, COIN_PACKS } from './config/catalog.js';
 import { plans } from './config/edition.js';
 
 const field = id => document.getElementById('trial-' + id);
@@ -10,6 +10,12 @@ const launchPrices = { basic: catalog.basic.launch, premium: catalog.premium.lau
 function renderPrices() {
   for (const price of document.querySelectorAll('[data-price]')) {
     price.textContent = rupiah(launchPrices[price.dataset.price] ?? plans[price.dataset.price].price);
+  }
+  for (const card of document.querySelectorAll('[data-coin-pack]')) {
+    const pack=COIN_PACKS.find(p=>p.id===card.dataset.coinPack);
+    if(!pack)continue;
+    card.querySelector('[data-coin-count]').textContent=pack.coins.toLocaleString(document.documentElement.lang==='en'?'en-US':'id-ID')+(document.documentElement.lang==='en'?' coins':' koin');
+    card.querySelector('[data-coin-price]').textContent=rupiah(pack.price);
   }
 }
 renderPrices();
@@ -70,7 +76,7 @@ function selectPlan(plan) {
   document.getElementById('order-name').textContent = 'Ragad ' + plan;
   document.getElementById('order-price').textContent = price;
   document.getElementById('order-description').textContent = landingText(plan === 'Premium'
-    ? 'Termasuk fitur Basic, Zakat & Kebaikan, AI Ragad berbasis koin, rencana integrasi Telegram, agenda keluarga dan otomasi.'
+    ? 'Termasuk fitur Basic, Zakat & Kebaikan, AI Ragad berbasis koin, agenda keluarga dan otomasi. Telegram segera hadir, tidak termasuk manfaat pembelian saat ini.'
     : 'Untuk mencatat belanja, mengatur anggaran, dan memantau tabungan keluarga.');
   dialog.dataset.selected = plan;
   document.getElementById('order-interest').href = planPageLink(plan, 'waitlist');

@@ -22,16 +22,16 @@ export function openCoinModal(coins = 0) {
   dialog.className = 'coin-modal';
   dialog.setAttribute('aria-labelledby', 'coin-modal-title');
   const selectedDefault = COIN_PACKS.find((p) => p.popular)?.id || COIN_PACKS[0].id;
-  const rp = (n) => 'Rp' + n.toLocaleString('id-ID');
+  const rp = (n) => 'Rp' + n.toLocaleString(lang==='en'?'en-US':'id-ID');
 
   dialog.innerHTML = `<div class="coin-modal-in">
     <div class="coin-modal-head">
-      <div class="coin-modal-title">${ic('coins')}<div><h2 id="coin-modal-title">${l('Isi Koin Ragad', 'Top up Ragad Coins')}</h2><small>${l(`Saldo saat ini: ${coins} koin`, `Current balance: ${coins} coins`)}</small></div></div>
+      <div class="coin-modal-title">${ic('coins')}<div><h2 id="coin-modal-title">${l('Isi Koin Ragad', 'Top up Ragad Coins')}</h2><small>${Number.isFinite(coins) ? l(`Saldo saat ini: ${coins} koin`, `Current balance: ${coins} coins`) : l('Saldo belum tersedia','Balance not available yet')}</small></div></div>
       <button type="button" class="icon-btn flat" data-close aria-label="${l('Tutup', 'Close')}">${ic('close')}</button>
     </div>
     <p class="coin-modal-desc">${l(
-      '1 koin dipakai untuk 1 pesan di AI Ragad. Koin tidak hangus dan nantinya bisa dipakai juga untuk scan struk AI.',
-      '1 coin covers 1 message in AI Ragad. Coins never expire and will also work for AI receipt scanning.',
+      '1 koin dipakai untuk 1 pesan. Akun yang memenuhi syarat mendapat 5 koin awal sekali per akun; pembelian Premium tidak memberikan bonus koin tambahan. Harga di bawah masih rencana.',
+      'One coin covers one message. Eligible accounts receive 5 starter coins once per account; a Premium purchase grants no additional coins. The prices below are planned.',
     )}</p>
     <div class="coin-pack-grid" role="radiogroup" aria-label="${l('Pilih paket koin', 'Choose a coin pack')}">
       ${COIN_PACKS.map((p) => {
@@ -47,7 +47,7 @@ export function openCoinModal(coins = 0) {
       }).join('')}
     </div>
     <button type="button" class="coin-buy-btn" id="coin-buy-cta">${l('Daftar kabar saat top-up dibuka', 'Notify me when top-up opens')}</button>
-    <p class="coin-modal-note">${l('Pratinjau harga perkenalan. Pembayaran QRIS dibuka segera setelah verifikasi merchant selesai.', 'Planned pricing preview. QRIS checkout opens after merchant verification.')}</p>
+    <p class="coin-modal-note">${l('Rencana harga isi ulang. Pembelian dan pembayaran belum dibuka.', 'Planned top-up prices. Purchases and payments are not open yet.')}</p>
   </div>`;
 
   document.body.append(dialog);
@@ -99,11 +99,11 @@ export function advisorCard(month) {
   return `<details class="card home-advisor">
     <summary>
       <span>${l('Asisten AI Ragad', 'Ragad AI Assistant')}</span>
-      <span class="ai-coin-pill" id="ai-coins">${l('5 koin gratis', '5 free coins')}</span>
+      <span class="ai-coin-pill" id="ai-coins">${l('Saldo koin', 'Coin balance')}</span>
     </summary>
     <p class="muted small">${l(
-      `Tanya soal anggaran ${monthName(month)} langsung tanpa kode API. Akun baru mendapat 5 koin gratis (1 pertanyaan = 1 koin).`,
-      `Ask about your ${monthName(month)} budget without any API key. New accounts get 5 free coins (1 message = 1 coin).`,
+      `Tanya soal anggaran ${monthName(month)} langsung tanpa kode API. Akun yang memenuhi syarat mendapat 5 koin awal sekali per akun (1 pesan = 1 koin). Isi ulang belum dibuka.`,
+      `Ask about your ${monthName(month)} budget without any API key. Eligible accounts receive 5 starter coins once per account (1 message = 1 coin). Top-ups are not open yet.`,
     )}</p>
     <div class="ai-chat-log" id="ai-chat-log" role="log" aria-live="polite"></div>
     <div class="ai-prompts" role="group" aria-label="${l('Pertanyaan cepat', 'Quick questions')}">
@@ -151,8 +151,8 @@ export function bindAdvisor(page, stats, month = today().slice(0, 7)) {
   const user = currentUser();
   if (!user) {
     addBubble('bot', l(
-      'Masuk dengan Google untuk mengklaim 5 koin gratis dan mulai chat dengan Asisten AI Ragad.',
-      'Sign in with Google to claim 5 free coins and start chatting with Ragad AI.',
+      'Masuk dengan Google untuk memeriksa saldo koin dan akses AI Ragad.',
+      'Sign in with Google to check your coin balance and Ragad AI access.',
     ));
     input.disabled = true;
     sendBtn.disabled = true;

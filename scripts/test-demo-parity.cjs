@@ -37,7 +37,7 @@ const server=http.createServer(preview);
   assert.equal(await p.locator('#week-review-open').count(),1,'demo home should match real dashboard');
   const demoNav=await p.locator('#nav .rag-nav-scroll a').evaluateAll(els=>els.map(x=>x.getAttribute('href')));
   assert(realNav.every(href=>demoNav.includes(href)),'every real menu is discoverable');
-  for(const [r,tier] of Object.entries({reports:'basic',goals:'basic',family:'premium',calendar:'premium',maintenance:'premium',couple:'premium',automation:'premium',advisor:'premium',integrations:'premium',zakat:'premium',data:'preview'})){
+  for(const [r,tier] of Object.entries({reports:'basic',goals:'basic',family:'premium',calendar:'premium',maintenance:'premium',couple:'premium',automation:'premium',advisor:'premium',integrations:'unavailable',zakat:'premium',data:'preview'})){
    assert.equal(await p.locator('#nav a[href="#'+r+'"] .nav-tier').getAttribute('data-tier'),tier);
   }
   const sampleCount=await p.evaluate(()=>app.state.items.length);
@@ -53,7 +53,7 @@ const server=http.createServer(preview);
   await go('tx');await p.locator('#tx-telegram-link').waitFor();assert.match(await p.locator('#tx-telegram-link').innerText(),/Belum aktif|Not active/);
   await go('goals');assert.equal(await p.locator('[data-edit]').first().isDisabled(),true);
   await go('family');await p.waitForSelector('.shared-wallet-panel');assert.match(await p.locator('.shared-wallet-panel').innerText(),/Belum aktif|Not active/);
-  await go('advisor');await p.locator('.ta-card').first().click();await p.locator('.ta-demo-response').waitFor();assert.match(await p.locator('.ta-demo-response').innerText(),/bukan AI langsung|not live AI/);assert.equal(await p.locator('#ta-coin-btn').isDisabled(),true);
+  await go('advisor');await p.locator('.ta-card').first().click();await p.locator('.ta-demo-response').waitFor();assert.match(await p.locator('.ta-demo-response').innerText(),/bukan jawaban AI asli|not a real AI answer/);assert.equal(await p.locator('#ta-coin-btn').isDisabled(),true);
   await go('automation');await p.waitForSelector('.auto-sample input');await p.locator('.auto-sample input').fill('2027-01-01');assert((await p.locator('.auto-sample output').innerText()).length>0);assert.equal(await p.locator('#new-rule').count(),0);
   await go('integrations');await p.waitForSelector('#telegram-settings');assert.equal(await p.locator('#telegram-open').count(),0);assert.match(await p.locator('#telegram-settings').innerText(),/belum dibuka|not open yet/i);
   await go('zakat');assert(await p.locator('[data-charity=mal]').isDisabled());assert(await p.locator('#tracker button').isDisabled());const fitrah=p.locator('#fitrah');await fitrah.locator('..').evaluate(el=>el.open=true);

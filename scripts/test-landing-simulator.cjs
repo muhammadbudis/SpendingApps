@@ -105,10 +105,14 @@ const server = http.createServer(preview);
     assert.equal(await p.locator('#hitung .pay-links a').getAttribute('href'),'./index.html?demo=1#budgets');
     assert.equal(await p.locator('.pay-copy .pay-actions a').first().getAttribute('href'),'./index.html?start=1');
     assert.equal(await p.locator('#fitur [data-tier=basic]').count(),2);
-    assert.equal(await p.locator('.premium-tile').count(),3);
-    assert.deepEqual(await p.locator('.premium-tile').evaluateAll(cards=>cards.map(c=>c.getAttribute('href'))),['./index.html?demo=1#zakat','./index.html?demo=1#advisor','./index.html?demo=1#integrations']);
-    assert.match(await p.locator('.premium-tile').last().innerText(),/Not active/i);
-    assert.match(await p.locator('.premium-tile').nth(1).innerText(),/Not live AI/);
+    assert.equal(await p.locator('.premium-tile').count(),2);
+    assert.deepEqual(await p.locator('.premium-tile').evaluateAll(cards=>cards.map(c=>c.getAttribute('href'))),['./index.html?demo=1#zakat','./index.html?demo=1#advisor']);
+    assert.equal(await p.locator('.upcoming-feature a').getAttribute('href'),'./index.html?demo=1#integrations');
+    assert.match(await p.locator('.upcoming-feature').innerText(),/Coming soon.*not active/is);
+    assert.equal(await p.locator('.premium-progress').getAttribute('value'),'70');
+    assert.equal(await p.locator('[data-coin-pack=hemat] [data-coin-price]').innerText(),'Rp15,000');
+    assert.match(await p.locator('.coin-explain').innerText(),/5 starter coins, once per account/);
+    assert.match(await p.locator('.premium-tile').nth(1).innerText(),/not a real AI answer/);
     assert.equal(await p.locator('.feature-demo-cta a').innerText(),'Explore all demo menus');
     assert.match(await p.locator('#fitur > p').last().innerText(),/Paid features are shown as previews/);
     for (const width of [320,390,768,1280,1440]) {

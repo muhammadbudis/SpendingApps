@@ -885,3 +885,44 @@ button, input, select, textarea { font-family: inherit; }
  .premium-tile h3{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){.premium-tile{transition:none!important;transform:none!important}}
+
+/* Separate the purchase value from the roadmap, and explain coin economics in readable text. */
+.premium-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.premium-illustration{min-height:198px;padding:16px;gap:8px}
+.premium-illustration>small{font-size:13px}
+.premium-illustration>strong{font-size:clamp(34px,5vw,48px)}
+.premium-illustration>span:last-child:not(.premium-chat-user):not(.premium-chat-reply){font-size:13px;line-height:1.45}
+.premium-chat-user,.premium-chat-reply{font-size:14px;padding:9px 12px}
+.premium-progress{width:100%;height:12px;border:0;background:#ffffff23;border-radius:99px;overflow:hidden;appearance:none;-webkit-appearance:none;accent-color:#e9c87b}
+.premium-progress::-webkit-progress-bar{background:#ffffff23;border-radius:99px}
+.premium-progress::-webkit-progress-value{background:#f5d78f;border-radius:99px}
+.premium-progress::-moz-progress-bar{background:#f5d78f;border-radius:99px}
+.coin-explain{background:#f5f6ef;color:#173b31;border:1px solid #dae7dc;border-radius:20px;padding:clamp(17px,3vw,25px);margin-top:clamp(18px,3vw,29px)}
+.premium-showcase .coin-explain{background:#f6f2df;border-color:#dfca97}
+.coin-overview{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.coin-eyebrow{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.1em;color:#386a50}
+.coin-overview h3{font-size:clamp(19px,3vw,27px);margin:5px 0 7px;line-height:1.25;letter-spacing:-.03em;color:#173b31}
+.coin-overview p:not(.coin-eyebrow){font-size:14px;line-height:1.55;color:#425b4e;max-width:68ch}
+.coin-example-cost{display:grid;place-items:center;align-content:center;min-width:95px;padding:10px;border-radius:13px;background:#e4ecdc;color:#184c36;text-align:center;flex:none}
+.coin-example-cost strong{font-size:29px;line-height:1.1}.coin-example-cost small{font-size:12px}
+.coin-topup-title{font-weight:700;font-size:13px;margin:16px 0 9px;color:#274c3c}
+.coin-pack-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.coin-pack-grid>div{display:grid;gap:3px;border:1px solid #d6e1d1;border-radius:11px;background:#ffffffd9;padding:11px;min-width:0}
+.coin-pack-grid span{font-size:13px;color:#476154}
+.coin-pack-grid strong{font-size:clamp(14px,1.8vw,18px);color:#184b35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.coin-subnote{font-size:12px;color:#596c5c;margin-top:12px;line-height:1.5}
+.upcoming-feature{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr);align-items:center;gap:clamp(18px,3vw,36px);margin-top:clamp(20px,3.5vw,44px);padding:clamp(20px,3.5vw,36px);border:1px solid #dbe5dc;border-radius:23px;background:#f5f7f3}
+.upcoming-copy h2{color:#163f31;font-size:clamp(24px,3.2vw,35px)!important;letter-spacing:-.04em!important;margin:9px 0 10px!important;line-height:1.16}
+.upcoming-copy p:not(.kicker){color:#4e6659;font-size:15px;line-height:1.55;margin-bottom:16px}
+.upcoming-copy .lp-button{min-height:44px;color:#225f45;border-color:#bdd5c3;background:#fff;font-size:13px}
+.upcoming-mock{display:grid;gap:9px;background:#fff;border:1px solid #dde8dd;border-radius:16px;padding:17px;min-width:0;box-shadow:0 12px 28px -18px #13412f3d}
+.upcoming-chip{justify-self:start;background:#edf0e9;color:#526757;border:1px solid #dce3d9;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:650}
+.mock-chat-user,.mock-chat-reply{font-size:14px;line-height:1.45;max-width:100%;padding:9px 12px;border-radius:11px;overflow-wrap:anywhere}
+.mock-chat-user{justify-self:end;background:#e1f0e4;color:#194632}
+.mock-chat-reply{justify-self:start;background:#f6ecd1;color:#574621}
+.upcoming-mock>p{font-size:13px;color:#526c5d;margin:0}
+.pricing-comparison .coin-explain{margin-top:24px}
+.pricing-comparison .upcoming-feature{margin-top:18px}
+@media(max-width:740px){.premium-grid,.upcoming-feature{grid-template-columns:1fr}.coin-pack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.coin-overview{display:block}.coin-example-cost{display:inline-flex;gap:6px;margin-top:12px;align-items:baseline;min-width:0}.coin-overview p:not(.coin-eyebrow){font-size:13px}}
+
+@media(min-width:741px){.premium-illustration{min-height:212px}}

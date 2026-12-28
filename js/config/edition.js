@@ -156,8 +156,8 @@ export function mountPlan(page, lang) {
     revoked: en ? 'Inactive' : 'Tidak aktif',
   }[paymentState];
   const intro = en
-    ? 'Zakat & Giving, AI Ragad (coins required), recurring bills and family tools. Telegram is planned, not active.'
-    : 'Zakat & Kebaikan, AI Ragad (perlu koin), otomasi dan fitur keluarga. Telegram direncanakan, belum aktif.';
+    ? 'Zakat & Giving, AI Ragad (coins required), recurring bills and family tools. Coming soon: Telegram; not part of the current purchase value.'
+    : 'Zakat & Kebaikan, AI Ragad (perlu koin), otomasi dan fitur keluarga. Segera hadir: Telegram; belum termasuk manfaat pembelian saat ini.';
   card.innerHTML = `<div>${sandbox ? '<small>RAGAD · SANDBOX</small><h2>'+status+'</h2>' : '<h2>Ragad Premium</h2>'}<p>${sandbox && !paid ? 'Premium · ' : ''}${intro}</p></div><div class="plan-actions"></div>`;
   const controls = card.querySelector('.plan-actions');
   const button = (text, onClick) => {

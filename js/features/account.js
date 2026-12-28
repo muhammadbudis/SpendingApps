@@ -108,14 +108,14 @@ export function bindProfile(root, beforeOpen, compareOnly=false) {
     const compare = () => {
       d.classList.add('plan-pop');
       d.setAttribute('aria-label',label('Bandingkan paket','Compare plans'));
-      const rows = [tr('Transaksi'),tr('Anggaran'),tr('Target Tabungan'),tr('Laporan'),tr('Zakat & Kebaikan'),label('Agenda keluarga','Family planner'),tr('Otomasi'),label('AI Ragad (koin)','AI Ragad (coins)'),label('Telegram (belum aktif)','Telegram (not active)')];
+      const rows = [tr('Transaksi'),tr('Anggaran'),tr('Target Tabungan'),tr('Laporan'),tr('Zakat & Kebaikan'),label('Agenda keluarga','Family planner'),tr('Otomasi'),label('AI Ragad (koin)','AI Ragad (coins)')];
       d.innerHTML = `<div class="compare-title"><button data-action="back" aria-label="${tr('Kembali')}">${ic('left')}</button>
         <h2>${label('Bandingkan paket','Compare plans')}</h2><button data-action="close" aria-label="${tr('Tutup')}">${ic('close')}</button></div>
         <div class="compare-grid"><section><span>RAGAD PREMIUM</span><h2>Rp${catalog.premium.launch.toLocaleString('id-ID')}</h2>
         <p>Basic Rp${catalog.basic.launch.toLocaleString('id-ID')} &middot; ${label('Harga perkenalan','Introductory prices')}</p>
         <p>${label('Rencana harga sekali bayar. Pembelian belum dibuka.','Planned one-time price. Sales are not open yet.')}</p>
-        <p>${label('AI Ragad direncanakan sebagai fitur Premium bagi pengguna baru dan memakai koin. 5 koin awal untuk akun baru yang memiliki akses; top-up belum dibuka. Telegram direncanakan, belum aktif.','AI Ragad is planned as a Premium feature for new users and uses coins. 5 starter coins for eligible new accounts; top-ups are not open. Telegram is planned, not active.')}</p>
-        <a href="landing.html#paket">${label('Lihat detail paket','View plan details')} →</a></section>
+        <p>${label('AI Ragad direncanakan untuk Premium. Akun yang memenuhi syarat mendapat 5 koin awal sekali per akun; 1 pesan = 1 koin, tanpa bonus tambahan tiap pembelian Premium. Rincian rencana harga isi ulang tersedia di halaman paket; belum dibuka.','Ragad AI is planned for Premium. Eligible accounts receive 5 starter coins once per account; 1 message = 1 coin, with no additional grant per Premium purchase. Planned top-up prices are shown on the plans page; top-ups are not open yet.')}</p>
+        <p class="small muted">${label('Segera hadir: integrasi Telegram. Belum termasuk manfaat pembelian saat ini.','Coming soon: Telegram integration. Not part of the current purchase value.')}</p><a href="./paket.html#koin-ai">${label('Rencana harga koin','Planned coin prices')} &middot; </a><a href="landing.html#paket">${label('Lihat detail paket','View plan details')} →</a></section>
         <table><thead><tr><th>${label('Rencana fitur','Planned features')}</th><th>${label('Gratis','Free')}</th><th>Basic</th><th>Premium</th></tr></thead>
         <tbody>${rows.map((name,i)=>`<tr><th scope="row">${name}</th><td>${i<2?'✓':'—'}</td><td>${i<4?'✓':'—'}</td><td>✓</td></tr>`).join('')}</tbody></table></div>`;
       d.querySelector('[data-action=back]').focus();

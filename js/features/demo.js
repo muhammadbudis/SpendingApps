@@ -211,7 +211,7 @@ export function demoProfile(page) {
 const copy=(id,en)=>lang==='en'?en:id;
 export function demoRouteInfo(route) {
   if(route==='advisor') return {tier:'premium',label:'Premium',plan:'Premium',description:copy('Pratinjau percakapan dengan data contoh, tanpa pesan nyata atau penggunaan koin. AI Ragad direncanakan sebagai fitur Premium bagi pengguna baru; koin tetap diperlukan.','Preview discussions with sample data, without real messages or coin use. AI Ragad is planned as a Premium feature for new users; coins are still required.')};
-  if(route==='integrations') return {tier:'premium',label:'Premium',plan:'Premium',description:copy('Fitur Premium yang direncanakan, belum aktif. Lihat contoh cara kerja draf transaksi dari chat pribadi; bot belum tersedia untuk umum.','Planned Premium feature, not active. See sample private-chat transaction drafts; the bot is not available to the public.')};
+  if(route==='integrations') return {tier:'unavailable',label:copy('Segera hadir','Coming soon'),description:copy('Integrasi Telegram masih disiapkan sebagai fitur Premium mendatang. Belum aktif dan tidak termasuk manfaat pembelian saat ini. Pratinjau hanya menggunakan data contoh.','Telegram is being prepared as a future Premium feature. It is not active and not part of the current purchase value. The preview uses sample data only.')};
   if(route==='zakat') return {tier:'premium',label:'Premium',plan:'Premium',description:copy('Pratinjau rencana fitur Premium untuk harta, nisab, haul dan catatan ZIS dengan data contoh. Kalkulator fitrah bisa dicoba; pengaturan, pembayaran dan pengingat tidak disimpan.','Preview planned Premium features for wealth, nisab, haul and giving history with sample data. Try the fitrah calculator; settings, payments and reminders are not saved.')};
   const plan=routePlan(route,'free');
   if(plan || route==='automation') {
@@ -223,7 +223,7 @@ export function demoRouteInfo(route) {
 }
 export function demoBadge(route) {
   const plan=requiredPlan(route,state.startedFree);
-  const info=demo?demoRouteInfo(route):plan?{tier:plan.toLowerCase(),label:plan}:null;
+  const info=route==='integrations' ? demoRouteInfo(route) : demo?demoRouteInfo(route):plan?{tier:plan.toLowerCase(),label:plan}:null;
   return info?' <small class="nav-tier" data-tier="'+info.tier+'">'+info.label+'</small>':'';
 }
 const disable=(root,selectors)=>root.querySelectorAll(selectors).forEach(el=>{
