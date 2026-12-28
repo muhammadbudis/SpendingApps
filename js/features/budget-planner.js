@@ -3,7 +3,7 @@ import { lang } from '../core/i18n.js';
 import { state, inMonth, isExpense, sum, monthStats } from '../core/state.js';
 import { isGivingGroup, debtSummary, payoffMonths, afterDebt } from './payday-plan.js';
 import { dailyPlan } from './daily.js';
-import { today, money, num, shiftMonth } from '../core/format.js';
+import { today, money, num, shiftMonth, isHidden } from '../core/format.js';
 import { LIMITS, safeKey } from '../core/sanitize.js';
 import { esc } from '../core/utils.js';
 import * as db from '../core/db.js';
@@ -82,14 +82,14 @@ export function renderBudgetPlanner(page) {
     <form id="bp-form" class="bp-grid" novalidate><fieldset class="bp-fields">
       <section class="bp-live" aria-label="${l('Dana dan sisa anggaran', 'Funds and remaining budget')}">
         <div class="bp-live-funds">
-          <label class="bp-funds" for="bp-funds">${l('Dana tersedia (opsional)', 'Available funds (optional)')}</label>
+          <div class="bp-step"><span>1</span>${l('Dana bulan ini', 'Monthly funds')}</div><label class="bp-funds" for="bp-funds">${l('Dana tersedia (opsional)', 'Available funds (optional)')}</label>
           <div class="bp-currency"><span>Rp</span><input id="bp-funds" inputmode="numeric" placeholder="${l('Isi jumlah dana', 'Enter available funds')}" value="${draft.funds ? num(plannerAmount(draft.funds)) : ''}" aria-describedby="bp-funds-help"></div>
         </div>
         <div id="bp-live-balance" class="bp-live-balance" role="status"><span id="bp-live-label"></span><strong id="bp-live-value"></strong></div>
         <p id="bp-funds-help" class="bp-help">${l('Dana untuk rencana bulan ini, bukan saldo rekening.', 'Funds for this month’s plan, not your account balance.')}</p>
         <button type="submit" id="bp-save-quick" class="btn primary bp-save-quick" hidden>${l('Simpan', 'Save')}</button>
       </section>
-      <section class="bp-panel bp-plan"><header><h2>${l('Rencana belanja', 'Spending plan')}</h2><p>${l('Isi nominal untuk pos yang kamu perlukan. Tabungan juga bisa ditambahkan.', 'Enter amounts for the items you need. You can add savings goals too.')}</p></header>
+      <section class="bp-panel bp-plan"><header><div class="bp-step"><span>2</span>${l('Kebutuhan & komitmen', 'Needs & commitments')}</div><h2>${l('Rencana belanja', 'Spending plan')}</h2><p>${l('Isi nominal untuk pos yang kamu perlukan. Tabungan juga bisa ditambahkan.', 'Enter amounts for the items you need. You can add savings goals too.')}</p></header>
         <div class="bp-quick"><b>${l('Rencana gajian keluarga', 'Household payday plan')}</b>
           <div class="bp-income"><span>${l('Pemasukan bulan ini tercatat', 'Recorded income this month')}</span><b>${money(income)}</b><button type="button" class="btn ghost" id="bp-use-income" ${income > 0 ? '' : 'disabled'}>${l('Gunakan sebagai dana', 'Use as available funds')}</button></div>
           <section class="bp-debt"><header><h3>${l('Target bebas utang', 'Debt-free target')}</h3><a href="#assets" class="link">${l('Kelola utang', 'Manage debts')}</a></header>
@@ -117,11 +117,16 @@ export function renderBudgetPlanner(page) {
           <div class="bp-extra-actions"><button type="button" class="btn ghost" id="bp-import">${l('Impor anggaran', 'Import budget')}</button><button type="button" class="btn ghost" id="bp-template">${l('Unduh template', 'Download template')}</button><a href="#categories">${l('Kelola kategori', 'Manage categories')} →</a></div>
         </details>
       </section>
-      <aside class="bp-panel bp-summary"><h2>${l('Ringkasan anggaran', 'Budget summary')}</h2>
+      <aside class="bp-panel bp-summary"><div class="bp-step"><span>3</span>${l('Tinjau & simpan', 'Review & save')}</div><h2>${l('Ringkasan anggaran', 'Budget summary')}</h2>
+        <figure class="bp-allocation" id="bp-allocation" hidden>
+          <figcaption><b>${l('Komposisi rencana','Plan breakdown')}</b><span id="bp-allocation-note"></span></figcaption>
+          <div class="bp-allocation-track" aria-hidden="true">${['expense','debt','savings','giving','remaining'].map(key=>`<i data-bp-segment="${key}"></i>`).join('')}</div>
+          <ul aria-hidden="true"><li data-bp-legend="expense">${l('Belanja','Spending')}</li><li data-bp-legend="debt">${l('Cicilan','Repayment')}</li><li data-bp-legend="savings">${l('Tabungan','Savings')}</li><li data-bp-legend="giving">${l('Berbagi','Giving')}</li><li data-bp-legend="remaining">${l('Sisa','Unallocated')}</li></ul>
+        </figure>
 
         <dl><div><dt>${l('Belanja & tagihan', 'Spending & bills')}</dt><dd id="bp-expense"></dd></div><div id="bp-giving-line"><dt>${l('Zakat & berbagi', 'Zakat & giving')}</dt><dd id="bp-giving"></dd></div><div id="bp-debt-line"><dt>${l('Rencana cicilan utang', 'Planned debt repayment')}</dt><dd id="bp-debt-total"></dd></div><div id="bp-saving-line"><dt>${l('Tabungan', 'Savings')}</dt><dd id="bp-saving"></dd></div><div class="bp-total"><dt>${l('Total anggaran', 'Total budget')}</dt><dd id="bp-total"></dd></div><div id="bp-remaining-line"><dt id="bp-remaining-label"></dt><dd id="bp-remaining"></dd></div></dl>
         <p class="bp-help" id="bp-advice"></p>
-        <section id="bp-insights" class="bp-insights" hidden><h3>${l('Langkah berikutnya', 'Next steps')}</h3><p id="bp-saved-insight"></p><div id="bp-daily-line" hidden><span>${l('Patokan belanja per hari', 'Daily spending guide')}</span><strong id="bp-daily"></strong><small id="bp-daily-help"></small></div></section>
+        <section id="bp-insights" class="bp-insights" hidden><h3>${l('Langkah berikutnya', 'Next steps')}</h3><p id="bp-saved-insight"></p><div id="bp-daily-line" hidden><span>${l('Patokan per hari dari anggaran', 'Daily budget guide')}</span><strong id="bp-daily"></strong><small id="bp-daily-help"></small><a class="link" href="#home">${l('Cek estimasi dari saldo & komitmen', 'Check the balance & commitment estimate')} ${ic('right')}</a></div></section>
         <p id="bp-error" class="bp-error" role="alert"></p>
         <button type="submit" class="btn primary bp-save">${l('Simpan anggaran', 'Save budget')}</button>
         <div class="bp-couple"><b>${l('Bahas bersama pasangan', 'Review with your partner')}</b><p class="bp-help">${l('Ringkasan untuk dibahas bersama, tanpa memberikan akses akun. Sinkronisasi antaranggota belum tersedia.', 'A summary to discuss together, without sharing account access. Multi-member sync is not available yet.')}</p><button type="button" id="bp-couple-review" class="btn ghost" disabled>${l('Lihat ringkasan tersimpan', 'View saved summary')}</button></div>
@@ -164,8 +169,23 @@ export function renderBudgetPlanner(page) {
     $('#bp-remaining-label').textContent = funds < total ? l('Melebihi dana', 'Over available funds') : l('Belum dialokasikan', 'Unallocated');
     $('#bp-remaining').textContent = hasFunds ? money(Math.abs(funds - total), { force: true }) : '';
     $('#bp-remaining').className = funds < total ? 'neg' : 'pos';
-    $('#bp-advice').textContent = !hasFunds ? l('Isi dana tersedia jika ingin membandingkannya dengan rencanamu.', 'Enter available funds to compare them with your plan.') : funds < total ? l('Rencana melebihi dana tersedia. Sesuaikan nominal sebelum menyimpan.', 'Your plan exceeds available funds. Consider adjusting the amounts before saving.') : l('Sisa dana bisa kamu simpan atau alokasikan nanti.', 'You can keep the remaining funds or allocate them later.');
+    $('#bp-advice').textContent = !hasFunds ? l('Isi dana tersedia jika ingin membandingkannya dengan rencanamu.', 'Enter available funds to compare them with your plan.') : funds < total ? l('Rencana melebihi dana tersedia. Sesuaikan nominal sebelum menyimpan.', 'Your plan exceeds available funds. Consider adjusting the amounts before saving.') : funds===total ? l('Seluruh dana sudah direncanakan. Pantau pemakaian sebelum belanja.', 'All funds are allocated. Monitor spending before making purchases.') : l('Sisa dana bisa kamu simpan atau alokasikan nanti.', 'You can keep the remaining funds or allocate them later.');
     const invalid = draft.rows.some(row => row.value.trim() && !Number.isFinite(plannerAmount(row.value))) || (draft.funds.trim() && !Number.isFinite(funds)) || (draft.debt.trim() && !Number.isFinite(plannedDebt));
+    // The chart describes the draft, not cash already received or spent.
+    const figure=$('#bp-allocation');
+    const complete=!draft.rows.some(row=>!(plannerAmount(row.value)>0));
+    const max=Math.max(hasFunds?funds:0,total);
+    const show=!isHidden()&&!invalid&&complete&&Number.isSafeInteger(max)&&max>0;
+    figure.hidden=!show;
+    const over=hasFunds&&total>funds;
+    figure.dataset.state=over?'over':'normal';
+    const parts={expense,debt:debtAllocation,savings,giving,remaining:hasFunds?Math.max(0,funds-total):0};
+    for(const [key,value] of Object.entries(parts)){
+      const segment=figure.querySelector('[data-bp-segment="'+key+'"]');
+      segment.style.flexBasis=show?(value/max*100)+'%':'0%';
+      figure.querySelector('[data-bp-legend="'+key+'"]').hidden=!show||!value;
+    }
+    $('#bp-allocation-note').textContent=!show?'':!hasFunds?l('Dana belum diisi','Funds not entered'):over?l('Melebihi dana','Over available funds'):l('Dana teralokasi','Allocated funds')+' · '+(funds?Math.round(total/funds*100):0)+'%';
     const liveLabel = !hasFunds ? l('Total rencana', 'Planned total') : funds < total ? l('Melebihi dana', 'Over available funds') : l('Belum dialokasikan', 'Unallocated');
     $('#bp-live-label').textContent = invalid ? l('Periksa nominal', 'Check amounts') : liveLabel;
     $('#bp-live-value').textContent = invalid ? '–' : money(hasFunds ? Math.abs(funds - total) : total, { force: true });

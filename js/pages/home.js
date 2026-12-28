@@ -32,7 +32,9 @@ const HOME_MODULES = [
   ['wallets', 'wallet', 'Dompet', 'gold'],
   ['budgets', 'target', 'Anggaran', 'orange'],
   ['summary', 'chart', 'Ringkasan', 'blue'],
+  ['integrations', 'telegram', 'Integrasi', 'blue'],
   ['calendar', 'calendar', 'Agenda', 'green'],
+  ['family', 'home', 'Family Hub', 'teal'],
 ];
 
 function moduleLauncher() {
@@ -88,8 +90,9 @@ async function mountSafeSpend(page){
     ? local(`Gajian berikutnya: ${spendDate(horizon.target)}`,`Next payday: ${spendDate(horizon.target)}`)
     : local(`Patokan akhir bulan: ${spendDate(horizon.target)}`,`Month-end guide: ${spendDate(horizon.target)}`);
   const period = `<p class="safe-spend-period">${esc(target)} <span>· ${horizon.days} ${local('hari termasuk hari ini','days including today')}</span></p>`;
-  const links=`<div class="safe-spend-links"><a href="#budgets" class="btn soft">${local('Atur anggaran','Edit budget')}</a><a href="#settings" class="link">${local('Tanggal gajian & dompet cadangan','Payday & reserve wallets')}</a></div>`;
+  const links=(primaryRoute='budgets',primaryLabel=local('Atur anggaran','Edit budget'))=>`<div class="safe-spend-links"><a href="#${primaryRoute}" class="btn soft">${primaryLabel}${ic('right')}</a><a href="#settings" class="link">${local('Tanggal gajian & dompet cadangan','Payday & reserve wallets')}</a></div>`;
   const showHidden=()=>{
+    card.dataset.state="hidden";
     body.innerHTML=`${period}<p class="safe-spend-limited">${local('Nominal disembunyikan.','Amounts hidden.')}</p><button type="button" id="safe-spend-reveal" class="btn soft">${local('Tampilkan nominal','Reveal amounts')}</button>`;
     card.querySelector('#safe-spend-reveal').onclick=toggleHidden;
   };
@@ -117,12 +120,29 @@ async function mountSafeSpend(page){
       schedule:local('Jadwal tagihan belum dapat diperiksa. Coba buka kembali Beranda.','Bill schedules could not be checked. Reopen Home to try again.'),
       amount:local('Jumlah catatan terlalu besar untuk dihitung dengan aman. Periksa nominal.','Recorded totals are too large to calculate safely. Check amounts.')
     }[plan.status];
-    body.innerHTML=`${period}<strong class="safe-spend-limited" id="safe-spend-amount">${local('Belum dapat dihitung','Not enough data')}</strong><p>${msg}</p>${links}${disclaimer}`;
+    card.dataset.state='setup';
+    const [route,label]=({
+      budget:['budgets',local('Buat anggaran','Create budget')],
+      wallet:['wallets',local('Kelola dompet','Manage wallets')],
+      debt:['budgets',local('Atur rencana cicilan','Plan repayments')],
+      schedule:['automation',local('Periksa jadwal','Review schedules')],
+      amount:['tx',local('Periksa transaksi','Review transactions')]
+    })[plan.status]||['budgets',local('Atur anggaran','Edit budget')];
+    body.innerHTML=`${period}<div class="safe-spend-setup"><span class="safe-spend-state-icon">${ic('info')}</span><div><strong class="safe-spend-limited" id="safe-spend-amount">${local('Belum dapat dihitung','Not enough data')}</strong><p>${msg}</p></div></div>${links(route,label)}${disclaimer}`;
     return;
   }
   const line=(name,value)=>`<div><dt>${name}</dt><dd>${money(value)}</dd></div>`;
+  card.dataset.state=plan.daily>0?'ready':'limited';
+  const badge=plan.daily>0?local('Estimasi tersedia','Estimate available'):local('Perlu ditinjau','Review needed');
+  const stat=(icon,label,value)=>`<div class="safe-spend-stat"><span class="safe-spend-stat-icon">${ic(icon)}</span><span>${label}<b>${money(value)}</b></span></div>`;
   body.innerHTML=`${period}
-    <div class="safe-spend-result"><strong id="safe-spend-amount">${money(plan.daily)}</strong><span>/ ${local('hari','day')}</span></div>
+    <div class="safe-spend-result-panel"><span class="safe-spend-status">${ic(plan.daily>0?'calc':'alert')}${badge}</span>
+    <div class="safe-spend-result"><strong id="safe-spend-amount">${money(plan.daily)}</strong><span>/ ${local('hari','day')}</span></div></div>
+    <div class="safe-spend-stats">
+      ${stat('wallet',local('Dana untuk periode ini','Funds for this period'),plan.available)}
+      ${stat('shield',local('Cadangan komitmen','Commitment reserve'),plan.reserves)}
+      ${stat('target',local('Sisa batas anggaran','Remaining budget ceiling'),Math.max(0,plan.budgetLeft))}
+    </div>
     <p class="safe-spend-caption">${plan.daily>0?local('Perkiraan batas belanja harian setelah menyisihkan komitmen yang tercatat.','Estimated daily spending limit after recorded commitments are set aside.'):local('Tidak ada ruang belanja harian dari saldo dan rencana tercatat. Tinjau kebutuhan serta komitmen dahulu.','Recorded balances and plans leave no daily spending room. Review essentials and commitments first.')}</p>
     <details class="safe-spend-detail"><summary>${local('Dari mana angka ini?','How is this calculated?')}</summary><dl>
       ${line(local('Saldo dompet yang dipakai','Eligible recorded wallet balance'),plan.cash)}
@@ -136,7 +156,7 @@ async function mountSafeSpend(page){
       ${line(local('Dana untuk dibagi sampai gajian','Funds available until payday'),plan.available)}
       </dl><small>${local('Mengambil batas terendah antara sisa saldo dan anggaran, lalu dibagi jumlah hari. Dompet dana darurat serta tujuan transfer tabungan yang dianggarkan tidak dihitung. Komitmen sejenis yang mungkin tumpang tindih memakai nilai terbesar.', 'Uses the lower of remaining cash and budget, divided by days. Emergency wallets and destinations of budgeted savings transfers are excluded. Potentially overlapping commitments of the same kind use the larger amount.')}</small>
       ${plan.crossMonth?`<small>${local('Jadwal melewati akhir bulan. Tidak menambahkan dana atau anggaran bulan depan; memakai sisa anggaran bulan ini sebagai batas konservatif.', 'The cycle crosses month end. No next-month funds or budget are added; the current month’s remaining budget acts as a conservative ceiling.')}</small>`:''}
-    </details>${links}${disclaimer}`;
+    </details>${links()}${disclaimer}`;
 }
 
 async function upcoming(link) {

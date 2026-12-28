@@ -142,3 +142,13 @@
 /* Keep the two standard entries intact; the quick entry spans their row. */
 .first-entry #home-quick-entry { grid-column:1/-1; }
 .ledger-tools #home-quick-entry { flex-basis:100%; }
+
+/* Recorded spending comparison: no proportional bars when amount privacy is enabled. */
+.week-bar { height:7px; border-radius:8px; overflow:hidden; background:var(--line); margin:3px 0; }
+.week-bar > i { display:block; height:100%; border-radius:inherit; background:var(--primary); }
+.week-bar > i.previous { background:var(--muted); }
+.week-action-icon { display:grid; place-items:center; color:var(--primary); background:var(--primary-soft); border-radius:9px; width:34px; height:34px; flex:none; }
+.week-action-icon > svg { width:18px; height:18px; }
+.week-action[data-kind="budgetOver"] .week-action-icon { background:var(--expense-soft); color:var(--expense); }
+.week-action[data-kind="budgetNear"] .week-action-icon { background:var(--accent-soft); color:var(--warn); }
+.week-largest { border-left:3px solid var(--primary); }

@@ -139,3 +139,31 @@
 .bp-couple button { width:100%; }
 .bp-review-dialog textarea { resize:vertical; width:100%; min-height:160px; padding:12px; border:1px solid var(--line); background:var(--bg); color:var(--text); border-radius:12px; line-height:1.5; font:inherit; }
 @media(max-width:520px) { .bp-income .btn { flex-basis:100%; } .bp-payday-giving { grid-template-columns:1fr; } .bp-payday-actions { grid-template-columns:1fr auto; justify-items:start; align-items:center; } }
+
+/* Simple payday flow and live draft composition. Values are never extra allocations. */
+.bp-step { display:flex; align-items:center; gap:7px; margin:0 0 9px; color:var(--primary); font-size:11px; font-weight:700; letter-spacing:.025em; }
+.bp-step > span { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; color:var(--primary); background:var(--primary-soft); flex:none; }
+.bp-live .bp-step { margin-bottom:6px; }
+.bp-live .bp-step > span { width:18px; height:18px; }
+.bp-allocation { margin:18px 0 0; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--bg); }
+.bp-allocation[hidden] { display:none; }
+.bp-allocation figcaption { display:flex; align-items:baseline; justify-content:space-between; gap:4px 8px; flex-wrap:wrap; margin-bottom:10px; font-size:12px; }
+.bp-allocation figcaption span { color:var(--muted); font-size:11px; }
+.bp-allocation[data-state="over"] figcaption span { color:var(--expense); font-weight:700; }
+.bp-allocation-track { display:flex; height:13px; overflow:hidden; border-radius:20px; background:var(--surface-2); }
+.bp-allocation-track i { display:block; flex:0 0 0%; transition:flex-basis .22s ease; }
+.bp-allocation-track [data-bp-segment="expense"],.bp-allocation [data-bp-legend="expense"]::before { background:#3d9b87; }
+.bp-allocation-track [data-bp-segment="debt"],.bp-allocation [data-bp-legend="debt"]::before { background:#c27f57; }
+.bp-allocation-track [data-bp-segment="savings"],.bp-allocation [data-bp-legend="savings"]::before { background:#769cd0; }
+.bp-allocation-track [data-bp-segment="giving"],.bp-allocation [data-bp-legend="giving"]::before { background:#d1af57; }
+.bp-allocation-track [data-bp-segment="remaining"],.bp-allocation [data-bp-legend="remaining"]::before { background:var(--line); }
+.bp-allocation ul { display:flex; flex-wrap:wrap; gap:5px 10px; list-style:none; margin:10px 0 0; padding:0; color:var(--muted); font-size:11px; }
+.bp-allocation li { display:flex; align-items:center; gap:5px; }
+.bp-allocation li[hidden] { display:none; }
+.bp-allocation li::before { content:''; width:8px; height:8px; flex:none; border-radius:50%; }
+.bp-summary dl { margin-top:16px; }
+@media(max-width:520px) { .bp-live .bp-step { margin-bottom:3px; } .bp-live .bp-step span { display:none; } .bp-live .bp-step { font-size:10px; } }
+@media(prefers-reduced-motion:reduce) { .bp-allocation-track i { transition:none; } }
+
+#bp-daily-line > .link { display:inline-flex; align-items:center; min-height:44px; gap:5px; font-size:12px; }
+#bp-daily-line > .link svg { flex:none; width:15px; height:15px; }

@@ -48,3 +48,32 @@
 .safe-spend-links .link { display:inline-flex; align-items:center; font-size:13px; }
 .safe-spend-body > button { justify-self:start; }
 .safe-spend-note { font-size:12px; color:var(--muted); line-height:1.5; }
+
+/* Payday guide: a compact decision card with semantic status and a breakdown. */
+.safe-spend-card { border-top:1px solid var(--line); background:var(--surface); }
+.safe-spend-body { gap:12px; }
+.safe-spend-period { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 9px; }
+.safe-spend-period span { font-size:12px; }
+.safe-spend-result-panel { padding:14px 16px; background:var(--primary-soft); border-radius:14px; min-width:0; }
+.safe-spend-status { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; letter-spacing:.025em; color:var(--primary); }
+.safe-spend-status svg.i { width:15px; height:15px; }
+.safe-spend-result-panel .safe-spend-result { margin-top:6px; }
+.safe-spend-card[data-state="limited"] .safe-spend-result-panel { background:var(--expense-soft); }
+.safe-spend-card[data-state="limited"] :is(.safe-spend-status,.safe-spend-result) { color:var(--expense); }
+.safe-spend-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.safe-spend-stat { min-width:0; display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; }
+.safe-spend-stat-icon { display:grid; place-items:center; width:30px; height:30px; border-radius:9px; flex:none; background:var(--surface-2); color:var(--primary); }
+.safe-spend-stat-icon svg { width:17px; height:17px; }
+.safe-spend-stat > span:last-child { min-width:0; color:var(--muted); font-size:11px; line-height:1.4; overflow-wrap:anywhere; }
+.safe-spend-stat b { display:block; color:var(--text); font-size:14px; line-height:1.5; font-variant-numeric:tabular-nums; }
+.safe-spend-setup { display:flex; gap:12px; padding:12px; border-radius:12px; background:var(--surface-2); }
+.safe-spend-state-icon { display:grid; width:30px; height:30px; flex:none; place-items:center; border-radius:9px; background:var(--primary-soft); color:var(--primary); }
+.safe-spend-state-icon svg { width:18px; height:18px; }
+.safe-spend-setup p { font-size:13px; line-height:1.5; margin:4px 0 0; }
+.safe-spend-links .btn svg { width:16px; height:16px; }
+@media(max-width:700px) { .safe-spend-stat { flex-direction:column; align-items:flex-start; padding:9px; gap:5px; } }
+@media(max-width:420px) { .safe-spend-stats { grid-template-columns:1fr; gap:6px; } .safe-spend-stat { flex-direction:row; align-items:center; padding:7px 10px; } .safe-spend-stat > span:last-child { display:flex; align-items:center; flex:1; justify-content:space-between; flex-wrap:wrap; gap:3px 8px; } .safe-spend-stat b { font-size:13px; } }
+.home-modules { container-type:inline-size; }
+.page .home-modules.card .home-modules-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.home-module > span:last-child { min-width:0; overflow-wrap:anywhere; }
+@container(min-width:420px) { .page .home-modules.card .home-modules-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }

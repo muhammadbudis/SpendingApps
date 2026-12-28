@@ -34,6 +34,7 @@ const server = http.createServer((req, res) => {
     await p.goto(origin + '/index.html#budgets');
     await p.waitForSelector('#bp-add');
     assert.equal(await p.locator('.bp-empty').count(), 1);
+    assert.equal(await p.locator('#bp-allocation').isVisible(),false);
     await p.locator('#bp-funds').fill('4000000');
     await p.locator('#bp-starter').click();
     assert.equal(await p.locator('#bp-rows [data-row]').count(),3);
@@ -59,6 +60,8 @@ const server = http.createServer((req, res) => {
     });
     const total = async () => (await p.locator('#bp-total').textContent()).replace(/\D/g,'');
     assert.equal(await total(), '3000000');
+    assert.match(await p.locator('#bp-allocation-note').innerText(),/Dana belum diisi/);
+    assert.equal(await p.locator('[data-bp-segment=expense]').evaluate(e=>e.style.flexBasis),'100%');
     // Currency input focus uses the same single underline as transactions.
     await p.locator('#bp-funds').focus();
     const fieldStyle = await p.locator('#bp-funds').evaluate(el=>{
@@ -75,15 +78,20 @@ const server = http.createServer((req, res) => {
     assert.equal(await p.locator('#bp-amount-0').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
     await p.locator('#bp-funds').fill('2000000');
     assert.match(await p.locator('#bp-live-label').textContent(), /Melebihi dana/);
+    assert.equal(await p.locator('#bp-allocation').getAttribute('data-state'),'over');
+    assert.match(await p.locator('#bp-allocation-note').innerText(),/Melebihi dana/);
     assert.equal(await p.locator('#bp-live-balance').evaluate(el => el.classList.contains('is-over')),true);
     await p.locator('#bp-funds').fill('4000000');
     assert.match(await p.locator('#bp-live-value').textContent(), /1\.000\.000/);
+    assert.equal(await p.locator('[data-bp-segment=remaining]').evaluate(e=>e.style.flexBasis),'25%');
+    assert.match(await p.locator('#bp-allocation-note').innerText(),/75%/);
     console.log('AFTER FILL',await p.locator('#bp-funds').inputValue(), await p.locator('#bp-status').textContent(), await p.locator('#bp-remaining').textContent()); await p.waitForFunction(() => document.querySelector('#bp-remaining').textContent.includes('1.000.000'),null,{timeout:5000});
     // Draft survives month navigation with grouped amounts intact.
     await p.locator('#bpbar select').selectOption('2026-11');
     await p.locator('#bpbar select').selectOption('2026-12');
     assert.equal(await p.locator('#bp-funds').inputValue(), '4.000.000');
     await p.locator('#bp-amount-0').fill('-100');
+    assert.equal(await p.locator('#bp-allocation').isVisible(),false);
     await p.locator('.bp-save').click();
     assert.match(await p.locator('#bp-error').textContent(), /lebih dari 0/);
     assert.equal(await p.evaluate(async () => (await import('/js/core/db.js')).getKV('mbudgets').then(v => v['2026-12']['Kebutuhan::Makan & minum'])),1500000);
@@ -103,6 +111,7 @@ const server = http.createServer((req, res) => {
     await p.locator('#bp-amount-4').fill('500000');
     assert.equal(await total(),'3500000');
     assert.match(await p.locator('#bp-saving').textContent(),/500\.000/);
+    assert.equal(await p.locator('[data-bp-segment=savings]').evaluate(e=>e.style.flexBasis),'12.5%');
     assert.equal(await p.locator('#bp-save-quick').isVisible(),true);
     await p.locator('#bp-save-quick').click();
     await p.waitForFunction(() => document.querySelector('#bp-reset').hidden);
@@ -190,6 +199,16 @@ const server = http.createServer((req, res) => {
     assert.equal(await p.locator('#bp-couple-review').isEnabled(),true);
     assert.match(await p.locator('#bp-debt-total').textContent(),/2\.000\.000/);
     assert.match(await p.locator('#bp-giving').textContent(),/500\.000/);
+    assert.equal(await p.locator('[data-bp-segment=debt]').evaluate(e=>e.style.flexBasis),'20%');
+    assert.equal(await p.locator('[data-bp-segment=giving]').evaluate(e=>e.style.flexBasis),'5%');
+    await p.locator('#hide-btn').click();
+    assert.equal(await p.locator('#bp-allocation').isVisible(),false);
+    assert.equal(await p.locator('[data-bp-segment=expense]').evaluate(e=>e.style.flexBasis),'0%');
+    await p.locator('#hide-btn').click();
+    assert.equal(await p.locator('#bp-allocation').isVisible(),true);
+    await p.emulateMedia({reducedMotion:'reduce'});
+    assert.ok(await p.locator('[data-bp-segment=expense]').evaluate(e=>parseFloat(getComputedStyle(e).transitionDuration)<=0.0001),'Reduced motion removes noticeable transitions');
+    await p.emulateMedia({reducedMotion:'no-preference'});
     await p.reload(); await p.waitForSelector('#bp-add');
     assert.equal(await p.locator('#bp-debt').inputValue(),'2.000.000');
     assert.equal(await p.locator('#bp-funds').inputValue(),'10.000.000');

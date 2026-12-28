@@ -44,10 +44,10 @@ export function quickTemplates(limit = 6) {
 
 const reviewCopy = (id, en) => lang === 'en' ? en : id;
 const reviewDate = d => new Date(d + 'T12:00:00').toLocaleDateString(locale(), { day:'numeric', month:'short', year:'numeric' });
-function weekTotal(period, label) {
+function weekTotal(period, label, scale, current=false) {
   return `<div class="week-stat"><small>${label}</small><b>${period.recordedDays ? money(period.total) : reviewCopy('Belum tercatat','No records')}</b>
     <span>${esc(reviewDate(period.start))} – ${esc(reviewDate(period.end))}</span>
-    <span>${period.count} ${reviewCopy('pengeluaran tercatat','recorded expenses')} · ${period.recordedDays}/7 ${reviewCopy('hari dicatat','days recorded')}</span></div>`;
+    ${scale? `<div class="week-bar" aria-hidden="true"><i class="${current?'current':'previous'}" style="width:${Math.min(100,period.total/scale*100)}%"></i></div>` : ''}<span>${period.count} ${reviewCopy('pengeluaran tercatat','recorded expenses')} · ${period.recordedDays}/7 ${reviewCopy('hari dicatat','days recorded')}</span></div>`;
 }
 function actionHtml(a) {
   const name = esc(tr(a.name || ''));
@@ -72,7 +72,8 @@ function actionHtml(a) {
     savingCheck: [reviewCopy('Tinjau target tabungan', 'Review your savings target'),
       reviewCopy(`Target ${name} masih kurang ${amount}. Sisihkan hanya jika kebutuhan dan cicilan aman.`, `${name} is ${amount} short of its target. Set aside funds only if essentials and repayments are covered.`)],
   })[a.kind];
-  return `<a class="week-action" href="${href}" ${budgetLink ? '' : 'data-week-tx'}><span><b>${title}</b><small>${text}</small></span>${ic('right')}</a>`;
+  const icon=a.kind==='budgetOver'?'alert':a.kind.startsWith('debt')?'clock':a.kind==='savingCheck'?'piggy':budgetLink?'target':'list';
+  return `<a class="week-action" data-kind="${a.kind}" href="${href}" ${budgetLink ? '' : 'data-week-tx'}><i class="week-action-icon">${ic(icon)}</i><span><b>${title}</b><small>${text}</small></span>${ic('right')}</a>`;
 }
 function reviewHtml(asOf) {
   const review = reviewWeek(state.items, asOf);
@@ -88,6 +89,7 @@ function reviewHtml(asOf) {
     assets:state.assets, debtPlan:state.budgetDebtPlans[month] || 0, alertAt:state.settings.alertAt
   });
   const hidden = isHidden();
+  const scale = !hidden && current.recordedDays && previous.recordedDays ? Math.max(current.total,previous.total) : 0;
   const comparison = change == null
     ? reviewCopy('Belum cukup catatan pengeluaran untuk membandingkan kedua periode.', 'Not enough recorded expenses to compare the two windows.')
     : change === 0 ? reviewCopy('Total pengeluaran tercatat sama.', 'Recorded expense totals are the same.')
@@ -95,7 +97,7 @@ function reviewHtml(asOf) {
   return `<details id="week-review" class="weekly-review">
     <summary>${reviewCopy('Tinjau 7 hari terakhir','Review the last 7 days')}</summary>
     <div class="week-body">
-      <div class="week-totals">${weekTotal(current,reviewCopy('7 hari terakhir','Last 7 days'))}${weekTotal(previous,reviewCopy('7 hari sebelumnya','Previous 7 days'))}</div>
+      <div class="week-totals">${weekTotal(current,reviewCopy('7 hari terakhir','Last 7 days'),scale,true)}${weekTotal(previous,reviewCopy('7 hari sebelumnya','Previous 7 days'),scale)}</div>
       <p class="small muted">${reviewCopy('Hanya berdasarkan transaksi yang dicatat. Hari ini mungkin belum lengkap. Transfer, saldo awal, dan penyesuaian utang/saldo tidak dihitung sebagai belanja.', 'Based on recorded transactions only. Today may be incomplete. Transfers, opening balances and debt/balance adjustments are not counted as spending.')}</p>
       ${hidden ? `<p class="small muted">${reviewCopy('Tampilkan nominal untuk melihat perbandingan, kategori terbesar, dan langkah berikutnya.', 'Show amounts to see the comparison, top category and next steps.')}</p>`
         : `<p class="week-comparison">${comparison}</p>

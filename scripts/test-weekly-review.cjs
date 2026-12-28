@@ -65,6 +65,8 @@ const server=http.createServer(preview);
     assert.equal(digits(await stats.nth(0).locator('b').textContent()),'230000');
     assert.equal(digits(await stats.nth(1).locator('b').textContent()),'115000');
     assert.match(await review.locator('.week-comparison').textContent(),/lebih tinggi/);
+    assert.deepEqual(await review.locator('.week-bar i').evaluateAll(els=>els.map(e=>e.style.width)),['100%','50%']);
+    assert.equal(await review.locator('.week-action[data-kind=budgetOver] .week-action-icon').count(),1);
     assert.match(await review.locator('.week-largest').textContent(),/Kebutuhan/);
     assert.equal(digits(await review.locator('.week-largest strong').textContent()),'200000');
     assert.match(await review.locator('.week-actions').textContent(),/anggaran yang terlampaui/);
@@ -82,7 +84,7 @@ const server=http.createServer(preview);
     // The same amount-privacy control rerenders the view. None of the financial details or rankings is exposed.
     await p.locator('#hide-btn').click();
     if(!(await review.evaluate(el=>el.open)))await review.locator('summary').click();
-    assert.equal(await review.locator('.week-comparison,.week-largest,.week-actions').count(),0);
+    assert.equal(await review.locator('.week-comparison,.week-largest,.week-actions,.week-bar').count(),0);
     assert.equal(await review.locator('.hidden-amt').count(),2);
     const hidden=await review.innerText();
     for(const secret of ['230.000','115.000','200.000','150.000','Kebutuhan','Keinginan'])assert.ok(!hidden.includes(secret),secret);
