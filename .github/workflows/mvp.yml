@@ -29,20 +29,44 @@ jobs:
           node scripts/audit-mvp.mjs --strict
           node --test billing/test.mjs billing/sumopod.test.mjs billing/telegram.test.mjs waitlist-worker/worker.test.mjs
       - run: npm install --prefix "$RUNNER_TEMP/browser" --no-fund --no-audit playwright@1.66.1
-      - run: |
-          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
-          node scripts/test-support-ui.cjs
-          node scripts/test-mvp.cjs
-          node scripts/test-budget-planner.cjs
-          node scripts/test-quick-transaction.cjs
-          node scripts/test-weekly-review.cjs
-          node scripts/test-safe-spend.cjs
-          node scripts/test-landing-simulator.cjs
-          node scripts/test-shared-wallet.cjs
-          node scripts/test-telegram-ui.cjs
-          node scripts/test-monetization.cjs
-          node scripts/test-sandbox-billing.cjs
-          node scripts/test-backup.cjs scripts/fixture-v3.json
+      - name: Configure browser test dependencies
+        run: echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+      - name: scripts/test-support-ui.cjs
+        if: success() || failure()
+        run: node scripts/test-support-ui.cjs
+      - name: scripts/test-mvp.cjs
+        if: success() || failure()
+        run: node scripts/test-mvp.cjs
+      - name: scripts/test-budget-planner.cjs
+        if: success() || failure()
+        run: node scripts/test-budget-planner.cjs
+      - name: scripts/test-quick-transaction.cjs
+        if: success() || failure()
+        run: node scripts/test-quick-transaction.cjs
+      - name: scripts/test-weekly-review.cjs
+        if: success() || failure()
+        run: node scripts/test-weekly-review.cjs
+      - name: scripts/test-safe-spend.cjs
+        if: success() || failure()
+        run: node scripts/test-safe-spend.cjs
+      - name: scripts/test-landing-simulator.cjs
+        if: success() || failure()
+        run: node scripts/test-landing-simulator.cjs
+      - name: scripts/test-shared-wallet.cjs
+        if: success() || failure()
+        run: node scripts/test-shared-wallet.cjs
+      - name: scripts/test-telegram-ui.cjs
+        if: success() || failure()
+        run: node scripts/test-telegram-ui.cjs
+      - name: scripts/test-monetization.cjs
+        if: success() || failure()
+        run: node scripts/test-monetization.cjs
+      - name: scripts/test-sandbox-billing.cjs
+        if: success() || failure()
+        run: node scripts/test-sandbox-billing.cjs
+      - name: scripts/test-backup.cjs scripts/fixture-v3.json
+        if: success() || failure()
+        run: node scripts/test-backup.cjs scripts/fixture-v3.json
   rules:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.RAGAD_TEST_RULES == 'true'
     runs-on: ubuntu-latest
