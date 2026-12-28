@@ -19,18 +19,20 @@
   <link rel="stylesheet" href="./css/landing.css">
   <link rel="stylesheet" href="./css/support.css">
   <link rel="stylesheet" href="./css/waitlist.css">
+  <link rel="stylesheet" href="./css/pricing-polish.css">
 </head>
-<body>
+<body class="pricing-page">
   <a class="skip-link" href="#konten">Lewati ke konten</a>
   <header class="lp-header">
     <div class="lp-wrap lp-header-inner">
-      <a class="lp-brand" href="./paket.html" aria-label="Ragad, beranda">
+      <a class="lp-brand" href="./landing.html" aria-label="Ragad, beranda">
         <img src="./assets/icons/icon.svg" alt="" width="40" height="40">
         <span>Ragad</span>
       </a>
       <nav class="lp-nav" aria-label="Navigasi halaman">
-        <a href="#fitur">Fitur</a>
         <a href="#paket">Harga</a>
+        <a href="#fitur">Fitur</a>
+        <a href="#demo">Demo</a>
         <a href="#faq">FAQ</a>
 
       </nav>
@@ -46,48 +48,111 @@
   </header>
 
   <main id="konten">
-    <section class="lp-hero">
-      <div class="lp-wrap lp-hero-grid">
-        <div class="lp-hero-copy">
-          <p class="lp-eyebrow"><span></span> Keuangan keluarga Indonesia</p>
-          <h1>Belanja hari ini,<br><em>tetap bisa berbagi.</em></h1>
-          <p class="lp-lead">Pantau sisa anggaran harian dan catat banyak transaksi sekaligus di web. Dengan Premium, jadwalkan tagihan rutin dan hitung zakat keluarga.</p>
-          <div class="lp-actions">
-            <a class="lp-button" href="#demo">Coba demo gratis <span aria-hidden="true">→</span></a>
-            <a class="lp-button lp-button-quiet" href="#paket">Bandingkan paket</a>
-          </div>
-          <p class="lp-hero-note">Demo tanpa akun · Bisa dicoba di ponsel dan laptop</p>
+    <section class="lp-section lp-pricing pricing-intro" id="paket">
+      <div class="lp-wrap">
+        <div class="pricing-heading">
+          <p class="lp-eyebrow">Paket sekali bayar</p>
+          <h1>Mulai gratis. <em>Naik paket saat perlu.</em></h1>
+          <p>Atur uang sehari-hari, pantau tujuan keluarga, dan siapkan zakat sesuai kebutuhanmu.</p>
+          <div class="pricing-status"><span class="pricing-status-dot" aria-hidden="true"></span><strong>Pembelian belum dibuka</strong><span>Basic dan Premium masih rencana paket. Gratis tersedia selama beta.</span></div>
         </div>
-
-        <figure class="lp-film">
-          <video controls muted playsinline preload="none" width="1280" height="800"
-            poster="./assets/ragad-3d.jpg" src="./assets/ragad-3d.mp4"
-            aria-label="Video 3D Ragad dalam bahasa Indonesia">
-            <a href="./assets/ragad-3d.mp4">Video 3D Ragad dalam bahasa Indonesia</a>
-          </video>
-          <figcaption>
-            <details><summary>Fitur dalam video</summary>
-              <ol>
-                <li>Sisa Rp450.000 untuk 7 hari memberi patokan belanja Rp64.285 per hari.</li>
-                <li>Di web, tempel transaksi dari Excel atau CSV dan periksa total sebelum menyimpan.</li>
-                <li>Premium mencatat tagihan terjadwal saat aplikasi aktif atau dibuka kembali.</li>
-                <li>Hitung zakat fitrah per anggota keluarga dan simpan riwayat pembayaran dengan Premium.</li>
-              </ol>
-            </details>
-            <span>Video 3D · 20 detik</span>
-          </figcaption>
-        </figure>
+        <nav class="pricing-jump" aria-label="Paket pilihan"><a href="#gratis">Gratis</a><a href="#basic">Basic</a><a href="#premium">Premium</a><a href="#fitur">Bandingkan</a></nav>
+        <div class="lp-plan-grid pricing-cards">
+          <article class="lp-plan pricing-card" data-tier="free" id="gratis">
+            <div class="pricing-tier"><p class="lp-plan-label">Gratis</p><span class="pricing-badge">Tersedia</span></div>
+            <h2>Mulai mencatat</h2>
+            <p class="lp-plan-price" data-price="free">Rp0</p>
+            <p class="pricing-price-meta">Tanpa tagihan</p><small class="pricing-regular">Untuk satu akun</small>
+            <a href="./index.html?start=1" class="lp-button pricing-primary">Mulai gratis</a>
+            <a href="./index.html?demo=1" class="pricing-secondary">Coba demo gratis</a>
+            <p class="pricing-card-desc">Untuk membangun kebiasaan mencatat dan menjaga anggaran sehari-hari.</p>
+            <ul><li>Transaksi manual</li><li>Anggaran per kategori</li><li>Saldo dan kalender transaksi</li><li>Nisab, haul dan catatan ZIS</li><li>Impor dan ekspor catatan</li></ul>
+          </article>
+          <article class="lp-plan pricing-card" data-tier="basic" id="basic">
+            <div class="pricing-tier"><p class="lp-plan-label">Basic</p><span class="pricing-badge">Rencana harga</span></div>
+            <h2>Rencana dan target</h2>
+            <p class="lp-plan-price" data-price="basic">Rp29.000</p>
+            <p class="pricing-price-meta">Sekali bayar untuk versi yang dibeli.</p>
+            <small class="pricing-regular">Rencana harga reguler Rp39.000</small>
+            <a class="lp-button pricing-primary" href="./paket.html?plan=basic#waitlist">Kabari saat dibuka</a>
+            <button type="button" class="pricing-secondary" data-order="Basic">Lihat detail Basic</button>
+            <p class="pricing-card-desc">Untuk memahami pengeluaran dan menyiapkan tabungan keluarga.</p>
+            <ul><li>Semua fitur Gratis</li><li>Laporan dan target tabungan</li></ul>
+          </article>
+          <article class="lp-plan lp-plan-premium pricing-card" id="premium" data-tier="premium">
+            <div class="pricing-tier"><p class="lp-plan-label">Premium</p><span class="pricing-badge">Rencana harga</span></div>
+            <h2>Otomasi dan zakat keluarga</h2>
+            <p class="lp-plan-price" data-price="premium">Rp49.000</p>
+            <p class="pricing-price-meta">Sekali bayar untuk versi yang dibeli.</p>
+            <small class="pricing-regular">Rencana harga reguler Rp59.000</small>
+            <a class="lp-button pricing-primary" href="./paket.html?plan=premium#waitlist">Kabari saat dibuka</a>
+            <button type="button" class="pricing-secondary" data-order="Premium">Lihat detail Premium</button>
+            <p class="pricing-card-desc">Untuk merencanakan kewajiban rutin dan zakat keluarga.</p>
+            <ul><li>Semua fitur Basic</li><li>Agenda dan jurnal keluarga</li><li>Aturan otomasi tagihan saat aplikasi aktif atau dibuka kembali</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li></ul>
+          </article>
+        </div>
+        <p class="pricing-offer-note">Harga perkenalan direncanakan untuk 7 hari setelah pembelian resmi dibuka. Belum ada tanggal pembukaan yang diumumkan.</p>
+        <div class="pricing-assurance" aria-label="Informasi paket">
+          <div><span class="pricing-assurance-icon" aria-hidden="true">&#10003;</span><p><strong>Bukan langganan bulanan</strong><span>Harga rencana berlaku untuk versi yang dibeli.</span></p></div>
+          <div><span class="pricing-assurance-icon" aria-hidden="true">&#10003;</span><p><strong>Tanpa kewajiban membeli</strong><span>Notifikasi peluncuran bukan pesanan.</span></p></div>
+          <div><span class="pricing-assurance-icon" aria-hidden="true">&#10003;</span><p><strong>Akses pengguna lama tetap berlaku</strong><span>Rencana paket untuk pengguna baru.</span></p></div>
+        </div>
+        <section class="pricing-comparison" id="fitur" aria-labelledby="compare-heading">
+          <div class="pricing-comparison-heading">
+            <p class="lp-eyebrow">Bandingkan paket</p>
+            <h2 id="compare-heading">Fitur setiap paket</h2>
+            <p>Fitur Basic dan Premium di bawah merupakan rencana akses saat pembelian dibuka.</p>
+          </div>
+          <div class="pricing-table-wrap">
+            <table class="pricing-table" aria-labelledby="compare-heading">
+              <thead><tr><th scope="col">Fitur</th><th scope="col">Gratis</th><th scope="col">Basic</th><th scope="col">Premium</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Dompet, transaksi, dan anggaran</th><td class="included">Ya</td><td class="included">Ya</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Impor dan ekspor catatan</th><td class="included">Ya</td><td class="included">Ya</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Nisab, haul dan catatan ZIS</th><td class="included">Ya</td><td class="included">Ya</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Simulasi belanja dasar</th><td class="included">Ya</td><td class="included">Ya</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Laporan dan target tabungan</th><td class="excluded">Tidak</td><td class="included">Ya</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Agenda dan jurnal keluarga</th><td class="excluded">Tidak</td><td class="excluded">Tidak</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Zakat fitrah keluarga</th><td class="excluded">Tidak</td><td class="excluded">Tidak</td><td class="included">Ya</td></tr>
+                <tr><th scope="row">Aturan otomasi</th><td class="excluded">Tidak</td><td class="excluded">Tidak</td><td class="included">Ya</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pricing-access-notes">
+            <p><strong>AI Ragad:</strong> <span>Uji coba 5 koin bagi akun baru saat masuk. Top-up belum dibuka.</span></p>
+            <p><strong>Keuangan pasangan:</strong> <span>Sinkronisasi antaranggota keluarga belum tersedia. Agenda keluarga bukan akses bersama antar akun.</span></p>
+          </div>
+        </section>
+        <div class="wl-section" id="waitlist">
+          <div class="waitlist-card">
+            <p class="pricing-overline">Notifikasi peluncuran</p>
+            <h3>Kabari saya saat pembelian dibuka</h3>
+            <p>Daftarkan minatmu untuk menerima kabar peluncuran lewat email. Tidak ada tagihan atau kewajiban membeli.</p>
+            <form class="waitlist-form" id="waitlist-form" novalidate>
+              <div class="waitlist-row">
+                <label class="waitlist-field" for="waitlist-email">Alamat email
+                  <input id="waitlist-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="nama@email.com" required>
+                </label>
+                <label class="waitlist-field" for="waitlist-plan">Paket minat
+                  <select id="waitlist-plan" name="plan">
+                    <option value="both">Basic &amp; Premium</option>
+                    <option value="basic">Basic (Rp29.000 rencana promo)</option>
+                    <option value="premium">Premium (Rp49.000 rencana promo)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="pricing-verification">
+                <div id="waitlist-turnstile" aria-label="Verifikasi keamanan"></div>
+                <button type="submit" class="lp-button" id="waitlist-submit">Daftar notifikasi peluncuran</button>
+              </div>
+              <p class="waitlist-msg" id="waitlist-msg" role="status" aria-live="polite" hidden></p>
+            </form>
+            <p class="waitlist-note">Dilindungi Cloudflare Turnstile. Kami hanya menyimpan email dan pilihan paketmu untuk kabar peluncuran — lihat <a href="./privasi.html">Kebijakan Privasi</a> &amp; <a href="./syarat.html">Syarat</a>.</p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="lp-section story" id="fitur"><div class="lp-wrap">
-      <div class="lp-section-heading"><p class="lp-eyebrow">Anggaran harian</p><h2>Belanja hari ini, dengan hitungan sampai akhir bulan.</h2></div>
-      <div class="story-grid"><div class="story-ledger" aria-label="Contoh anggaran belanja">
-        <p>Contoh anggaran dapur</p><dl><div><dt>Jatah minggu ini</dt><dd>Rp500.000</dd></div><div><dt>Belanja sayur dan lauk</dt><dd>− Rp50.000</dd></div><div><dt>Sisa untuk 7 hari</dt><dd>Rp450.000</dd></div></dl>
-        <strong>Rp64.285 <small>/ hari</small></strong></div>
-        <div class="story-copy"><h3>Dari struk belanja ke sisa anggaran.</h3><p>Pindai struk atau masukkan nominal sendiri. Setelah transaksi tersimpan, Ragad menghitung ulang patokan belanja per hari dari anggaran yang tersisa.</p>
-        <h3>Pisahkan uang belanja dan tabungan.</h3><p>Lihat kebutuhan, keinginan, dan tabungan dalam tiga pos. Pantau setoran untuk target keluarga dari bulan ke bulan.</p><a class="lp-text-link" href="#demo">Coba hitung dengan angka Anda →</a></div>
-      </div></div></section>
     <section class="lp-section" id="demo">
       <div class="lp-wrap">
         <div class="lp-section-heading"><p class="lp-eyebrow">Demo interaktif</p>
@@ -122,64 +187,6 @@
         </div>
       </div>
     </section>
-    <section class="lp-section lp-pricing" id="paket">
-      <div class="lp-wrap">
-        <div class="lp-section-heading">
-          <p class="lp-eyebrow">Paket sekali bayar</p>
-          <h2>Satu kali bayar. Pilih sesuai kebutuhan keluarga.</h2>
-          <p>Pembelian belum dibuka. Harga perkenalan direncanakan untuk 7 hari pertama. Selama beta, gunakan Gratis untuk satu akun. Sinkronisasi antaranggota keluarga belum tersedia.</p>
-        </div>
-        <div class="lp-plan-grid">
-          <article class="lp-plan">
-            <p class="lp-plan-label">Gratis</p><h3>Mulai mencatat</h3>
-            <p class="lp-plan-price" data-price="free">Rp0</p>
-            <ul><li>Transaksi manual</li><li>Anggaran per kategori</li><li>Saldo dan kalender transaksi</li><li>Nisab, haul dan catatan ZIS</li></ul>
-            <a href="./index.html?start=1" class="lp-button">Mulai gratis</a>
-          </article>
-          <article class="lp-plan">
-            <p class="lp-plan-label">Basic</p><h3>Catatan harian</h3>
-            <p class="lp-plan-price" data-price="basic">Rp29.000</p><small>Rencana harga reguler Rp39.000</small>
-            <p>Untuk mengatur uang belanja dan target tabungan.</p>
-            <ul><li>Catat transaksi dan atur anggaran</li><li>Pantau target tabungan dan laporan</li><li>Impor dan ekspor catatan</li></ul>
-          <button type="button" class="lp-button" data-order="Basic">Lihat detail Basic</button>
-          </article>
-          <article class="lp-plan lp-plan-premium" id="premium">
-            <p class="lp-plan-label">Premium</p><h3>Otomasi dan zakat keluarga</h3>
-            <p class="lp-plan-price" data-price="premium">Rp49.000</p><small>Rencana harga reguler Rp59.000</small>
-            <p>Tambah Rp20.000 untuk merencanakan zakat keluarga dan melihat peluang hemat.</p>
-            <ul><li>Semua fitur Basic</li><li>Aturan tanpa batas untuk tagihan rutin, pengingat, dan pencatatan otomatis saat aplikasi aktif</li><li>Zakat fitrah per anggota keluarga, dalam beras atau rupiah</li></ul>
-          <a class="lp-text-link" href="./index.html?start=1#advisor">Coba AI Ragad →</a>
-            <button type="button" class="lp-button" data-order="Premium">Lihat detail Premium</button>
-          </article>
-        </div>
-        <p class="lp-plan-note">Asisten AI tersedia sebagai uji coba dengan 5 koin saat masuk; top-up belum dibuka.</p>
-        <div class="wl-section" id="waitlist">
-          <div class="waitlist-card">
-            <h3>Kabari saya saat harga perkenalan dibuka</h3>
-            <p>Daftar sekali untuk menerima email saat pembelian resmi Ragad dibuka (Basic &amp; Premium, promo 7 hari pertama). Tidak ada tagihan atau kewajiban membeli.</p>
-            <form class="waitlist-form" id="waitlist-form" novalidate>
-              <div class="waitlist-row">
-                <label class="waitlist-field" for="waitlist-email">Alamat email
-                  <input id="waitlist-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="nama@email.com" required>
-                </label>
-                <label class="waitlist-field" for="waitlist-plan">Paket minat
-                  <select id="waitlist-plan" name="plan">
-                    <option value="both">Basic &amp; Premium</option>
-                    <option value="basic">Basic (Rp29.000 promo)</option>
-                    <option value="premium">Premium (Rp49.000 promo)</option>
-                  </select>
-                </label>
-              </div>
-              <div id="waitlist-turnstile" aria-label="Verifikasi keamanan"></div>
-              <p class="waitlist-msg" id="waitlist-msg" role="status" aria-live="polite" hidden></p>
-              <button type="submit" class="lp-button" id="waitlist-submit">Daftar notifikasi promo</button>
-            </form>
-            <p class="waitlist-note">Dilindungi Cloudflare Turnstile. Kami hanya menyimpan email dan pilihan paketmu untuk kabar peluncuran — lihat <a href="./privasi.html">Kebijakan Privasi</a> &amp; <a href="./syarat.html">Syarat</a>.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="lp-section lp-faq" id="faq">
       <div class="lp-wrap">
         <div class="lp-section-heading">
@@ -187,12 +194,16 @@
           <h2>Sebelum mulai</h2>
         </div>
         <div class="lp-faq-grid">
+          <details><summary>Kapan Basic dan Premium tersedia?</summary><p>Belum ada tanggal pembukaan yang diumumkan. Daftar notifikasi jika ingin menerima kabar; pendaftaran bukan pemesanan.</p></details>
+          <details><summary>Apakah ini langganan bulanan?</summary><p>Tidak. Harga rencana sekali bayar untuk versi yang dibeli, bukan biaya bulanan.</p></details>
+          <details><summary>Apakah saya harus membayar untuk mencoba?</summary><p>Tidak. Demo bisa dicoba tanpa akun, dan Gratis tersedia selama beta.</p></details>
+          <details><summary>Bisakah anggaran dibagi dengan pasangan?</summary><p>Sinkronisasi antaranggota keluarga belum tersedia. Agenda keluarga pada Premium bukan akses bersama antar akun.</p></details>
           <details><summary>Apakah Ragad bisa dipakai di ponsel?</summary><p>Ya. Ragad berjalan di browser dan tampil menyesuaikan layar ponsel maupun komputer. Browser yang mendukung instalasi web app juga dapat menambahkannya ke layar utama.</p></details>
           <details><summary>Bisakah saya mulai tanpa login?</summary><p>Ya. Pilih “Mulai di perangkat ini” untuk menyimpan data di perangkat Anda. Gunakan fitur ekspor dan impor untuk mengelola atau memindahkan catatan.</p></details>
           <details><summary>Bagaimana memakai data di perangkat lain?</summary><p>Gunakan ekspor cadangan dan impor kembali pada perangkat tujuan.</p></details>
           <details><summary>Apakah Ragad terhubung langsung ke rekening bank?</summary><p>Tidak. Catat transaksi sendiri atau impor file yang didukung. Ragad tidak meminta ID maupun kata sandi rekening bank.</p></details>
           <details><summary>Apakah transaksi lama bisa diimpor?</summary><p>Ya. Ragad menerima file Excel atau CSV. Siapkan kolom tanggal, tipe transaksi, dan jumlah. Kolom lainnya opsional.</p></details>
-          <details><summary>Apakah biaya Saran AI sudah termasuk?</summary><p>Asisten AI sudah terintegrasi langsung di Ragad tanpa perlu kode API sendiri. Setiap akun baru mendapat 5 koin gratis (1 pertanyaan = 1 koin). Jika koin habis, paket top-up koin akan segera tersedia setelah peluncuran resmi.</p></details>
+          <details><summary>Apakah biaya Saran AI sudah termasuk?</summary><p>Asisten AI sudah terintegrasi langsung di Ragad tanpa perlu kode API sendiri. Setiap akun baru mendapat 5 koin gratis (1 pertanyaan = 1 koin). Top-up koin belum dibuka.</p></details>
         </div>
       </div>
     </section>
