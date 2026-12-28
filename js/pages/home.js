@@ -11,12 +11,15 @@ import { hasAutomation, hasAdvisor, requiredPlan } from '../config/edition.js';
 import { demo } from '../config/demo.js';
 import { routePlan } from '../config/catalog.js';
 import { safeDailySpend, spendingHorizon } from '../features/safe-spend.js';
+import { PAYDAY_OPTIONS, normalizePayday } from '../features/daily.js';
+import { render, toast } from '../ui/shell.js';
+import { telegramAvailabilityText } from '../features/telegram.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
 import { lang, locale, t as tr } from '../core/i18n.js';
 import { walletIcon, shiftDay, daysInMonth, money, monthName, shiftMonth, today, isHidden, toggleHidden } from '../core/format.js';
 import { periodFor } from '../core/periods.js';
-import { allWallets, isExpense, monthStats, state } from '../core/state.js';
+import { allWallets, isExpense, monthStats, saveSettings, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { alertMonth, alertRows } from '../features/budget-alerts.js';
 import { budgetRowHtml, budgetRows, groupRows, groupType } from '../features/budget-model.js';
@@ -46,9 +49,11 @@ function moduleLauncher() {
     <div class="card-head"><h2>${tr('Akses cepat')}</h2><a class="link" href="#more">${tr('Lainnya')} →</a></div>
     <div class="home-modules-grid">${HOME_MODULES.map(([route, icon, label, tone]) => {
       const need = demo ? routePlan(route,'free') : requiredPlan(route, state.startedFree);
-      const badge = need ? `<span class="mod-lock" title="${esc(need)}" aria-label="${esc(need)}">${ic('lock')}</span>` : '';
+      const status=route==='integrations'&&telegramAvailabilityText();
+      const comingSoon=status&&status.includes(local('Segera hadir','Coming soon'));
+      const badge = comingSoon ? `<span class="mod-lock" title="${esc(status)}" aria-label="${esc(status)}">${ic('clock')}</span>` : need ? `<span class="mod-lock" title="${esc(need)}" aria-label="${esc(need)}">${ic('lock')}</span>` : '';
       return `<a class="home-module tone-${tone}" href="#${route}">
-        <span class="home-module-icon">${ic(icon)}${badge}</span><span>${tr(label)}</span>
+        <span class="home-module-icon">${ic(icon)}${badge}</span><span>${tr(label)}${comingSoon?`<small class="home-module-status">${local('Segera hadir','Coming soon')}</small>`:''}</span>
       </a>`;
     }).join('')}</div>
   </section>`;
@@ -79,9 +84,10 @@ function overview(ym) {
 const local = (id,en)=>lang==='en'?en:id;
 const spendDate = date=>new Date(date+'T12:00:00').toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'});
 function safeSpendCard(){
+  const payday=spendingHorizon(today(),state.settings.payday).payday;
   return `<section class="card safe-spend-card" id="safe-spend-card" aria-labelledby="safe-spend-title">
-    <header class="safe-spend-heading"><span class="safe-spend-icon">${ic('wallet')}</span><div><p>${local('Patokan belanja hari ini','Today’s spending guide')}</p><h2 id="safe-spend-title">${local('Berapa uang aman dibelanjakan sampai gajian?','How much can I spend until payday?')}</h2></div></header>
-    <div class="safe-spend-body" aria-live="polite">${local('Menghitung dari catatanmu…','Calculating from your records…')}</div>
+    <header class="safe-spend-heading"><span class="safe-spend-icon">${ic('wallet')}</span><div><p>${local('Patokan belanja harian','Daily spending guide')}</p><h2 id="safe-spend-title">${payday?local('Patokan belanja sampai gajian','Spending guide until payday'):local('Patokan belanja sampai akhir bulan','Spending guide until month end')}</h2></div></header>
+    <div class="safe-spend-body" aria-live="polite">${local('Menghitung dari catatanmu.','Calculating from your records.')}</div>
   </section>`;
 }
 
@@ -93,12 +99,32 @@ async function mountSafeSpend(page){
   const target = horizon.payday
     ? local(`Gajian berikutnya: ${spendDate(horizon.target)}`,`Next payday: ${spendDate(horizon.target)}`)
     : local(`Patokan akhir bulan: ${spendDate(horizon.target)}`,`Month-end guide: ${spendDate(horizon.target)}`);
-  const period = `<p class="safe-spend-period">${esc(target)} <span>· ${horizon.days} ${local('hari termasuk hari ini','days including today')}</span></p>`;
-  const links=(primaryRoute='budgets',primaryLabel=local('Atur anggaran','Edit budget'))=>`<div class="safe-spend-links"><a href="#${primaryRoute}" class="btn soft">${primaryLabel}${ic('right')}</a><a href="#settings" class="link">${local('Tanggal gajian & dompet cadangan','Payday & reserve wallets')}</a></div>`;
+  const period = `<p class="safe-spend-period">${esc(target)} <span>&middot; ${horizon.days} ${local('hari termasuk hari ini','days including today')}</span></p>`;
+  const cycleControl=`<details class="safe-spend-cycle"><summary>${local('Atur tanggal gajian','Set payday date')}</summary><label for="safe-spend-payday">${local('Tanggal gajian setiap bulan','Monthly payday date')}</label><select id="safe-spend-payday">${PAYDAY_OPTIONS.map(d=>`<option value="${d}" ${d===horizon.payday?'selected':''}>${d===0?local('Akhir bulan (bawaan)','Month end (default)'):d}</option>`).join('')}</select><small>${local('Tanggal 25–31 atau akhir bulan. Bulan pendek menyesuaikan otomatis.','Choose day 25–31 or month end. Shorter months adjust automatically.')}</small></details>`;
+  const bindCycle=()=>{
+    const select=card.querySelector('#safe-spend-payday');
+    if(!select)return;
+    select.onchange=async()=>{
+      if(workspaceKey()!==workspace||!card.isConnected)return;
+      const previous=state.settings.payday,value=normalizePayday(select.value);
+      if(value===normalizePayday(previous))return;
+      select.disabled=true;
+      state.settings.payday=value;
+      try {await saveSettings();}
+      catch {
+        if(workspaceKey()===workspace&&state.settings.payday===value)state.settings.payday=previous;
+        if(card.isConnected&&workspaceKey()===workspace){select.value=normalizePayday(previous);select.disabled=false;toast(local('Tanggal belum tersimpan. Coba lagi.','Payday could not be saved. Try again.'));}
+        return;
+      }
+      if(card.isConnected&&workspaceKey()===workspace)render();
+    };
+  };
+  const links=(primaryRoute='budgets',primaryLabel=local('Atur anggaran','Edit budget'))=>`<div class="safe-spend-links"><a href="#${primaryRoute}" class="btn soft">${primaryLabel}${ic('right')}</a>${demo?'':`<a href="#settings" class="link">${local('Dompet cadangan','Reserve wallets')}</a>`}</div>`;
   const showHidden=()=>{
     card.dataset.state="hidden";
-    body.innerHTML=`${period}<p class="safe-spend-limited">${local('Nominal disembunyikan.','Amounts hidden.')}</p><button type="button" id="safe-spend-reveal" class="btn soft">${local('Tampilkan nominal','Reveal amounts')}</button>`;
+    body.innerHTML=`${period}<p class="safe-spend-limited">${local('Nominal disembunyikan.','Amounts hidden.')}</p><button type="button" id="safe-spend-reveal" class="btn soft">${local('Tampilkan nominal','Reveal amounts')}</button>${cycleControl}`;
     card.querySelector('#safe-spend-reveal').onclick=toggleHidden;
+    bindCycle();
   };
   if(isHidden()){showHidden();return;}
   let rules;
@@ -118,7 +144,7 @@ async function mountSafeSpend(page){
   const disclaimer=`<p class="safe-spend-note">${local('Estimasi dari data tercatat, bukan jaminan. Cek saldo dan tagihan yang belum tercatat sebelum belanja. Pemasukan mendatang tidak diasumsikan tersedia.', 'An estimate from recorded data, not a guarantee. Check balances and unrecorded bills before spending. Future income is not assumed available.')}</p>`;
   if(plan.status!=='ready'){
     const msg={
-      budget:local('Buat anggaran belanja bulan ini dulu.','Set this month’s spending budget first.'),
+      budget:local('Buat anggaran belanja bulan ini dulu.',"Set this month's spending budget first."),
       wallet:local('Catat saldo awal atau pemasukan agar saldo dompet diketahui.','Record an opening balance or income so wallet funds are known.'),
       debt:local('Ada utang tanpa tenggat atau rencana cicilan. Lengkapi rencananya dulu untuk memperkirakan jatah belanja.','Debt has no due date or monthly repayment plan. Complete the plan before estimating spending.'),
       schedule:local('Jadwal tagihan belum dapat diperiksa. Coba buka kembali Beranda.','Bill schedules could not be checked. Reopen Home to try again.'),
@@ -132,21 +158,29 @@ async function mountSafeSpend(page){
       schedule:['automation',local('Periksa jadwal','Review schedules')],
       amount:['tx',local('Periksa transaksi','Review transactions')]
     })[plan.status]||['budgets',local('Atur anggaran','Edit budget')];
-    body.innerHTML=`${period}<div class="safe-spend-setup"><span class="safe-spend-state-icon">${ic('info')}</span><div><strong class="safe-spend-limited" id="safe-spend-amount">${local('Belum dapat dihitung','Not enough data')}</strong><p>${msg}</p></div></div>${links(route,label)}${disclaimer}`;
+    body.innerHTML=`${period}<div class="safe-spend-setup"><span class="safe-spend-state-icon">${ic('info')}</span><div><strong class="safe-spend-limited" id="safe-spend-amount">${local('Belum dapat dihitung','Not enough data')}</strong><p>${msg}</p></div></div>${links(route,label)}${cycleControl}${disclaimer}`;
+    bindCycle();
     return;
   }
   const line=(name,value)=>`<div><dt>${name}</dt><dd>${money(value)}</dd></div>`;
   card.dataset.state=plan.daily>0?'ready':'limited';
   const badge=plan.daily>0?local('Estimasi tersedia','Estimate available'):local('Perlu ditinjau','Review needed');
-  const stat=(icon,label,value)=>`<div class="safe-spend-stat"><span class="safe-spend-stat-icon">${ic(icon)}</span><span>${label}<b>${money(value)}</b></span></div>`;
+  const stat=(icon,label,value,caption='')=>`<div class="safe-spend-stat"><span class="safe-spend-stat-icon">${ic(icon)}</span><span>${label}<b>${money(value)}</b>${caption?`<small>${caption}</small>`:''}</span></div>`;
+  const cashLeft=Math.max(0,plan.cash-plan.reserves), budgetLeft=Math.max(0,plan.budgetLeft);
+  const equal=cashLeft===budgetLeft;
+  const basis=equal?local('Saldo setelah komitmen dan sisa anggaran sama','Balance after commitments and budget remaining are equal')
+    :budgetLeft<cashLeft?local('Sisa anggaran lebih kecil daripada saldo setelah komitmen','Budget remaining is lower than the balance after commitments')
+    :local('Saldo setelah komitmen lebih kecil daripada sisa anggaran','Balance after commitments is lower than budget remaining');
+  const billNotice=plan.bills===0?`<div class="safe-spend-bill-hint"><div><b>${local('Belum ada tagihan tercatat untuk dicadangkan','No recorded upcoming bills to reserve')}</b><small>${local('Bukan berarti tidak ada tagihan. Catat tagihan sebelum mengandalkan estimasi.','This does not mean there are no bills. Record them before relying on this estimate.')}</small></div><button class="btn soft" type="button" id="safe-spend-add-bill">${ic('plus')}${local('Tambah tagihan','Add bill')}</button></div>`:'';
   body.innerHTML=`${period}
     <div class="safe-spend-result-panel"><span class="safe-spend-status">${ic(plan.daily>0?'calc':'alert')}${badge}</span>
     <div class="safe-spend-result"><strong id="safe-spend-amount">${money(plan.daily)}</strong><span>/ ${local('hari','day')}</span></div></div>
+    ${cycleControl}
     <div class="safe-spend-stats">
-      ${stat('wallet',local('Dana untuk periode ini','Funds for this period'),plan.available)}
-      ${stat('shield',local('Cadangan komitmen','Commitment reserve'),plan.reserves)}
-      ${stat('target',local('Sisa batas anggaran','Remaining budget ceiling'),Math.max(0,plan.budgetLeft))}
+      ${stat('calc',local('Dasar hitungan','Calculation basis'),plan.available,basis)}
+      ${stat('shield',local('Cadangan tercatat','Recorded reserves'),plan.reserves,plan.reserves===0?local('Belum ada komitmen tercatat untuk dicadangkan','No recorded commitments to reserve'):'')}
     </div>
+    ${billNotice}
     <p class="safe-spend-caption">${plan.daily>0?local('Perkiraan batas belanja harian setelah menyisihkan komitmen yang tercatat.','Estimated daily spending limit after recorded commitments are set aside.'):local('Tidak ada ruang belanja harian dari saldo dan rencana tercatat. Tinjau kebutuhan serta komitmen dahulu.','Recorded balances and plans leave no daily spending room. Review essentials and commitments first.')}</p>
     <details class="safe-spend-detail"><summary>${local('Dari mana angka ini?','How is this calculated?')}</summary><dl>
       ${line(local('Saldo dompet yang dipakai','Eligible recorded wallet balance'),plan.cash)}
@@ -155,12 +189,19 @@ async function mountSafeSpend(page){
       ${line(local('Cadangan tabungan','Savings reserve'),plan.savingReserve)}
       ${line(local('Cadangan berbagi','Giving reserve'),plan.givingReserve)}
       ${plan.otherReserve?line(local('Penyesuaian terjadwal','Scheduled adjustments'),plan.otherReserve):''}
-      ${line(local('Saldo setelah komitmen','Balance after commitments'),Math.max(0,plan.cash-plan.reserves))}
-      ${line(local('Sisa batas anggaran belanja','Remaining spending budget ceiling'),Math.max(0,plan.budgetLeft))}
-      ${line(local('Dana untuk dibagi sampai gajian','Funds available until payday'),plan.available)}
+      ${equal?line(local('Saldo setelah komitmen = sisa batas anggaran','Balance after commitments = remaining budget'),cashLeft):
+        line(local('Saldo setelah komitmen','Balance after commitments'),cashLeft)+line(local('Sisa batas anggaran belanja','Remaining spending budget ceiling'),budgetLeft)}
       </dl><small>${local('Mengambil batas terendah antara sisa saldo dan anggaran, lalu dibagi jumlah hari. Dompet dana darurat serta tujuan transfer tabungan yang dianggarkan tidak dihitung. Komitmen sejenis yang mungkin tumpang tindih memakai nilai terbesar.', 'Uses the lower of remaining cash and budget, divided by days. Emergency wallets and destinations of budgeted savings transfers are excluded. Potentially overlapping commitments of the same kind use the larger amount.')}</small>
-      ${plan.crossMonth?`<small>${local('Jadwal melewati akhir bulan. Tidak menambahkan dana atau anggaran bulan depan; memakai sisa anggaran bulan ini sebagai batas konservatif.', 'The cycle crosses month end. No next-month funds or budget are added; the current month’s remaining budget acts as a conservative ceiling.')}</small>`:''}
+      ${plan.crossMonth?`<small>${local('Jadwal melewati akhir bulan. Tidak menambahkan dana atau anggaran bulan depan; memakai sisa anggaran bulan ini sebagai batas konservatif.', "The cycle crosses month end. No next-month funds or budget are added; the current month's remaining budget acts as a conservative ceiling.")}</small>`:''}
     </details>${links()}${disclaimer}`;
+  const addBill=card.querySelector('#safe-spend-add-bill');
+  if(addBill)addBill.onclick=()=>{
+    if(!card.isConnected||workspaceKey()!==workspace)return;
+    // A future-dated expense is one-time, not a Premium automation; save only after review.
+    openTxSheet(null,{mode:'expense',date:shiftDay(today(),1),wallet:allWallets()[0]?.[0]||'Tunai'});
+    toast(local('Pilih tanggal jatuh tempo tagihan, isi nominal, lalu periksa sebelum menyimpan.',"Choose the bill's due date, enter the amount, and review before saving."));
+  };
+  bindCycle();
 }
 
 async function upcoming(link) {

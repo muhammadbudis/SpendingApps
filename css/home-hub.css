@@ -77,3 +77,35 @@
 .page .home-modules.card .home-modules-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .home-module > span:last-child { min-width:0; overflow-wrap:anywhere; }
 @container(min-width:420px) { .page .home-modules.card .home-modules-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* Period-specific spending guidance: the number and its limiting basis lead. */
+.page .safe-spend-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.page .safe-spend-stat { align-items:flex-start; flex-direction:row; padding:10px 12px; }
+.page .safe-spend-stat > span:last-child { display:block; flex:1; min-width:0; }
+.safe-spend-stat small { display:block; font-size:12px; line-height:1.45; margin-top:3px; }
+.safe-spend-cycle { border:1px solid var(--line); border-radius:12px; padding:0 12px; }
+.safe-spend-cycle summary,.safe-spend-detail summary { display:list-item; align-content:center; min-height:44px; cursor:pointer; color:var(--primary); font-weight:700; font-size:13px; }
+.safe-spend-detail { padding-block:0; }
+.safe-spend-detail[open] { padding-bottom:11px; }
+.safe-spend-cycle label,.safe-spend-cycle small { display:block; font-size:12px; color:var(--muted); }
+.safe-spend-cycle select { min-height:44px; width:100%; max-width:20rem; margin-block:5px; }
+.safe-spend-cycle small { margin-bottom:12px; line-height:1.45; }
+.safe-spend-bill-hint { border:1px solid var(--line); border-radius:12px; display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; padding:10px 12px; background:var(--surface-2); }
+.safe-spend-bill-hint > div { flex:1 1 220px; min-width:0; }
+.safe-spend-bill-hint b,.safe-spend-bill-hint small { display:block; font-size:13px; line-height:1.45; }
+.safe-spend-bill-hint small { font-size:12px; color:var(--muted); margin-top:3px; }
+.safe-spend-bill-hint button { min-height:44px; }
+@media(max-width:600px) {
+  .page .safe-spend-card { padding:13px; }
+  .safe-spend-heading { gap:8px; }
+  .safe-spend-heading h2 { font-size:18px; }
+  .safe-spend-icon { width:36px; height:36px; }
+  .safe-spend-body { gap:9px; margin-top:9px; }
+  .safe-spend-result-panel { padding:10px 12px; }
+  .safe-spend-result strong { font-size:clamp(32px,9vw,44px); }
+  .safe-spend-period,.safe-spend-caption { font-size:12px; }
+  .page .safe-spend-stats { grid-template-columns:1fr; gap:6px; }
+  .page .safe-spend-stat { padding:8px 10px; }
+}
+
+.home-module-status { display:block; color:var(--muted); font-size:11px; line-height:1.4; }

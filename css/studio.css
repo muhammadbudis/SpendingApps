@@ -1535,3 +1535,20 @@ html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transitio
     .week-action,.ta-card,.tb-menu-item):active { transform:none; }
   .slider .wallets-scroll { scroll-behavior:auto; }
 }
+
+/* Compact, labeled swipe controls instead of unexplained dots. */
+@media(max-width:899px) {
+  .page .pager.pager-compact { display:flex; align-items:center; justify-content:center; min-height:44px; gap:8px; margin:0; }
+  .page .pager.pager-compact a,.page .pager.pager-compact .pager-placeholder { display:grid; place-items:center; flex:none; width:44px; height:44px; }
+  .page .pager.pager-compact a { color:var(--primary); border-radius:12px; border:1px solid var(--line); background:var(--surface); }
+  .page .pager.pager-compact a::before { content:none; }
+  .page .pager.pager-compact a svg { width:20px; height:20px; }
+  .pager-status { font-size:12px; color:var(--muted); text-align:center; }
+  .app:has(#safe-spend-card) #topbar { padding-block:calc(6px + env(safe-area-inset-top)) 6px; }
+  .app:has(#safe-spend-card) #topbar .sub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .demo-bar { padding-block:0; }
+  .demo-bar :is(button,a) { min-height:44px; }
+  .demo-tip { padding:10px; gap:8px; }
+  .demo-tip .btn { min-height:44px; }
+  #skip-tip { min-width:44px; min-height:44px; }
+}

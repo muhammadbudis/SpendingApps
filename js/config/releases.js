@@ -6,8 +6,8 @@ export const releases = [
       features: [
         'Landing page dengan spacing konsisten, simulasi gaji dan motion graphic yang dapat diputar ulang.',
         'Navigasi desktop dan seluler dengan floating dock, transisi, respons sentuhan dan pencarian; tampilan masuk tetap seperti sebelumnya.',
-        'Catat Cepat menampilkan pratinjau draf sebelum konfirmasi; anggaran dan review mingguan lebih visual.',
-        'Showcase Premium: Zakat & Kebaikan, AI berbasis koin, serta rencana integrasi Telegram; harga dan akses lama tetap dipertahankan.'
+        'Catat Cepat menampilkan pratinjau draf; Beranda memperjelas patokan akhir bulan/gajian, dasar hitungan dan tagihan yang belum tercatat.',
+        'Showcase Premium menekankan Zakat & Kebaikan dan AI berbasis koin dengan rincian rencana harga. Telegram dipisahkan ke Segera hadir.'
       ],
       fixes: ['Demo menampilkan antarmuka asli dengan data contoh, label paket, dan aksi berbayar yang terkunci. Pembelian, Telegram publik dan sinkronisasi pasangan masih belum diaktifkan.']
     },
@@ -15,8 +15,8 @@ export const releases = [
       features: [
         'Landing page with consistent spacing, a salary simulator and replayable allocation motion graphic.',
         'Desktop and mobile navigation with a floating dock, transitions, touch feedback and search; familiar sign-in retained.',
-        'Quick entry previews a draft before confirmation; budgets and weekly review are more visual.',
-        'Premium showcase: zakat and giving, coin-based AI and planned Telegram integration; prices and existing rights are retained.'
+        'Quick entry previews a draft; Home clarifies month-end/payday spending estimates, their calculation basis and unrecorded bills.',
+        'Premium showcase emphasizes zakat and giving and coin-based AI with planned prices. Telegram is listed separately as coming soon.'
       ],
       fixes: ['Demo uses the actual interface with sample data, plan labels and locked paid actions. Purchases, public Telegram and partner sync remain disabled.']
     }

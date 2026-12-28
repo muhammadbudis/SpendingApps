@@ -1,7 +1,7 @@
 import {demo} from '../config/demo.js';
 import {demoBadge} from '../features/demo.js';
 // Slide-out menu, swipe between pages, horizontal sliders.
-import { t as tr } from '../core/i18n.js';
+import { t as tr, lang } from '../core/i18n.js';
 import { isHidden, money } from '../core/format.js';
 import { state } from '../core/state.js';
 import { $, $$, APP_NAME } from '../core/utils.js';
@@ -115,7 +115,9 @@ export function closeDrawer() {
 export function pagerDots() {
   const i = MAIN.indexOf(ROUTES[route].nav);
   if (i < 0) return '';
-  return `<div class="pager" aria-hidden="true">${MAIN.map((r, j) => `<a href="#${r}" class="${j === i ? 'on' : ''}" tabindex="-1"></a>`).join('')}</div>`;
+  const l=(id,en)=>lang==='en'?en:id;
+  const link=(j,icon,label)=>j<0||j>=MAIN.length?'<span class="pager-placeholder" aria-hidden="true"></span>':`<a href="#${MAIN[j]}" aria-label="${label}: ${tr(ROUTES[MAIN[j]].title)}" title="${tr(ROUTES[MAIN[j]].title)}">${ic(icon)}</a>`;
+  return `<nav class="pager pager-compact" aria-label="${l('Navigasi halaman','Page navigation')}">${link(i-1,'left',l('Halaman sebelumnya','Previous page'))}<span class="pager-status">${l('Geser untuk pindah','Swipe to switch')} &middot; ${i+1}/${MAIN.length}</span>${link(i+1,'right',l('Halaman berikutnya','Next page'))}</nav>`;
 }
 export function swipeTo(step) {
   const i = MAIN.indexOf(ROUTES[route].nav);

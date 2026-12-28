@@ -179,7 +179,7 @@ export function renderTop(extra = '') {
 
   if(demo && route==='home'){
     title=tr("Halo, Keluarga Aruna");
-    sub=new Date().toLocaleDateString(locale(),{dateStyle:'full'});
+    sub=new Date().toLocaleDateString(locale(),{dateStyle:'medium'});
     extra=`<button class="btn primary desktop-entry" id="tb-add">`+ic('plus')+tr('Catat')+'</button>';
   }
   const eye = `<button class="icon-btn" id="hide-btn" aria-pressed="${isHidden()}" aria-label="${tr(isHidden() ? 'Tampilkan nominal' : 'Sembunyikan nominal')}">${ic(isHidden() ? 'eyeoff' : 'eye')}</button>`;
@@ -239,7 +239,10 @@ export function render() {
       if(ready?.then)ready.then(()=>{if(route===initialRoute)decorateDemoRoute(pg,initialRoute);});
     }
   }
-  pg.insertAdjacentHTML('afterbegin', pagerDots());
+  const pager=pagerDots();
+  const homeGuide=route==='home'&&pg.querySelector('#safe-spend-card');
+  if(homeGuide)homeGuide.insertAdjacentHTML('afterend',pager);
+  else pg.insertAdjacentHTML('afterbegin',pager);
   if (state.slideDir) { pg.classList.remove('slide-left', 'slide-right'); void pg.offsetWidth; pg.classList.add('slide-' + state.slideDir); state.slideDir = ''; }
 }
 
@@ -251,12 +254,13 @@ function premiumFeaturePreview(feature) {
       intro:l('Satu ruang untuk memantau nisab, haul, fitrah dan kebaikan keluarga. Tetap boleh mencatat pemberian sebagai pengeluaran biasa di paket Gratis dan Basic.','One space to track nisab, haul, fitrah and family giving. Free and Basic users can still record giving as ordinary expenses.'),
       benefits:[['chart',l('Pantau harta & nisab','Track wealth & nisab')],['calendar',l('Hitung haul dan pengingat','Calculate haul and reminders')],['gift',l('Catatan zakat, infak, sedekah dan fitrah','Zakat, infaq, alms and fitrah records')]]},
     advisor: {icon:'bot', title:l('Teman berdiskusi soal anggaran','Your budgeting companion'),
-      intro:l('Gunakan ringkasan anggaran untuk berdiskusi tentang belanja dan rencana keuangan. Akun baru yang memiliki akses Premium mendapat 5 koin awal saat memakai AI; 1 pesan memakai 1 koin. Koin lama tetap tersimpan.','Discuss spending and financial plans using your budget summary. Eligible new Premium accounts receive 5 starter coins when using AI; 1 message costs 1 coin. Existing coins are retained.'),
+      intro:l('Gunakan ringkasan anggaran untuk berdiskusi tentang belanja dan rencana keuangan. Akun yang memenuhi syarat mendapat 5 koin awal sekali per akun. 1 pesan memakai 1 koin. Tidak ada bonus tambahan tiap pembelian Premium. Isi ulang belum tersedia. Koin lama tetap tersimpan.','Discuss spending and financial plans using your budget summary. Eligible accounts receive 5 starter coins once per account. 1 message costs 1 coin. There are no extra credits with each Premium purchase. Top-ups are not available yet. Existing coins are retained.'),
       benefits:[['spark',l('Tanyakan rencana belanja','Discuss spending plans')],['target',l('Tinjau alokasi anggaran','Review budget allocation')],['clock',l('Cari cara bertahan hingga gajian','Find ways to stretch funds until payday')]]},
     integrations: {icon:'telegram', title:l('Catat lewat chat Telegram','Capture records from Telegram chat'),
-      intro:l('Premium yang direncanakan. Integrasi belum dibuka untuk umum dan belum menerima pesan atau mencatat transaksi.','Planned Premium feature. Integration is not open to the public and does not accept messages or record transactions yet.'),
+      intro:l('Belum aktif. Integrasi Telegram sedang dipersiapkan; saat ini hanya ada pratinjau. Bot belum menerima pesan atau mencatat transaksi untuk umum.','Not active. Telegram integration is in preparation; only a preview is available. The bot does not accept public messages or record transactions yet.'),
       benefits:[['mail',l('Kirim catatan di chat pribadi','Send a note in private chat')],['check',l('Tinjau draf sebelum simpan','Review drafts before saving')],['lock',l('Kamu tetap memegang kendali','You stay in control')]]}
   }[feature];
+  if(feature==='integrations')return '<section class="card empty premium-lock" id="telegram-settings" data-feature="integrations"><header class="premium-lock-head"><span class="premium-lock-icon">'+ic(info.icon)+'</span><span class="premium-lock-badge">'+ic('clock')+' '+l('Segera hadir','Coming soon')+'</span></header><h2>'+info.title+'</h2><p>'+info.intro+'</p><ul class="premium-lock-benefits">'+info.benefits.map(([icon,label])=>'<li>'+ic(icon)+'<span>'+label+'</span></li>').join('')+'</ul><div class="premium-lock-actions"><a class="btn primary" href="index.html?demo=1#integrations">'+l('Coba pratinjau demo','Try the demo preview')+'</a></div></section>';
   return '<section class="card empty premium-lock" '+(feature==='integrations'?'id="telegram-settings"':'')+' data-feature="'+feature+'"><header class="premium-lock-head"><span class="premium-lock-icon">'+ic(info.icon)+'</span><span class="premium-lock-badge">'+ic('lock')+' Premium'+(feature==='integrations'?' &middot; '+l('Belum aktif','Not active'):'')+'</span></header><h2>'+info.title+'</h2><p>'+info.intro+'</p><ul class="premium-lock-benefits">'+info.benefits.map(([icon,label])=>'<li>'+ic(icon)+'<span>'+label+'</span></li>').join('')+'</ul><div class="premium-lock-actions"><a class="btn primary" href="index.html?demo=1#'+feature+'">'+l('Coba pratinjau demo','Try the demo preview')+'</a><a class="btn soft" href="'+planPageLink('premium')+'">'+l('Bandingkan paket','Compare plans')+'</a><a class="link small" href="'+planPageLink('premium','waitlist')+'">'+l('Kabari saat dibuka','Notify me at launch')+'</a></div><p class="small muted">'+l('Tersedia mulai paket Premium. Pembelian belum dibuka. Tidak ada pembayaran.','Available with Premium. Purchases are not open yet. No payment is collected.')+'</p></section>';
 }
 
