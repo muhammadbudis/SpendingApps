@@ -3,6 +3,7 @@ import { allWallets, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
 import { demo } from '../config/demo.js';
+import { requiredPlan } from '../config/edition.js';
 import * as cloud from '../services/cloud.js';
 import * as db from '../core/db.js';
 import { suggestQuickTransaction } from './quick-transaction.js';
@@ -16,7 +17,7 @@ const isStaging=()=>{
     cloud.configSource()==='file'&&!!cloud.projectId()&&cloud.projectId()===document.querySelector('meta[name="ragad-telegram-project"]')?.content;
   return location.protocol==='https:'&&mode==='staging';
 };
-const allowed=()=>isStaging()&&!cloud.isFamilyWorkspace()&&!!cloud.currentUser()?.uid;
+const allowed=()=>isStaging()&&!requiredPlan('integrations',state.startedFree)&&!cloud.isFamilyWorkspace()&&!!cloud.currentUser()?.uid;
 const newDraftId=id=>typeof id==='string'&&/^tg_[a-f0-9-]{36}$/.test(id);
 const validBot=bot=>typeof bot==='string'&&/^[A-Za-z0-9_]{5,32}$/.test(bot)&&/bot$/i.test(bot);
 const localDate=value=>{const d=new Date(value);return new Date(d.valueOf()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};

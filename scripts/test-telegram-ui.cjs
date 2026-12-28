@@ -92,9 +92,16 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jso
     project.content='telegram-fixture-stage';
    }
    app.state.cats=[{name:'Kebutuhan',type:'expense',hidden:false,subs:[{name:'Makan & Minum',hidden:false}]}];app.state.extraWallets=['Tunai'];
+   app.state.startedFree=true;
    app.render();
   },localFixture);
   if(process.env.RAGAD_TELEGRAM_MENU_SHOTS)await p.screenshot({path:'artifacts/telegram-integrasi-staging.png'});
+  // New Free users see the locked preview even in the isolated staging fixture.
+  assert.equal(await p.locator('#telegram-open').count(),0);
+  await p.evaluate(async()=> (await import('/js/features/telegram.js')).openTelegramPanel());
+  assert.equal(await p.locator('#telegram-dialog').count(),0);assert.equal(calls.length,0);
+  // Synthetic grandfathered account; real user entitlements are not modified.
+  await p.evaluate(()=>{app.state.startedFree=false;app.render();});
   await p.locator('#telegram-open').click();
   await p.waitForSelector('#telegram-pair');
   await p.locator('#telegram-pair').click();await p.waitForSelector('#telegram-pair-code');
