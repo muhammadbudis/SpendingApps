@@ -106,6 +106,9 @@ jobs:
       - name: scripts/test-privacy-backup.cjs
         if: success() || failure()
         run: node scripts/test-privacy-backup.cjs
+      - name: FGH offline end-to-end journey
+        if: success() || failure()
+        run: node scripts/test-fgh-integration.cjs
       - name: Cumulative competitive UI matrix
         if: success() || failure()
         run: node scripts/test-competitive-ui.cjs
