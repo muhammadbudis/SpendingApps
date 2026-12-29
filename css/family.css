@@ -111,3 +111,16 @@
 .shared-wallet-row small { display:block; margin-top:3px; }
 .shared-wallet-summary { display:grid; gap:5px; border-radius:12px; padding:14px; background:var(--surface-2); overflow-wrap:anywhere; }
 .shared-wallet-summary strong { font-size:clamp(19px, 3vw, 26px); }
+
+.family-workspace-role { display:flex; align-items:flex-start; gap:12px; min-width:0; }
+.family-role-icon { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; flex:none; background:var(--primary-soft); color:var(--primary); }
+.family-role-icon .i { width:20px; height:20px; }
+.family-workspace-role > div { display:grid; gap:4px; min-width:0; }
+.family-workspace-role small,.family-workspace-role p { color:var(--muted); font-size:12px; line-height:1.5; margin:0; }
+.family-workspace-role b { font-size:15px; }
+.shared-wallet-roles { border-top:1px solid var(--line); padding-top:12px; }
+.shared-wallet-roles dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:10px 0 0; }
+.shared-wallet-roles dl > div { padding:10px 12px; border-radius:12px; background:var(--surface-2); min-width:0; }
+.shared-wallet-roles dt { font-size:12px; font-weight:700; margin-bottom:4px; }
+.shared-wallet-roles dd,.shared-role-detail { font-size:12px; line-height:1.5; color:var(--muted); margin:0; overflow-wrap:anywhere; }
+@media(max-width:420px){.shared-wallet-roles dl{grid-template-columns:1fr;}}

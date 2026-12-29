@@ -299,3 +299,12 @@
 .coin-qty { font-size:13px; }
 .coin-tile:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 @media(max-width:360px) { .coin-pack-grid { grid-template-columns:1fr; } }
+
+/* Cost is visible above the suggested prompts, before any chargeable action. */
+.ta-price-guide { display:flex; align-items:center; gap:11px; padding:13px 16px; border:1px solid var(--line); background:var(--primary-soft); border-radius:14px; }
+.ta-price-icon { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:12px; background:var(--surface); color:var(--primary); }
+.ta-price-guide > div { min-width:0; display:grid; gap:4px; }
+.ta-price-guide b { font-size:14px; color:var(--text); }
+.ta-price-guide small { color:var(--muted); font-size:12px; line-height:1.5; }
+.ta-send-btn { min-width:fit-content; white-space:normal; }
+@media(max-width:420px){.ta-composer-bar{flex-wrap:wrap;} .ta-send-btn{margin-inline-start:auto;}}

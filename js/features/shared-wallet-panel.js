@@ -15,10 +15,11 @@ export function mountSharedWalletPanel(host,{enabled=SHARED_WALLET_RULES_READY,c
   const privacy=()=>'<p class="muted small">'+l(
     'Dompet baru ini terpisah dari transaksi dan saldo pribadi. Hanya catatan yang kamu masukkan di sini dibagikan kepada anggota yang diundang.',
     'This new wallet is separate from personal transactions and balances. Only entries you add here are shared with invited members.')+'</p>';
+  const roles=()=>'<div class="shared-wallet-roles"><h3>'+l('Peran saat fitur tersedia','Roles when available')+'</h3><dl><div><dt>'+l('Pemilik','Owner')+'</dt><dd>'+l('Mengatur anggota dan undangan.','Manages members and invitations.')+'</dd></div><div><dt>'+l('Anggota','Member')+'</dt><dd>'+l('Melihat catatan bersama dan mencatat transaksi sendiri.','Views shared records and adds their own entries.')+'</dd></div></dl></div>';
   if(!enabled) {
     host.innerHTML=heading()+privacy()+'<p class="family-privacy-note"><span>'+l(
       'Belum aktif — aturan akses antar akun sedang disiapkan dan perlu verifikasi keamanan sebelum dibuka.',
-      'Not active yet — cross-account access rules require security verification before launch.')+'</span></p>';
+      'Not active yet — cross-account access rules require security verification before launch.')+'</span></p>'+roles();
     return;
   }
   let client;
@@ -42,7 +43,7 @@ export function mountSharedWalletPanel(host,{enabled=SHARED_WALLET_RULES_READY,c
       if(preview)html+='<div class="shared-wallet-row"><div><b>'+esc(preview.name)+'</b><p class="muted small">'+l('Jika bergabung, catatan dompet bersama akan terlihat olehmu. Data pribadimu tidak dipindahkan.','Joining gives you access to the shared entries. Personal data is not copied.')+'</p></div>'+
         button('accept',l('Terima & bergabung','Accept & join'),'primary')+'</div>';
     }else{
-      html+='<div class="shared-wallet-row"><div><b>'+esc(data.wallet.name)+'</b><p class="muted small">'+l(data.role==='owner'?'Pemilik dompet':'Anggota dompet',data.role==='owner'?'Wallet owner':'Wallet member')+'</p></div>'+button('refresh',l('Segarkan','Refresh'))+'</div>';
+      html+='<div class="shared-wallet-row"><div><b>'+esc(data.wallet.name)+'</b><p class="muted small">'+l(data.role==='owner'?'Pemilik dompet':'Anggota dompet',data.role==='owner'?'Wallet owner':'Wallet member')+'</p><small class="shared-role-detail">'+(data.role==='owner'?l('Kelola anggota dan undangan.','Manage members and invitations.'):l('Lihat catatan bersama, tambah catatanmu, atau keluar.','View shared records, add your own entries, or leave.'))+'</small></div>'+button('refresh',l('Segarkan','Refresh'))+'</div>';
       html+='<div class="shared-wallet-summary"><span>'+l('Saldo bersama','Shared balance')+'</span><strong>'+(data.summary.balance===null?l('Data belum lengkap','Incomplete data'):money(data.summary.balance))+'</strong><small>'+l('Pemasukan','Income')+' '+money(data.summary.income)+' · '+l('Pengeluaran','Expenses')+' '+money(data.summary.expense)+'</small></div>';
       if(data.summary.partial)html+='<p class="small muted">'+l('Hanya sebagian catatan dimuat; saldo tidak dihitung dari data parsial.','Only part of the ledger is loaded; no balance is calculated from incomplete data.')+'</p>';
       html+='<form id="sw-add" class="shared-wallet-form">'+field(l('Jenis pencatatan','Entry type'),'<select name="kind"><option value="expense">'+l('Pengeluaran','Expense')+'</option><option value="income">'+l('Pemasukan','Income')+'</option></select>')+

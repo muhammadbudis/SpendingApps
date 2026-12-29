@@ -1,12 +1,19 @@
-import { t as tr } from '../core/i18n.js';
+import { t as tr, lang } from '../core/i18n.js';
 import { dayLabel, today } from '../core/format.js';
+import { demo } from '../config/demo.js';
 import { familyData } from '../features/family-data.js';
 import * as cloud from '../services/cloud.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
 import { mountSharedWalletPanel } from '../features/shared-wallet-panel.js';
 
+const l=(id,en)=>lang==='en'?en:id;
 export function renderFamily(page) {
+  const workspace=cloud.isFamilyWorkspace();
+  const family=workspace?cloud.getFamily():null;
+  const role=family?.role;
+  const roleText=demo?l('Ruang demo','Demo workspace'):role==='owner'?l('Pemilik workspace keluarga','Family workspace owner'):role==='member'?l('Anggota workspace keluarga','Family workspace member'):workspace?l('Peran belum tersedia','Role unavailable'):l('Ruang pribadi','Personal workspace');
+  const roleHint=demo?l('Data contoh terisolasi; belum ada peran akun yang aktif.','Sample data is isolated; no active account role.'):role==='owner'?l('Pemilik dapat mengundang atau menghapus akses anggota workspace.','The owner can invite or remove workspace members.'):role==='member'?l('Anggota dapat melihat data workspace sesuai akses yang diberikan.','A member can view workspace data according to granted access.'):workspace?l('Peran perlu diverifikasi.','Role needs verification.'):l('Catatan pribadi tetap terpisah dari dompet bersama.','Personal records remain separate from the shared wallet.');
   const data = familyData();
   const td = today();
   const events = data.events.filter((x) => x.date >= td).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
@@ -20,6 +27,7 @@ export function renderFamily(page) {
         <p class="muted small">${events.length ? esc(dayLabel(events[0].date)) + ' · ' + esc(events[0].title) : tr('Mulai dari kalender untuk menjadwalkan kegiatan keluarga.')}</p></div>
     </section>
 
+    <section class="card family-workspace-role"><span class="family-role-icon">${ic('shield')}</span><div><small>${l('Ruang saat ini','Current workspace')}</small><b>${roleText}</b><p>${roleHint}</p></div></section>
     <section id="shared-wallet-panel"></section>
     <div class="family-overview">
     <section class="card family-section">

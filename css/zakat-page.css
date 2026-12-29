@@ -56,3 +56,30 @@
 @media (max-width: 360px) {
   .zakat-actions { grid-template-columns: 1fr; }
 }
+
+/* Main tracker summary: same values as the existing detailed calculator. */
+.nisab-snapshot { display:grid; gap:14px; min-width:0; border-top:4px solid var(--primary); padding:clamp(16px,2vw,24px); }
+.nisab-snapshot header { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
+.nisab-snapshot header > div { min-width:0; }
+.nisab-snapshot h2 { margin:5px 0 0; font-size:clamp(17px,2vw,21px); line-height:1.3; }
+.nisab-kicker { display:flex; align-items:center; gap:6px; color:var(--primary); font-size:12px; font-weight:700; }
+.nisab-kicker .i { width:18px; height:18px; }
+.nisab-status { padding:6px 10px; border-radius:999px; background:var(--income-soft); color:var(--income); font-size:11px; font-weight:700; }
+.nisab-status.needs-review { background:var(--accent-soft); color:var(--text); }
+.nisab-snapshot-progress { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.nisab-snapshot-progress span { font-size:13px; color:var(--muted); }
+.nisab-snapshot-progress strong { color:var(--primary); font-size:clamp(23px,5vw,32px); font-variant-numeric:tabular-nums; }
+.nisab-snapshot progress { display:block; width:100%; height:9px; appearance:none; border:0; background:var(--surface-2); border-radius:999px; overflow:hidden; }
+.nisab-snapshot progress::-webkit-progress-bar { background:var(--surface-2); }
+.nisab-snapshot progress::-webkit-progress-value { background:var(--primary); border-radius:999px; }
+.nisab-snapshot progress::-moz-progress-bar { background:var(--primary); border-radius:999px; }
+.nisab-snapshot dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; }
+.nisab-snapshot dl > div { display:grid; min-width:0; gap:6px; overflow-wrap:anywhere; }
+.nisab-snapshot dt { font-size:12px; color:var(--muted); }
+.nisab-snapshot dd { margin:0; font-size:clamp(13px,3vw,18px); font-weight:700; font-variant-numeric:tabular-nums; }
+.nisab-snapshot-values > div { background:var(--surface-2); border-radius:12px; padding:12px; }
+.nisab-snapshot .nisab-price-meta { padding-top:12px; border-top:1px solid var(--line); }
+.nisab-price-meta dd { line-height:1.5; font-size:12px; }
+.nisab-price-meta dd span { color:var(--muted); font-weight:500; }
+.nisab-snapshot > p { margin:0; line-height:1.55; }
+@media(max-width:420px){.nisab-snapshot {gap:10px;} .nisab-snapshot-values > div{padding:10px;} .nisab-snapshot .nisab-price-meta{grid-template-columns:1fr;}}

@@ -75,7 +75,7 @@ export async function renderAdvisor(page) {
   const payday = normalizePayday(state.settings.payday);
   const plan = dailyPlan(groupRows(month), month, today(), 0, payday);
   const name = demo ? '' : firstName();
-  let coins = user ? null : 0;
+  let coins = null;
   let threads = demo ? [makeThread()] : await loadThreads();
   let activeId = threads[0].id;
   let sending = false;
@@ -99,6 +99,7 @@ export async function renderAdvisor(page) {
     : l('akhir bulan', 'month end');
 
   page.innerHTML = `<section class="ta-wrap">
+    <div class="ta-price-guide"><span class="ta-price-icon" aria-hidden="true">${ic('coins')}</span><div><b>${demo?l('Versi aktif: 1 koin per pesan','Live version: 1 coin per message'):l('Biaya: 1 koin per pesan','Cost: 1 coin per message')}</b><small>${demo?l('Demo hanya contoh. Tidak ada pesan dikirim atau koin digunakan.','Demo is illustrative only. No messages are sent or coins used.'):l('Memilih saran hanya menyiapkan pertanyaan. Biaya berlaku saat kamu mengirim pesan.','Choosing a suggestion only prepares a question. The cost applies when you send a message.')}</small></div></div>
     <div class="ta-context" aria-label="${l('Konteks anggaran', 'Budget context')}">
       ${plan ? `<div class="ta-metrics">
         <div class="ta-metric"><small>${l('Sisa anggaran', 'Budget left')}</small><b>${money(plan.left)}</b></div>
@@ -112,8 +113,8 @@ export async function renderAdvisor(page) {
         <button type="button" class="ta-tool-btn" id="ta-archive-btn" aria-expanded="false" aria-controls="ta-archive">
           ${ic('clock')}<span>${l('Arsip', 'History')}</span>
         </button>
-        <button type="button" class="ta-coin-btn" id="ta-coin-btn" aria-label="${l('Buka saldo dan isi koin', 'Open coin balance and top up')}">
-          ${ic('coins')}<span id="ta-coin-num">${user ? '&mdash;' : '0'}</span><small>${l('koin', 'coins')}</small>
+        <button type="button" class="ta-coin-btn" id="ta-coin-btn" aria-label="${l('Buka saldo dan isi koin', 'Open coin balance and top up')}" aria-describedby="ta-coin-status">
+          ${ic('coins')}<span id="ta-coin-num" aria-live="polite">&mdash;</span><small>${l('koin', 'coins')}</small><span id="ta-coin-status" class="sr">${demo?l('Contoh, bukan saldo akun','Illustration, not account balance'):user?l('Saldo belum tersedia','Balance unavailable'):l('Masuk untuk mengetahui saldo','Sign in to view balance')}</span>
         </button>
       </div>
     </div>
@@ -134,7 +135,7 @@ export async function renderAdvisor(page) {
         <textarea id="ta-input" rows="2" maxlength="1000" enterkeyhint="send" placeholder="${l('Ceritakan rencana belanja atau pertanyaan anggaranmu…', 'Describe a purchase plan or budgeting question…')}" ${user ? '' : 'disabled'}></textarea>
         <div class="ta-composer-bar">
           <span class="ta-cost">${ic('lock')}<span>${demo?l('Demo tanpa pesan atau koin','Demo without messages or coins'):l('1 koin / pesan · Pesan dan ringkasan anggaran diproses AI', '1 coin / message · AI processes your messages and budget summary')}</span></span>
-          <button type="submit" class="ta-send-btn" id="ta-send" ${user ? '' : 'disabled'}>${l('Kirim', 'Send')}</button>
+          <button type="submit" class="ta-send-btn" id="ta-send" ${user ? '' : 'disabled'}>${demo?l('Kirim (demo)', 'Send (demo)'):l('Kirim · 1 koin', 'Send · 1 coin')}</button>
         </div>
       </form>
     </div>
@@ -147,6 +148,7 @@ export async function renderAdvisor(page) {
 
   const coinBtn = page.querySelector('#ta-coin-btn');
   const coinNum = page.querySelector('#ta-coin-num');
+  const coinStatus = page.querySelector('#ta-coin-status');
   const archiveBtn = page.querySelector('#ta-archive-btn');
   const archiveEl = page.querySelector('#ta-archive');
   const threadsEl = page.querySelector('#ta-threads');
@@ -161,6 +163,7 @@ export async function renderAdvisor(page) {
     if (!Number.isFinite(n)) return;
     coins = n;
     coinNum.textContent = String(n);
+    coinStatus.textContent=l('Saldo akun','Account balance');
     coinBtn.classList.toggle('empty', n <= 0);
   };
 

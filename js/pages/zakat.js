@@ -30,6 +30,30 @@ const months = [
   'Zulhijah',
 ];
 const pad = (n) => String(n).padStart(2, '0');
+const l = (id,en) => locale()==='en-GB'?en:id;
+
+// Read-only presentation of the existing tracker: no additional prices, estimates or writes.
+function nisabSnapshot(z) {
+  const hidden=isHidden();
+  const available=!!z.price;
+  const source=demo ? l('Harga contoh (simulasi)','Sample price (simulation)') :
+    z.source==='Manual' ? l('Input manual','Manual entry') :
+    available ? z.source : l('Belum tersedia','Unavailable');
+  const date=z.date ? new Date(z.date+'T12:00:00') : null;
+  const dateLabel=date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(locale(),{dateStyle:'medium'}) : l('Tanggal belum tercatat','Date not recorded');
+  const status=demo ? l('Simulasi','Simulation') : !available ? l('Harga belum tersedia','Price unavailable') : z.fresh ? l('Harga hari ini','Today’s price') : l('Harga perlu diperbarui','Price needs updating');
+  const pct=available && !hidden ? z.pct.toLocaleString(locale(),{maximumFractionDigits:1})+'%' : '—';
+  return `<section class="card nisab-snapshot" aria-labelledby="nisab-snapshot-title">
+    <header><div><small class="nisab-kicker">${ic('target')} ${l('Acuan','Reference:')} ${Z.acuanEmasGram} ${l('g emas murni','g pure gold')}</small><h2 id="nisab-snapshot-title">${l('Posisi harta terhadap nisab','Wealth relative to nisab')}</h2></div><span class="nisab-status ${!available||!z.fresh?'needs-review':''}">${status}</span></header>
+    <div class="nisab-snapshot-progress">
+      <span>${l('Persentase terhadap nisab','Percentage of nisab')}</span><strong>${pct}</strong>
+    </div>
+    ${available&&!hidden?`<progress aria-label="${l('Persentase terhadap nisab','Percentage of nisab')}" max="100" value="${Math.min(100,z.pct)}"></progress>`:''}
+    <dl class="nisab-snapshot-values"><div><dt>${l('Harta tercatat','Recorded wealth')}</dt><dd>${available?money(z.wealth):'—'}</dd></div><div><dt>${l('Batas nisab','Nisab threshold')}</dt><dd>${available?money(z.nisab):'—'}</dd></div></dl>
+    <dl class="nisab-price-meta"><div><dt>${l('Harga emas murni / gram','Pure gold price / gram')}</dt><dd>${available?money(z.price,{force:true}):'—'}</dd></div><div><dt>${l('Sumber & tanggal harga','Price source & date')}</dt><dd>${esc(source)} <span>· ${esc(dateLabel)}</span></dd></div></dl>
+    <p class="muted small">${hidden?l('Nominal dan persentase harta disembunyikan.','Wealth amounts and percentage are hidden.') : demo ? l('Angka hanya ilustrasi, bukan kondisi keuangan atau penetapan zakatmu.','Figures are illustrative, not your finances or a zakat determination.') : !z.fresh ? l('Data harga hari ini belum tersedia. Estimasi sementara tidak menetapkan awal haul.','Today’s price is not available. A provisional estimate does not establish the start of haul.') : l('Estimasi berdasarkan harta tercatat, bukan penetapan kewajiban zakat.','Estimate based on recorded wealth, not a determination of zakat obligation.')}</p>
+  </section>`;
+}
 const PRAYER_TIME_RX = /^([01]\d|2[0-3]):[0-5]\d$/;
 function records(period = '', kind = '') {
   return (
@@ -93,7 +117,7 @@ export function renderZakat(page) {
   const subtitle = z.due
     ? new Date(z.due + 'T12:00:00').toLocaleDateString(locale(), {dateStyle:'long'}) + ' · ' + hijriLabel(z.due)
     : z.fresh ? tr("Haul dimulai saat harta tercatat mencapai nisab.") : tr("Masukkan harga hari ini atau perbarui saat online.");
-  page.innerHTML = `<div class="giving-head">
+  page.innerHTML = `${nisabSnapshot(z)}<div class="giving-head">
     <section class="card zakat-intro"><div class="haul-cover"><div class="haul-kicker">${ic("gift")} Zakat mal</div><h2>${headline}</h2><p class="muted small">${esc(subtitle)}</p>
       ${haulSteps(z,day)}
       <p class="small">${haulLesson(z)}</p>
