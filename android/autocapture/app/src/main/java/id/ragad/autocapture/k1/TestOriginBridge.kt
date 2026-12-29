@@ -34,7 +34,7 @@ internal class TestOriginBridge(private val activity: Activity,private val statu
             val host=uri.host ?: return null
             if(uri.scheme!="https" || uri.port!=-1 || uri.userInfo!=null || uri.path?.isNotEmpty()==true ||
                 uri.query!=null || uri.fragment!=null || value!="https://"+host || host=="ragad.id" ||
-                host.endsWith(".ragad.id") || !host.matches(Regex("[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\\.[a-z]{2,63}"))) return null
+                host.endsWith(".ragad.id") || !host.endsWith(".pages.dev") || host=="pages.dev" || !host.matches(Regex("[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\\.[a-z]{2,63}"))) return null
             return uri
         }
     }
