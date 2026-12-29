@@ -77,4 +77,3 @@ const server=http.createServer(preview), version=require('../version.json').vers
   console.log('PASS Batch A: strict multi-item capture, ID/EN 390/1440, edit/category review, cancellation, atomic offline double-submit, stale workspace/private wallet rejection, reload, allowance recomputation, no overflow.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});
-

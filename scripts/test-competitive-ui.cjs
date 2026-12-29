@@ -44,4 +44,3 @@ const version=require('../version.json').version;
   console.log('PASS '+checked+' demo views (20 routes x 390/1440 x ID/EN), no JS/HTTP errors, horizontal overflow, ledger mutation or external requests');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1});
-

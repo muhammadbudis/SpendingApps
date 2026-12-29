@@ -75,4 +75,3 @@ const server=http.createServer(preview);
   console.log('PASS daily screen: Home, Overview and Transactions at 390/1440 ID/EN, category drill-down, privacy, allocation denominator/date headings, empty local and inactive Telegram.');
  } finally {await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close()});
-
