@@ -90,6 +90,9 @@ jobs:
       - name: scripts/test-ux-pwa.cjs
         if: success() || failure()
         run: node scripts/test-ux-pwa.cjs
+      - name: Cumulative competitive UI matrix
+        if: success() || failure()
+        run: node scripts/test-competitive-ui.cjs
       - name: scripts/test-pricing-polish.cjs
         if: success() || failure()
         run: node scripts/test-pricing-polish.cjs
