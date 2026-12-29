@@ -113,6 +113,12 @@ jobs:
       - name: PWA share target and daily review integration
         if: success() || failure()
         run: node scripts/test-share-inbox.cjs
+      - name: Android Capture synthetic web bridge
+        if: success() || failure()
+        run: node scripts/test-capture-inbox.cjs
+      - name: Android Capture isolated staging bundle
+        if: success() || failure()
+        run: node scripts/test-capture-stage.cjs
       - name: Daily review reconciliation UI
         if: success() || failure()
         run: node scripts/test-daily-review-ui.cjs

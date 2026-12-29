@@ -1,5 +1,5 @@
 // K3 synthetic browser fixture. Not a native Android or DAL test.
-const assert=require('node:assert/strict'),http=require('node:http'),{chromium}=require('playwright'),{preview}=require('./preview.cjs');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),http=require('node:http'),{chromium}=require('playwright'),{preview}=require('./preview.cjs');
 const stage=http.createServer((req,res)=>preview(req,res,'capture-local'));
 const normal=http.createServer(preview);
 const listen=server=>new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -30,7 +30,7 @@ const raw=(nonce,drafts)=>JSON.stringify({type:'ragad.capture.batch',v:1,nonce,d
  assert.equal(proto.captureLedgerId(uuidA),'capture-test-'+uuidA);
  await listen(stage);await listen(normal);const origin='http://127.0.0.1:'+stage.address().port, ordinary='http://127.0.0.1:'+normal.address().port;
  const browser=await chromium.launch({channel:process.env.MVP_BROWSER||'chrome',args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
- const errors=[];
+ const errors=[];const shots=process.env.RAGAD_CAPTURE_SHOTS;if(shots)fs.mkdirSync(shots,{recursive:true});
  try{
   for(const [width,lang] of [[390,'id'],[1440,'en']]){
    const ctx=await browser.newContext({viewport:{width,height:width===390?844:900},serviceWorkers:'block',reducedMotion:'reduce',timezoneId:'Asia/Jakarta'});
@@ -72,10 +72,10 @@ const raw=(nonce,drafts)=>JSON.stringify({type:'ragad.capture.batch',v:1,nonce,d
    // A new valid session accepts a bounded batch. Second batch with same nonce is ignored.
    await hello();await p.waitForFunction(()=>!document.querySelector('#capture-native-connect').disabled);
    await connect();const req=await send([make(),make(uuidB,{type:'income',amount:80000,merchant:'Gaji Uji'})]);
-   await p.locator('[data-capture-id]').last().waitFor();assert.equal(await p.locator('[data-capture-id]').count(),2);assert.deepEqual(await ledger(),{count:0,db:0});
+   await p.locator('[data-capture-id]').last().waitFor();assert.equal(await p.locator('[data-capture-id]').count(),2);assert.deepEqual(await ledger(),{count:0,db:0});assert.doesNotMatch(await p.locator('[data-capture-id]').first().innerText(),/<span|hidden-amt/);if(shots)await p.locator('#sheet').screenshot({path:path.join(shots,'capture-inbox-'+width+'-'+lang+'.png')});
    await p.evaluate(batch=>window.__testCapture.port.postMessage(batch),raw(req.nonce,[make(uuidB,{amount:12345} )]));
    await p.waitForTimeout(80);assert.equal(await p.locator('[data-capture-id]').count(),2);
-   await p.locator('[data-capture-id="'+uuidA+'"]').click();await p.locator('#txf[data-native-capture]').waitFor();assert.equal((await p.inputValue('#tamount')).replace(/\D/g,''),'35000');assert.equal(await p.inputValue('#tnote'),'Kopi Uji');assert.deepEqual(await ledger(),{count:0,db:0});assert.equal((await messages()).length,1);
+   await p.locator('[data-capture-id="'+uuidA+'"]').click();await p.locator('#txf[data-native-capture]').waitFor();assert.equal((await p.inputValue('#tamount')).replace(/\D/g,''),'35000');assert.equal(await p.inputValue('#tnote'),'Kopi Uji');assert.deepEqual(await ledger(),{count:0,db:0});assert.equal((await messages()).length,1);if(shots)await p.locator('#sheet').screenshot({path:path.join(shots,'capture-review-'+width+'-'+lang+'.png')});
    await p.locator('#tw-wallet [data-w="Tunai"]').click();
    if(!(await p.locator('#tcats [aria-pressed=true]').count()))await p.locator('#tcats [data-pair]').first().click();
    await p.locator('#txf [type=submit]').click();await p.waitForFunction(()=>app.state.items.some(t=>t.id==='capture-test-'+window.__testCapture.messages[1]?.ids?.[0]));

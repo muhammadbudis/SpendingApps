@@ -5,7 +5,7 @@ import * as cloud from '../services/cloud.js';
 import { captureLocalEnabled } from '../config/capture.js';
 import { lang } from '../core/i18n.js';
 import { state, allWallets } from '../core/state.js';
-import { money } from '../core/format.js';
+import { isHidden, money } from '../core/format.js';
 import { $ } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
 import { toast } from '../ui/shell.js';
@@ -107,11 +107,11 @@ function drawInbox(status=''){
       const row=document.createElement('button');row.type='button';row.className='card quick-tx-trigger';row.dataset.captureId=draft.id;
       const label=document.createElement('span');label.className='quick-tx-copy';
       const title=document.createElement('b');title.textContent=draft.merchant;
-      const info=document.createElement('small');const dt=captureDateTime(draft.occurredAt);info.textContent=(draft.type==='expense'?l('Pengeluaran','Expense'):l('Pemasukan','Income'))+' · '+money(draft.amount)+' · '+dt.date+' '+dt.time;
+      const info=document.createElement('small');const dt=captureDateTime(draft.occurredAt);info.textContent=(draft.type==='expense'?l('Pengeluaran','Expense'):l('Pemasukan','Income'))+' · '+(isHidden()?'Rp •••••':money(draft.amount))+' · '+dt.date+' '+dt.time;
       label.append(title,info);row.append(label);row.onclick=()=>reviewDraft(s,draft);list.append(row);
     }
   }
-  const disconnect=document.createElement('button');disconnect.type='button';disconnect.className='btn ghost block';disconnect.id='capture-native-disconnect';disconnect.textContent=l('Putuskan dan bersihkan draf sementara','Disconnect and clear temporary drafts');disconnect.onclick=()=>{reset({clear:false});drawInbox(l('Draf sementara dibersihkan. Tidak ada ACK.','Temporary drafts cleared. No ACK sent.'));};body.append(disconnect);
+  const disconnect=document.createElement('button');disconnect.type='button';disconnect.className='btn ghost block';disconnect.id='capture-native-disconnect';disconnect.textContent=l('Putuskan dan bersihkan draf sementara','Disconnect and clear temporary drafts');disconnect.onclick=()=>{reset({clear:false});drawInbox(l('Draf sementara dibersihkan. Tidak ada transaksi yang disimpan.','Temporary drafts cleared. No transactions saved.'));};body.append(disconnect);
 }
 function connect(){
   if(!personal()||!activeRoute()||!port||helloExpiry<=Date.now()||session)return;
@@ -140,7 +140,7 @@ async function reviewDraft(s,draft){
   if(existing){
     // The deterministic ID prevents a second write after a lost ACK. A
     // pre-existing record might have been edited/imported: no silent ACK.
-    s.drafts.delete(draft.id);drawInbox(l('Draf ini sudah tercatat di ruang lokal; tidak disimpan ulang dan tidak dikirim ACK.','Already recorded in this local workspace; not saved twice and no ACK sent.'));return;
+    s.drafts.delete(draft.id);drawInbox(l('Draf ini sudah tercatat di ruang lokal; tidak disimpan ulang.','Already recorded in this local workspace; not saved again.'));return;
   }
   const dt=captureDateTime(draft.occurredAt);
   const suggested=suggestQuickTransaction({ok:true,mode:draft.type,amount:draft.amount,note:draft.merchant},{cats:state.cats,items:state.items,wallets:allWallets().map(([w])=>w),privateWallets:state.privateWallets})||{};
@@ -154,7 +154,7 @@ async function reviewDraft(s,draft){
     s.drafts.delete(draft.id);
     try{port.postMessage(captureAck(s.nonce,draft.id));}catch{/* no retry of an uncertain ACK; deterministic ID prevents replay */}
   };
-  openTxSheet(null,{...suggested,mode:draft.type,amount:draft.amount,note:draft.merchant,...dt,wallet:'',quickReview:true,nativeCapture:{ledgerId,canSave,onSaved}});
+  openTxSheet(null,{...suggested,mode:draft.type,amount:draft.amount,note:draft.merchant,...dt,wallet:'',nativeCapture:{ledgerId,canSave,onSaved}});
   const clear=()=>{if(sheet.open&&$('#txf[data-native-capture]',sheet))return;sheet.removeEventListener('close',clear);if(!sheet.open&&$('#txf[data-native-capture]',sheet))sheet.innerHTML='';};
   sheet.addEventListener('close',clear);
 }

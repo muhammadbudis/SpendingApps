@@ -352,7 +352,7 @@ export function openTxSheet(existing, preset = {}) {
       <div class="sheet-head"><h2>${tr(existing ? 'Ubah transaksi' : 'Transaksi baru')}</h2><span class="hd-acts">
         ${existing || demo || preset.shareReview || capture ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
         <button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></span></div>
-      ${capture ? `<p class="quick-tx-review small">${ic('lock')}${lang==='en'?'Android test draft; check manually. ACK only after local save.':'Draf Android uji; periksa manual. ACK hanya setelah tersimpan lokal.'}</p>` : ''}
+      ${capture ? `<p class="quick-tx-review small">${ic('lock')}${lang==='en'?'Android test draft. Check amount, date, category and wallet before saving.':'Draf uji Android. Periksa nominal, tanggal, kategori, dan dompet sebelum menyimpan.'}</p>` : ''}
       ${!existing && preset.shareReview ? `<p class="quick-tx-review small">${ic('lock')}${lang==='en'?'Shared proof: confirm details; original proof is not attached.':'Bukti dibagikan: konfirmasi detail; bukti asli tidak dilampirkan.'}</p>` : ''}
       ${!existing && preset.quickReview ? `<p class="quick-tx-review small">${ic("check")}${lang === "en" ? "Check type, amount, date, category and wallet before saving." : "Periksa jenis, nominal, tanggal, kategori dan dompet sebelum menyimpan."}</p>` : ''}
       ${v.receipt ? receiptBanner(v.receipt) : ''}
