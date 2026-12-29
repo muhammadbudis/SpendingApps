@@ -55,9 +55,20 @@ async function mountTurnstile(root) {
   const box = $('#wl-turnstile', root);
   const key = turnstileKey();
   if (!box || !key) return;
+  const displayStatus = (text = '', failed = false) => {
+    if (!box.isConnected) return;
+    const status = $('#wl-verification-status', root);
+    if (!status) return;
+    status.textContent = text;
+    status.hidden = !text;
+    status.classList.toggle('wl-verification-error', failed);
+  };
+  const unavailable = () => displayStatus(copyFor('Verifikasi keamanan belum tersedia. Muat ulang halaman untuk mencoba lagi.', 'Security verification is unavailable. Reload the page and try again.'), true);
   turnstileToken = '';
+  displayStatus(copyFor('Memuat verifikasi keamanan…', 'Loading security verification…'));
   const ok = await loadTurnstileScript();
-  if (!ok || !box.isConnected) return;
+  if (!box.isConnected) return;
+  if (!ok) { unavailable(); return; }
   let renderedSize = null, widgetGeneration = 0;
   const draw = () => {
     if (!box.isConnected || box.clientWidth === 0) return;
@@ -69,16 +80,32 @@ async function mountTurnstile(root) {
       if (turnstileWidgetId !== null && window.turnstile?.remove) window.turnstile.remove(turnstileWidgetId);
       renderedSize = size;
       const currentGeneration = ++widgetGeneration;
+      displayStatus();
       turnstileWidgetId = window.turnstile.render(box, {
         sitekey: key,
         action: 'login',
         theme: dark ? 'dark' : 'light',
         size,
-        callback: (token) => { if(box.isConnected && widgetGeneration===currentGeneration)turnstileToken = String(token || ''); },
-        'expired-callback': () => { if(box.isConnected && widgetGeneration===currentGeneration)turnstileToken = ''; },
-        'error-callback': () => { if(box.isConnected && widgetGeneration===currentGeneration)turnstileToken = ''; },
+        callback: (token) => {
+          if (box.isConnected && widgetGeneration === currentGeneration) {
+            turnstileToken = String(token || '');
+            displayStatus();
+          }
+        },
+        'expired-callback': () => {
+          if (box.isConnected && widgetGeneration === currentGeneration) {
+            turnstileToken = '';
+            displayStatus(copyFor('Verifikasi kedaluwarsa. Selesaikan verifikasi ulang.', 'Verification expired. Complete the verification again.'), true);
+          }
+        },
+        'error-callback': () => {
+          if (box.isConnected && widgetGeneration === currentGeneration) {
+            turnstileToken = '';
+            unavailable();
+          }
+        },
       });
-    } catch { renderedSize=null;turnstileToken = ''; }
+    } catch { renderedSize=null;turnstileToken = ''; unavailable(); }
   };
   draw();
   if ('ResizeObserver' in window) {
@@ -105,7 +132,7 @@ function screen() {
   if (pendingLink) {
     return `<div class="wl-card wl-auth-card" role="dialog" aria-modal="true" aria-labelledby="wl-title">
       <img class="wl-logo" src="assets/icons/icon-192.png" alt="Ragad">
-      <h1 id="wl-title">${copyFor('Konfirmasi email kamu', 'Confirm your email')}</h1>
+      <h1 id="wl-title" tabindex="-1">${copyFor('Konfirmasi email kamu', 'Confirm your email')}</h1>
       <p class="wl-lead">${copyFor('Untuk keamanan, masukkan ulang email yang kamu pakai saat meminta tautan masuk ini.', 'For security, re-enter the email address you used to request this sign-in link.')}</p>
       <form class="wl-form" id="wl-link-confirm-form" novalidate>
         <label class="wl-field" for="wl-confirm-email">
@@ -135,18 +162,19 @@ function screen() {
   return `<div class="wl-card wl-auth-card" role="dialog" aria-modal="true" aria-labelledby="wl-title">
     <img class="wl-logo" src="assets/icons/icon-192.png" alt="Ragad">
     <div class="wl-head">
-      <h1 id="wl-title">${title}</h1>
+      <h1 id="wl-title" tabindex="-1">${title}</h1>
       <p class="wl-lead">${subtitle}</p>
     </div>
     ${on ? `
-      <button type="button" class="btn google wl-main wl-pill" id="wl-google">${googleLogo()}<span>${copyFor(isSignup ? 'Daftar dengan Google' : 'Lanjut dengan Google', isSignup ? 'Sign up with Google' : 'Sign in with Google')}</span></button>
-      <div class="wl-divider" aria-hidden="true"><span>${copyFor('atau', 'or')}</span></div>
+      <button type="button" class="btn google wl-main wl-pill" id="wl-google">${googleLogo()}<span>${copyFor(isSignup ? 'Daftar dengan Google' : 'Masuk dengan Google', isSignup ? 'Sign up with Google' : 'Sign in with Google')}</span></button>
+      <p class="wl-google-err" id="wl-google-error" role="alert" hidden></p>
       <form class="wl-form" id="wl-email-form" novalidate>
         <label class="wl-field" for="wl-email">
           <span>${copyFor('Alamat email', 'Email address')}</span>
           <div class="wl-input-wrap">${ic('mail')}<input id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" required></div>
         </label>
-        ${hasTurnstile ? `<div class="wl-security"><span class="wl-security-label">${copyFor('Verifikasi keamanan', 'Security verification')}</span><div id="wl-turnstile"></div></div>` : ''}
+        ${hasTurnstile ? `<div class="wl-security"><span class="wl-security-label">${copyFor('Verifikasi keamanan', 'Security verification')}</span><div id="wl-turnstile"></div><p class="wl-verification-status" id="wl-verification-status" role="status" aria-live="polite" hidden></p></div>` : ''}
+        ${hasWorker ? '' : `<p class="wl-method-note">${copyFor('Kami akan mengirim tautan masuk ke emailmu.', 'We’ll email you a sign-in link.')}</p>`}
         <p class="wl-err" role="alert" hidden></p>
         <p class="wl-ok" role="status" aria-live="polite" hidden></p>
         <button type="submit" class="btn wl-cta wl-pill" id="wl-email-btn">${emailCta}</button>
@@ -232,7 +260,8 @@ function show() {
   }
   $('.app').inert = true;
   el.innerHTML = screen();
-  const focusTarget = $('#wl-google', el) || $('#wl-confirm-email', el) || $('#wl-skip', el);
+  // Announce the dialog title first, before its first interactive control.
+  const focusTarget = $('#wl-title', el);
   focusTarget?.focus({ preventScroll: true });
 
   mountTurnstile(el);
@@ -246,17 +275,25 @@ function show() {
   $('#wl-google', el)?.addEventListener('click', async (e) => {
     const button = e.currentTarget;
     const label = button.innerHTML;
+    const error = $('#wl-google-error', el);
+    if (error) { error.hidden = true; error.textContent = ''; }
     button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     button.textContent = copyFor('Menghubungkan…', 'Connecting…');
     try {
       await cloud.signIn();
     } catch (err) {
-      if (!el) return;
-      showNotice(el, cloud.authErrorMessage(err, lang), false);
+      if (error?.isConnected) {
+        error.textContent = err?.code === 'auth/popup-closed-by-user'
+          ? copyFor('Jendela Google ditutup. Coba masuk lagi.', 'The Google window was closed. Try signing in again.')
+          : cloud.authErrorMessage(err, lang);
+        error.hidden = false;
+      }
     } finally {
       if (button.isConnected) {
         button.innerHTML = label;
         button.disabled = false;
+        button.removeAttribute('aria-busy');
       }
     }
   });
@@ -279,6 +316,7 @@ function show() {
     const label = btn.dataset.label || btn.textContent;
     btn.dataset.label = label;
     btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     btn.textContent = copyFor('Mengirim…', 'Sending…');
     try {
       const api = workerOrigin();
@@ -325,6 +363,8 @@ function show() {
       showNotice(el, cloud.authErrorMessage(err, lang), false);
       btn.disabled = false;
       btn.textContent = label;
+    } finally {
+      if (btn.isConnected) btn.removeAttribute('aria-busy');
     }
   });
 
@@ -334,6 +374,7 @@ function show() {
     const btn = $('#wl-confirm-btn', el);
     const label = btn.textContent;
     btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     btn.textContent = copyFor('Memverifikasi…', 'Verifying…');
     try {
       await cloud.completeEmailLink(input?.value || '');
@@ -342,6 +383,8 @@ function show() {
       showNotice(el, cloud.authErrorMessage(err, lang), false);
       btn.disabled = false;
       btn.textContent = label;
+    } finally {
+      if (btn.isConnected) btn.removeAttribute('aria-busy');
     }
   });
 
