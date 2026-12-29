@@ -18,8 +18,8 @@ export function mountSharedWalletPanel(host,{enabled=SHARED_WALLET_RULES_READY,c
   const roles=()=>'<div class="shared-wallet-roles"><h3>'+l('Peran saat fitur tersedia','Roles when available')+'</h3><dl><div><dt>'+l('Pemilik','Owner')+'</dt><dd>'+l('Mengatur anggota dan undangan.','Manages members and invitations.')+'</dd></div><div><dt>'+l('Anggota','Member')+'</dt><dd>'+l('Melihat catatan bersama dan mencatat transaksi sendiri.','Views shared records and adds their own entries.')+'</dd></div></dl></div>';
   if(!enabled) {
     host.innerHTML=heading()+privacy()+'<p class="family-privacy-note"><span>'+l(
-      'Belum aktif — aturan akses antar akun sedang disiapkan dan perlu verifikasi keamanan sebelum dibuka.',
-      'Not active yet — cross-account access rules require security verification before launch.')+'</span></p>'+roles();
+      'Belum aktif — aturan akses antar akun perlu verifikasi keamanan sebelum dibuka. Belum ada undangan atau pencatatan bersama dari panel ini.',
+      'Not active yet — cross-account access rules require security verification before launch. No invitations or shared entries can be made here yet.')+'</span></p>'+roles();
     return;
   }
   let client;

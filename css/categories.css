@@ -123,3 +123,16 @@ details.danger-zone > * + * { margin-top: 10px; }
 .data-portability-note > span {flex:none;color:var(--primary);display:grid;place-items:center;background:var(--primary-soft);width:42px;height:42px;border-radius:14px;}
 .data-portability-note p {margin-top:4px;line-height:1.5;}
 @media(prefers-reduced-motion:reduce){.install-help > summary svg {transition:none;}}
+
+/* Explicit file-only encryption and a password sheet that never stores credentials. */
+.data-password-sheet .sheet-in{gap:14px;max-width:100%}
+.data-password-sheet .sheet-in > .field{min-width:0}
+.data-password-sheet input[type=password]{width:100%;min-width:0;min-height:44px}
+.data-password-sheet .sheet-head h2{min-width:0;overflow-wrap:anywhere}
+.data-password-warning{display:flex;align-items:flex-start;gap:9px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-size:13px;line-height:1.5}
+.data-password-warning svg{flex:none;width:18px;height:18px;color:var(--accent)}
+.data-password-warning p{margin:0}
+.data-password-sheet .actions{flex-wrap:wrap}
+.data-password-sheet .actions .btn{min-width:120px}
+#page #backup-encrypted .mi{background:var(--primary-soft);color:var(--primary)}
+@media(prefers-reduced-motion:reduce){dialog.data-password-sheet[open]{animation:none!important}}

@@ -11,6 +11,7 @@ import { BANK_TEMPLATE, parseStatementCsv, unseenImportedItems } from '../featur
 import { allWallets, load, months, privateEntry, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { readXlsx } from '../lib/xlsx-reader.js';
+import { encryptionAvailable, isEncryptedBackup, validateEncryptedBackup, validBackupPassword, encryptBackup, decryptBackup } from '../features/encrypted-backup.js';
 import { ic } from '../ui/icons.js';
 import { render, renderNav, toast } from '../ui/shell.js';
 
@@ -76,6 +77,74 @@ async function withDataLock(task) {
   }
 }
 
+// Backup password stays in memory only. The sheet is tied to this render and
+// workspace; navigating away or changing session invalidates the operation.
+function backupPassword(mode, text, check, anchor) {
+  if (!encryptionAvailable()) throw new Error(text('Cadangan terenkripsi perlu browser yang mendukung Web Crypto pada koneksi aman.', 'Encrypted backup requires Web Crypto in a secure browser context.'));
+  const create = mode === 'export';
+  const dialog = document.createElement('dialog');
+  dialog.id = 'backup-password-dialog';
+  dialog.className = 'sheet ui-sheet data-password-sheet';
+  dialog.setAttribute('aria-labelledby', 'backup-password-title');
+  dialog.innerHTML = '<form class="sheet-in" novalidate autocomplete="off"><div class="grab"></div>' +
+    '<header class="sheet-head"><h2 id="backup-password-title">' + (create ? text('Lindungi file cadangan', 'Protect the backup file') : text('Buka cadangan terenkripsi', 'Unlock encrypted backup')) + '</h2><button type="button" class="icon-btn" data-cancel aria-label="' + tr('Tutup') + '">' + ic('close') + '</button></header>' +
+    '<p class="muted small">' + (create ? text('Gunakan frasa sandi unik (12–128 karakter), misalnya 5 kata acak. Jangan pakai PIN atau sandi akunmu.', 'Use a unique passphrase (12–128 characters), for example 5 random words. Do not use a PIN or account password.') : text('Masukkan sandi asli untuk membuka file di perangkat ini.', 'Enter the original passphrase to unlock the file on this device.')) + '</p>' +
+    '<div class="data-password-warning">' + ic('alert') + '<p>' + text('Jika sandi hilang, Ragad tidak dapat memulihkan file. Ragad tidak menyimpan atau mengirim sandi.', 'If you lose the passphrase, Ragad cannot recover this file. Ragad does not store or send the passphrase.') + '</p></div>' +
+    '<label class="field"><span>' + text('Frasa sandi', 'Passphrase') + '</span><input id="backup-password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="128" aria-describedby="backup-password-error" required></label>' +
+    (create ? '<label class="field"><span>' + text('Ulangi frasa sandi', 'Repeat the passphrase') + '</span><input id="backup-password-confirm" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="128" required></label>' : '') +
+    '<p id="backup-password-error" class="error" role="alert"></p><div class="actions"><button class="btn ghost" type="button" data-cancel>' + tr('Batal') + '</button><button class="btn primary" type="submit">' + (create ? text('Enkripsi & unduh', 'Encrypt & download') : text('Buka file', 'Unlock file')) + '</button></div></form>';
+  return new Promise(resolve => {
+    const field=dialog.querySelector('#backup-password'), confirmation=dialog.querySelector('#backup-password-confirm');
+    const error=dialog.querySelector('#backup-password-error');
+    let settled=false;
+    const guard=()=>{check();if(!anchor.isConnected || document.documentElement.dataset.route!=='data' || location.hash.slice(1).split('?')[0]!=='data') throw new Error(text('Halaman atau ruang data berubah.', 'Page or workspace changed.'));};
+    const finish=(value=null)=>{
+      if(settled)return;
+      settled=true;
+      field.value=''; if(confirmation)confirmation.value='';
+      window.removeEventListener('hashchange',cancel);window.removeEventListener('pagehide',cancel);
+      clearInterval(monitor);
+      if(dialog.open)dialog.close();
+      dialog.remove();
+      if(anchor.isConnected)anchor.focus({preventScroll:true});
+      resolve(value);
+    };
+    const cancel=()=>finish();
+    // A cloud account change can happen without a hashchange. Poll only while this
+    // modal is open, and re-check the exact context before accepting its input.
+    const monitor=setInterval(()=>{try{guard();}catch{cancel();}},200);
+    window.addEventListener('hashchange',cancel);
+    window.addEventListener('pagehide',cancel);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();cancel();});
+    dialog.addEventListener('close',cancel);
+    dialog.querySelectorAll('[data-cancel]').forEach(button=>button.onclick=cancel);
+    dialog.querySelector('form').onsubmit=e=>{
+      e.preventDefault();
+      try{guard();}catch{cancel();return;}
+      const password=field.value;
+      if(!validBackupPassword(password)){
+        error.textContent=text('Gunakan 12–128 karakter untuk frasa sandi.', 'Use 12–128 characters for your passphrase.');field.focus();return;
+      }
+      if(create && confirmation.value!==password){
+        error.textContent=text('Frasa sandi tidak cocok.', 'Passphrases do not match.');confirmation.focus();return;
+      }
+      finish(password);
+    };
+    try{guard();document.body.append(dialog);dialog.showModal();field.focus();}
+    catch{cancel();}
+  });
+}
+
+function backupCryptoMessage(error, text) {
+  return ({
+    'invalid-envelope':text('Format cadangan terenkripsi tidak valid atau belum didukung.', 'Invalid or unsupported encrypted backup format.'),
+    'decrypt-failed':text('Sandi salah atau file rusak. Tidak ada data yang diubah.', 'Incorrect passphrase or damaged file. No data was changed.'),
+    'crypto-unavailable':text('Enkripsi tidak tersedia di browser ini.', 'Encryption is unavailable in this browser.'),
+    'backup-too-large':text('Data terlalu besar untuk cadangan terenkripsi (maks. 32 MB).', 'Data is too large for encrypted backup (max. 32 MB).'),
+    'password':text('Frasa sandi harus 12–128 karakter.', 'Passphrase must be 12–128 characters.')
+  })[error.code] || text('Cadangan terenkripsi gagal diproses. Tidak ada file baru yang diunduh.', 'Unable to process encrypted backup. No new file was downloaded.');
+}
+
 export function renderData(page) {
   const ms = months();
   const text = (id,en) => lang === 'en' ? en : id;
@@ -101,16 +170,17 @@ export function renderData(page) {
       <p class="status" id="istatus" role="status"></p>
     </section>
     <h2 class="section-title">${tr('Cadangan dan ekspor')}</h2>
-    <div class="card data-portability-note"><span aria-hidden="true">${ic('shield')}</span><div><b>${text('Data tetap milikmu','Your data stays yours')}</b><p class="small muted">${text('CSV untuk transaksi; JSON untuk cadangan lengkap ruang aktif. File unduhan bisa berisi catatan dan nominal yang sensitif, termasuk saat privasi tampilan aktif. Simpan di perangkat tepercaya.','CSV for transactions; JSON for a complete backup of the active workspace. Downloads may contain sensitive records and amounts, even when display privacy is on. Keep files on a trusted device.')}</p></div></div>
+    <div class="card data-portability-note"><span aria-hidden="true">${ic('shield')}</span><div><b>${text('Data tetap milikmu','Your data stays yours')}</b><p class="small muted">${text('Cadangkan ruang aktif. Cadangan terenkripsi melindungi file unduhan, bukan data di browser atau sinkronisasi cloud. CSV dan JSON biasa tetap dapat dibaca siapa pun, termasuk saat privasi tampilan aktif.','Back up the current workspace. Encrypted backup protects the download file, not browser storage or cloud sync. CSV and plain JSON are readable by anyone, even when display privacy is on.')}</p></div></div>
     <div class="menu data-export-menu">
       <button id="csv"><span class="mi">${ic('file')}</span><span class="txt">${tr('Ekspor CSV')}<small>${tr('Kolom sama dengan export Excel')}</small></span><span class="chev">${ic('download')}</span></button>
-      <button id="backup"><span class="mi">${ic('shield')}</span><span class="txt">${tr('Backup lengkap')}<small>${tr('Transaksi, anggaran, aset, target, dompet, kategori, grup tag, acuan zakat, dan data Family Hub (.json)')}</small></span><span class="chev">${ic('download')}</span></button>
+      <button id="backup-encrypted"><span class="mi">${ic('lock')}</span><span class="txt">${text('Backup terenkripsi (.json)','Encrypted backup (.json)')}<small>${text('Direkomendasikan: lindungi file dengan frasa sandi. Maks. 32 MB.','Recommended: protect the file with a passphrase. Max. 32 MB.')}</small></span><span class="chev">${ic('download')}</span></button>
+      <button id="backup"><span class="mi">${ic('shield')}</span><span class="txt">${text('Backup tanpa enkripsi (.json)','Unencrypted backup (.json)')}<small>${text('Cadangan lengkap yang bisa dibaca siapa pun. Simpan di tempat tepercaya.','Full backup readable by anyone. Store it somewhere trusted.')}</small></span><span class="chev">${ic('download')}</span></button>
     </div>
     <section class="card"><div class="card-head"><h2>${tr('Penyimpanan')}</h2></div>
       <p class="small muted">${state.items.length ? tr('{n} transaksi tersimpan di perangkat ini, dari {a} sampai {b}.', { n: num(state.items.length), a: monthName(ms.at(-1)), b: monthName(ms[0]) }) : tr('Belum ada data tersimpan.')}</p>
     </section>
     <section class="card data-risk-zone" aria-labelledby="data-risk-title"><div class="data-risk-title"><span>${ic('alert')}</span><div><h2 id="data-risk-title">${text('Zona tindakan berisiko','Danger zone')}</h2><p class="small muted">${text('Buat cadangan sebelum melanjutkan. Tindakan di bawah dapat mengubah atau menghapus isi ruang ini.','Back up first. The actions below can replace or remove data in this workspace.')}</p></div></div>
-      <div class="data-risk-action"><div><h3>${tr('Pulihkan dari backup')}</h3><p class="small muted">${text('Mengganti data ruang ini dengan isi cadangan .json. Tinjau konfirmasi sebelum melanjutkan.','Replace this workspace with a .json backup. Review the confirmation before proceeding.')}</p></div>
+      <div class="data-risk-action"><div><h3>${tr('Pulihkan dari backup')}</h3><p class="small muted">${text('Pilih cadangan biasa atau terenkripsi (.json). Untuk file terenkripsi, masukkan frasa sandi terlebih dulu. Tinjau konfirmasi penggantian data sebelum melanjutkan.','Choose a plain or encrypted .json backup. Encrypted files require the passphrase first. Review the replacement confirmation before proceeding.')}</p></div>
       <label class="btn ghost data-restore-trigger" role="button" tabindex="${demo ? -1 : 0}" aria-controls="restore" ${demo ? 'aria-disabled="true"' : ''}>${ic('upload')}${text('Pilih file cadangan','Choose backup file')}<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
       <details class="reset-panel"><summary>${ic('trash')}${tr('Hapus semua data')} &middot; ${tr(cloud.isFamilyWorkspace() ? 'Keluarga' : 'Pribadi')}</summary>
       <p class="small muted">${text('Data ruang aktif dapat terhapus permanen. Jika tersinkron, perubahan juga bisa berlaku di cloud dan perangkat lain.','Data in this workspace may be permanently removed. If synced, changes may also affect the cloud and other devices.')}</p>
@@ -307,7 +377,8 @@ export function renderData(page) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   };
   $('#csv').onclick = () => download(toCsv(exportItems()), `catatan-belanja-${today()}.csv`, 'text/csv;charset=utf-8');
-  $('#backup').onclick = () => withDataLock(async check => {
+  // Snapshot only the active scope, using the same export filters as plain backup.
+  const backupData = async check => {
     const rules = await db.getKV('automation') || [];
     check();
     const automation = cloud.isFamilyWorkspace() ? rules.filter(r => !privateEntry(r)) : rules;
@@ -319,7 +390,29 @@ export function renderData(page) {
       wallets: state.extraWallets.filter(name => !cloud.isFamilyWorkspace() || !state.privateWallets.includes(name)),
       goals: state.goals, assets: state.assets, zakatConfig: state.zakat, familyData: state.familyData
     };
+    return data;
+  };
+  $('#backup').onclick = () => withDataLock(async check => {
+    const data=await backupData(check);
+    check();
     download(JSON.stringify(data, null, 1), `catatan-belanja-backup-${today()}.json`, 'application/json');
+  });
+  // Only encrypted operations await a password; never keep one in page or storage state.
+  const passwordAnchor=$('#backup-encrypted',page);
+  const guardFor=check=>()=>{check();if(!passwordAnchor.isConnected || document.documentElement.dataset.route!=='data' || location.hash.slice(1).split('?')[0]!=='data')throw new Error(text('Halaman atau ruang data berubah.', 'Page or workspace changed.'));};
+  passwordAnchor.onclick=()=>withDataLock(async check=>{
+    const guard=guardFor(check);
+    let password=await backupPassword('export',text,guard,passwordAnchor);
+    if(password===null)return;
+    try{
+      guard();
+      const data=await backupData(guard);
+      const envelope=await encryptBackup(data,password);
+      guard();
+      download(JSON.stringify(envelope), `ragad-backup-terenkripsi-${today()}.json`, 'application/json');
+      toast(text('Cadangan terenkripsi siap. Simpan frasa sandi secara terpisah.', 'Encrypted backup is ready. Keep your passphrase separately.'));
+    }catch(err){toast(backupCryptoMessage(err,text));}
+    finally{password=null;}
   });
   $('#restore').onchange = e => withDataLock(async check => {
     const file = e.target.files[0];
@@ -327,8 +420,20 @@ export function renderData(page) {
     if (!file) return;
     try {
       checkFile(file, 'json');
-      const data = JSON.parse(await file.text());
+      let data = JSON.parse(await file.text());
       check();
+      const encrypted=isEncryptedBackup(data);
+      const guard=guardFor(check);
+      if(encrypted){
+        guard();
+        try{validateEncryptedBackup(data);}catch(err){toast(backupCryptoMessage(err,text));return;}
+        let password=await backupPassword('restore',text,guard,passwordAnchor);
+        if(password===null)return;
+        try{guard();data=await decryptBackup(data,password);guard();}
+        catch(err){toast(backupCryptoMessage(err,text));return;}
+        finally{password=null;}
+        if(data?.scope!==(cloud.isFamilyWorkspace()?'family':'personal'))throw new Error(text('Jenis ruang cadangan berbeda. Buka ruang yang tepat sebelum memulihkan.', 'Backup belongs to a different workspace type. Open the intended workspace before restoring.'));
+      }
       if (!data || !Array.isArray(data.transactions) || (data.app && data.app !== 'catatan-belanja') ||
           (data.version != null && ![1, 2, 3].includes(Number(data.version)))) {
         throw new Error(tr('File backup tidak valid.'));
@@ -342,7 +447,9 @@ export function renderData(page) {
       }
       const prompt = tr('Ganti semua data dengan isi backup ({n} transaksi)?', { n: num(clean.length) });
       const notice = meta.automation?.length ? tr('Aturan yang dipulihkan akan dijeda.') : '';
-      if (!confirm([prompt, notice].filter(Boolean).join(' '))) return;
+      if(encrypted)guard();
+      if (!confirm([prompt, notice, encrypted ? text('File telah dibuka di perangkat ini. Periksa bahwa ini ruang tujuan yang benar; pemulihan memakai penyimpanan normal.', 'File unlocked on this device. Check this is the intended workspace; restore uses normal storage.') : ''].filter(Boolean).join(' '))) return;
+      check();if(encrypted)guard();
       await db.commitLedger(clean, { replace: true, meta });
       check();
       await load();

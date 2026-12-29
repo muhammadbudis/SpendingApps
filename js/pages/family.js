@@ -29,6 +29,15 @@ export function renderFamily(page) {
     </section>
 
     <section class="card family-workspace-role"><span class="family-role-icon">${ic('shield')}</span><div><small>${l('Ruang saat ini','Current workspace')}</small><b>${roleText}</b><p>${roleHint}</p></div></section>
+    <section class="card family-scope-guide" aria-labelledby="family-scope-title">
+      <div class="card-head"><h2 id="family-scope-title">${l('Kenali ruang datamu','Know your data spaces')}</h2></div>
+      <div class="family-scope-grid">
+        <div class="family-scope-item" data-active="${!demo && !workspace}"><span class="family-scope-icon">${ic('lock')}</span><div><b>${l('Ruang pribadi','Personal workspace')}</b><small>${l('Catatan dan rencana milik akunmu atau perangkat lokal. Tidak otomatis dibagikan kepada pasangan.','Your account or local device records and plans. They are not automatically shared with a partner.')}</small>${!demo&&!workspace?`<span class="family-scope-current">${l('Sedang digunakan','In use')}</span>`:''}</div></div>
+        <div class="family-scope-item" data-active="${!demo && workspace}"><span class="family-scope-icon">${ic('home')}</span><div><b>${l('Ruang keluarga','Family workspace')}</b><small>${l('Jika akses keluarga sudah ada, agenda, perawatan dan catatan bersama dapat dilihat anggota yang berhak. Periksa ruang aktif sebelum menyimpan atau memulihkan data.','With existing family access, eligible members can see shared details, agenda and maintenance. Check the active space before saving or restoring.')}</small>${!demo&&workspace?`<span class="family-scope-current">${l('Sedang digunakan','In use')}</span>`:''}</div></div>
+      </div>
+      <p class="family-scope-note">${ic('shield')} ${l('Cadangan terenkripsi melindungi file unduhan saja; bukan izin berbagi, enkripsi penyimpanan browser, atau sinkronisasi antar akun.','Encrypted backup protects the downloaded file only; it does not grant sharing access, encrypt browser storage, or provide cross-account sync.')}</p>
+      <a class="link family-backup-link" href="#data">${l('Cadangan & privasi data','Backup & data privacy')} ${ic('right')}</a>
+    </section>
     <section id="shared-wallet-panel"></section>
     ${planningJourney('family')}
     <div class="family-overview">
