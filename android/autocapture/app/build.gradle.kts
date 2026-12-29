@@ -13,8 +13,8 @@ if (testOrigin.isNotEmpty()) {
             u.rawPath.isEmpty() && u.rawQuery == null && u.rawFragment == null &&
             u.rawAuthority == host && testOrigin == "https://" + host &&
             host.matches(Regex("[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\\.[a-z]{2,63}")) &&
-            host != "ragad.id" && !host.endsWith(".ragad.id")) {
-        "Exact non-production HTTPS staging origin required; no Ragad production domains"
+            host.endsWith(".pages.dev") && host != "pages.dev" && host != "ragad.id" && !host.endsWith(".ragad.id")) {
+        "Exact non-production HTTPS *.pages.dev staging origin required; no Ragad production domains"
     }
 }
 

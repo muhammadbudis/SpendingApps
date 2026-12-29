@@ -51,10 +51,10 @@ The build default is no test origin (bridge disabled; service disabled; no
 network navigation). A later separately approved staging build can opt in:
 
 ```sh
-gradle -p android/autocapture -PragadCaptureTestOrigin=https://approved-staging.example :app:assembleDebug
+gradle -p android/autocapture -PragadCaptureTestOrigin=https://your-approved-staging.pages.dev :app:assembleDebug
 ```
 
-The example host is not a real deployment. Only an exact HTTPS origin is
+The example host is not a real deployment. Only an exact HTTPS *.pages.dev staging origin is
 accepted, no query/path/fragment/userinfo/port, and `ragad.id` and all its
 subdomains are explicitly blocked. The build must be separately reviewed and
 the app's exact package + signer certificate fingerprint must be authorized
