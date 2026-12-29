@@ -172,3 +172,6 @@
 
 /* Explicit local share review; no source proof in the ledger. */
 .share-inbox{display:grid;gap:12px}.share-inbox textarea{width:100%;resize:vertical;min-width:0;box-sizing:border-box}.share-inbox .actions{display:flex;flex-wrap:wrap;gap:8px}.share-inbox .actions button{flex:1 1 130px}.share-photo{display:flex;align-items:center;gap:12px;position:relative;border:1px dashed var(--line);border-radius:12px;padding:12px;cursor:pointer}.share-photo small{display:block;margin-top:4px;opacity:.72}.share-photo input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.share-photo:focus-within{outline:2px solid currentColor;outline-offset:2px}#share-picture img{max-width:100%;max-height:190px;display:block;margin:0 auto 10px;border-radius:10px}#share-picture[hidden]{display:none}
+
+/* Local-only synthetic native inbox. */
+.capture-native-sheet,.capture-native-list{display:grid;gap:12px;min-width:0}.capture-native-list .quick-tx-trigger{width:100%;text-align:left;min-width:0}.capture-native-list .quick-tx-copy{white-space:normal;overflow-wrap:anywhere;min-width:0}

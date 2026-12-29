@@ -26,9 +26,11 @@ import { go, render, renderNav, route } from './ui/shell.js';
 import { emptyCard, actionLink } from './ui/components.js';
 import { lang } from './core/i18n.js';
 import { takeSharedNavigation, showSharedNavigation } from './features/share-inbox.js';
+import { initCaptureInbox } from './features/capture-inbox.js';
 
 // ---------- start ----------
 export async function main() {
+  initCaptureInbox();
   const sharedNavigation = takeSharedNavigation();
   // opened from a "link sambungan": store the Firebase config, then start again with it
   if (!demo && cloud.takeConfigFromLink()) { location.reload(); return; }

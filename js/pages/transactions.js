@@ -5,6 +5,7 @@ import * as cloud from '../services/cloud.js';
 import { lang, t as tr } from '../core/i18n.js';
 import { openQuickTxSheet, openTxSheet } from './transaction-form.js';
 import { openShareInbox } from '../features/share-inbox.js';
+import { captureInboxHtml, bindCaptureInbox } from '../features/capture-inbox.js';
 import { telegramEntryHtml, telegramAvailabilityText } from '../features/telegram.js';
 import { demo } from '../config/demo.js';
 import { requiredPlan } from '../config/edition.js';
@@ -54,6 +55,7 @@ const captureEntries = () => {
   return `<section class="card tx-inbox" aria-labelledby="tx-inbox-heading">
     <div class="tx-inbox-head"><div><h2 id="tx-inbox-heading">${l('Kotak masuk','Capture inbox')}</h2><p class="small muted">${l('Tinjau draf sebelum menjadi transaksi.','Review drafts before they become transactions.')}</p></div><span class="inbox-pill">${ic('lock')}${l('Tinjau dulu','Review first')}</span></div>
     <div class="capture-entries tx-inbox-methods">${quickEntry()}
+      ${captureInboxHtml()}
       <button type="button" id="tx-inbox-share" class="card quick-tx-trigger" ${demo||state.sharedWorkspace?'disabled aria-disabled="true"':''}><span class="quick-tx-mark">${ic('receipt')}</span><span class="quick-tx-copy"><b>${l('Bagikan ke Ragad','Share to Ragad')}</b><small>${l('Tempel bukti, atau bagikan dari PWA Android','Paste proof, or share from installed Android PWA')}</small></span>${ic('right')}</button>
       <button type="button" id="tx-inbox-scan" class="card quick-tx-trigger" ${demo?'disabled aria-disabled="true"':''}><span class="quick-tx-mark">${ic('camera')}</span><span class="quick-tx-copy"><b>${l('Foto struk','Receipt photo')}</b><small>${demo?l('Terkunci di demo','Locked in demo'):l('Pindai, periksa, simpan','Scan, review, save')}</small></span>${ic('right')}</button>
       <a id="tx-inbox-import" class="card quick-tx-trigger" href="#data"><span class="quick-tx-mark">${ic('upload')}</span><span class="quick-tx-copy"><b>${l('Impor catatan','Import records')}</b><small>${l('Excel / CSV atau mutasi sederhana','Excel / CSV or simple statement')}</small></span>${ic('right')}</a>
@@ -63,6 +65,7 @@ const captureEntries = () => {
   </section>`;
 };
 const bindQuickEntry = page => {
+  bindCaptureInbox(page);
   $('#tx-quick',page).addEventListener('click',()=>openQuickTxSheet());
   $('#tx-inbox-share',page)?.addEventListener('click',()=>openShareInbox());
   const button=$('#tx-inbox-scan',page);

@@ -1,4 +1,6 @@
 import { demo } from '../config/demo.js';
+import { captureLocalEnabled } from '../config/capture.js';
+import { captureLedgerId } from '../features/capture-protocol.js';
 import { requiredPlan } from '../config/edition.js';
 import { Z } from '../config/zakat-config.js';
 import { givingFields, incomeResult } from '../features/giving.js';
@@ -206,11 +208,13 @@ function openQuickBatchReview(drafts) {
 
 // ---------- add / edit ----------
 export function openTxSheet(existing, preset = {}) {
+  const capture=preset.nativeCapture;
+  if(capture && (existing||!captureLocalEnabled()||typeof capture.ledgerId!=='string'||!capture.ledgerId.startsWith('capture-test-')||captureLedgerId(capture.ledgerId.slice(13))!==capture.ledgerId||typeof capture.canSave!=='function'||typeof capture.onSaved!=='function'))return;
   const sheet = $('#sheet');
   const session = cloud.sessionId();
   const workspace = db.workspaceKey();
   let submitting = false;
-  ensureCats();
+  if(!capture)ensureCats();
   const last = state.items.find((t) => !isAdjustment(t));
   const v = existing
     ? { tags: [], time: '', ...existing, mode: modeOf(existing), privacy: existing.privacy || 'shared' }
@@ -344,14 +348,15 @@ export function openTxSheet(existing, preset = {}) {
     const mode = MODES.find((m) => m[0] === v.mode);
     const preview = ui.calc && isExpr(amountText) ? `= ${money(calc(amountText), { force: true })}` : '';
     const nextYm = shiftMonth(v.date.slice(0, 7), 1);
-    sheet.innerHTML = `<form class="sheet-in txs" id="txf" novalidate><div class="grab"></div>
+    sheet.innerHTML = `<form class="sheet-in txs" id="txf" ${capture?'data-native-capture="true"':''} novalidate><div class="grab"></div>
       <div class="sheet-head"><h2>${tr(existing ? 'Ubah transaksi' : 'Transaksi baru')}</h2><span class="hd-acts">
-        ${existing || demo || preset.shareReview ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
+        ${existing || demo || preset.shareReview || capture ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
         <button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></span></div>
+      ${capture ? `<p class="quick-tx-review small">${ic('lock')}${lang==='en'?'Android test draft; check manually. ACK only after local save.':'Draf Android uji; periksa manual. ACK hanya setelah tersimpan lokal.'}</p>` : ''}
       ${!existing && preset.shareReview ? `<p class="quick-tx-review small">${ic('lock')}${lang==='en'?'Shared proof: confirm details; original proof is not attached.':'Bukti dibagikan: konfirmasi detail; bukti asli tidak dilampirkan.'}</p>` : ''}
       ${!existing && preset.quickReview ? `<p class="quick-tx-review small">${ic("check")}${lang === "en" ? "Check type, amount, date, category and wallet before saving." : "Periksa jenis, nominal, tanggal, kategori dan dompet sebelum menyimpan."}</p>` : ''}
       ${v.receipt ? receiptBanner(v.receipt) : ''}
-      <div class="ttabs" id="ttype" role="tablist">${MODES.map(([k, label, icon]) => `<button type="button" role="tab" data-v="${k}" class="m-${k}" aria-pressed="${v.mode === k}" aria-label="${tr(label)}" title="${tr(label)}"><span class="ti">${ic(icon)}</span><span class="tl">${tr(label)}</span></button>`).join('')}</div>
+      <div class="ttabs" id="ttype" role="tablist">${MODES.filter(([k])=>!capture||k==='expense'||k==='income').map(([k, label, icon]) => `<button type="button" role="tab" data-v="${k}" class="m-${k}" aria-pressed="${v.mode === k}" aria-label="${tr(label)}" title="${tr(label)}"><span class="ti">${ic(icon)}</span><span class="tl">${tr(label)}</span></button>`).join('')}</div>
       ${HINT[v.mode] ? `<p class="thint m-${v.mode}">${ic('bulb')}<span>${tr(HINT[v.mode])}</span></p>` : ''}
       ${dateBlock()}
       <div class="tsec"><span class="flabel">${tr('Jumlah')}</span>
@@ -530,11 +535,12 @@ export function openTxSheet(existing, preset = {}) {
 
   async function submit(e) {
     e.preventDefault();
-    if (submitting || session !== cloud.sessionId() || workspace !== db.workspaceKey() || preset.shareReview && (demo || state.sharedWorkspace || cloud.isFamilyWorkspace())) return;
+    if (submitting || session !== cloud.sessionId() || workspace !== db.workspaceKey() || (preset.shareReview||capture) && (demo || state.sharedWorkspace || cloud.isFamilyWorkspace()) || capture && (!captureLocalEnabled()||!capture.canSave())) return;
     read();
     const err = $('#terr', sheet);
     const fail = (m) => { err.textContent = tr(m); err.scrollIntoView({ block: 'nearest' }); };
     const type = typeOf(v.mode);
+    if(capture && !['expense','income'].includes(type))return fail(lang==='en'?'Only income or expense can be saved from an Android test draft.':'Draf Android uji hanya untuk pemasukan atau pengeluaran.');
     if (!Number.isSafeInteger(v.amount) || v.amount <= 0) return fail('Jumlah harus lebih dari 0.');
     if (v.amount > LIMITS.amount) return fail('Nominal melebihi batas.');
     if (v.note.length > 500) return fail('Keterangan maksimal 500 karakter.');
@@ -547,7 +553,7 @@ export function openTxSheet(existing, preset = {}) {
     const date = v.mode === 'income' && ui.next ? shiftMonth(v.date.slice(0, 7), 1) + '-01' : v.date;
     const item = {
       ...(existing?.source === 'bulk' ? { source: 'bulk' } : {}),
-      id: existing?.id || newId(), createdAt: existing?.createdAt || Date.now(),
+      id: existing?.id || capture?.ledgerId || newId(), createdAt: existing?.createdAt || Date.now(),
       type, amount: v.amount, date, time: v.time || '', category: v.category, subcategory: v.subcategory,
       wallet: v.wallet, toWallet: type === 'transfer' ? v.toWallet : '', note: v.note, tags: v.tags,
       ...(cloud.isFamilyWorkspace() ? { privacy: v.privacy } : {}),
@@ -564,13 +570,14 @@ export function openTxSheet(existing, preset = {}) {
     const fee = v.mode === 'transfer' && !existing ? Number(String(ui.fee).replace(/\D/g, '')) : 0;
     if (state.items.length + (existing ? 0 : 1) + (fee ? 1 : 0) > LIMITS.items) return fail('Terlalu banyak transaksi.');
     if (!Number.isSafeInteger(fee) || fee > LIMITS.amount) return fail('Biaya transfer tidak valid.');
-    if (preset.shareReview && !existing) {
+    if ((preset.shareReview||capture) && !existing) {
       // A repeated share can be legitimate; warn and let the owner decide.
       let latest;
       try { latest = await db.getAll(); } catch { return fail('Belum tersimpan. Coba lagi.'); }
       if (session !== cloud.sessionId() || workspace !== db.workspaceKey() || state.sharedWorkspace || cloud.isFamilyWorkspace() || !sheet.open || e.target!==$('#txf',sheet) || submitting) return;
       if (latest.some(t=>t.date===item.date && t.type===item.type && t.amount===item.amount && t.wallet===item.wallet) && !confirm(lang==='en'?'A matching date, amount, type and wallet already exists. Save another transaction?':'Tanggal, nominal, jenis dan dompet sama sudah tercatat. Simpan lagi?')) return;
     }
+    if(capture&&(!captureLocalEnabled()||!capture.canSave()))return;
     const goal = v.mode === 'saving' && !existing && !privateEntry(item) &&
       state.goals.find(g => g.name === v.subcategory);
     const showImpact=givingAllowed() && !existing && type==='income' && !state.sharedWorkspace && state.settings.zakat!==false;
@@ -586,6 +593,9 @@ export function openTxSheet(existing, preset = {}) {
       return;
     }
     if (session !== cloud.sessionId() || workspace !== db.workspaceKey()) return;
+    if(capture && captureLocalEnabled() && capture.canSave())try{await capture.onSaved(item);}catch{/* A durable save is not rolled back by an ACK failure. */}
+    if (session !== cloud.sessionId() || workspace !== db.workspaceKey()) return;
+    if(capture&&!capture.canSave()&&!$('#txf[data-native-capture]',sheet)) {render();return;}
     sheet.close();
     toast(goal ? tr('Ditambahkan ke target {g}', { g: goal.name }) : tr(existing ? 'Transaksi diperbarui' : 'Transaksi disimpan'));
     render();

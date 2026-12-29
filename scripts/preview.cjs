@@ -43,6 +43,13 @@ function preview(req, res, mode) {
     if (file === 'js/config/firebase-config.js')
       return res.end('export const firebaseConfig=null,vapidKey=""');
     const src = path.join(root, file);
+    if (mode === 'capture-local' && file === 'index.html') {
+      const host=String(req.headers.host||'');
+      if(!/^127\.0\.0\.1:[0-9]{1,5}$/.test(host)){res.writeHead(403);return res.end();}
+      res.setHeader('Cache-Control','no-store');
+      res.setHeader('Content-Security-Policy',"worker-src 'none'");
+      return res.end(fs.readFileSync(src,'utf8').replace('<head>','<head><meta name="ragad-capture-test" content="http://'+host+'">'));
+    }
     if (mode === 'sumopod-local' && file === 'index.html') {
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Security-Policy',"worker-src 'none'");

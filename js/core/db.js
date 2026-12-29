@@ -111,6 +111,7 @@ export async function insertFirstBudget(month, entry) {
   });
 }
 
+export const getById = (id) => run(TX, 'readonly', (s) => s.get(id));
 export const getAll = () => run(TX, 'readonly', (s) => s.getAll());
 export const getAllInNamespace = (namespace = '') => runIn(namespaceName(namespace), TX, 'readonly', (s) => s.getAll());
 export const put = (item) => run(TX, 'readwrite', (s) => { s.put(item); });
