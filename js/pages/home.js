@@ -82,10 +82,25 @@ function overview(ym) {
 
 const local = (id,en)=>lang==='en'?en:id;
 const spendDate = date=>new Date(date+'T12:00:00').toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'});
+function homeCapture(){
+  const quick=(!isHidden()&&!state.sharedWorkspace&&!state.privateWallets.length&&!state.items.some(t=>t.privacy==='private'))?quickTemplates(2):[];
+  return `<section class="home-capture"><label for="home-capture-input">${local('Catat transaksi sekarang','Record a transaction now')}</label><form id="home-capture-form"><input id="home-capture-input" type="text" aria-label="${local('Catatan dan nominal','Note and amount')}" maxlength="500" autocomplete="off" enterkeyhint="go" placeholder="${local('Mis. kopi 25rb, roti 18rb','E.g. coffee 25k, bread 18k')}"><button type="submit" class="btn primary" aria-label="${local('Periksa transaksi','Review transactions')}">${ic('right')}</button></form>
+  <small>${local('Draf lokal, tanpa AI. Periksa sebelum disimpan.','Local drafts, no AI. Review before saving.')}</small>
+  ${quick.length?`<div class="home-capture-chips" aria-label="${local('Sering dicatat','Frequently recorded')}">${quick.map((q,i)=>`<button type="button" class="chip" data-home-template="${i}">${esc(tr(q.subcategory||q.category))} <b>${money(q.amount)}</b></button>`).join('')}</div>`:''}</section>`;
+}
+function bindCapture(card){
+  const form=$('#home-capture-form',card);
+  if(!form)return;
+  form.onsubmit=e=>{e.preventDefault();const value=$('#home-capture-input',card).value;import('./transaction-form.js').then(m=>{if(card.isConnected)m.openQuickTxSheet(value)})};
+  $$('[data-home-template]',card).forEach(b=>b.onclick=()=>{
+    const q=quickTemplates(2)[Number(b.dataset.homeTemplate)];
+    if(q&&!isHidden()&&!state.sharedWorkspace&&!state.privateWallets.length&&!state.items.some(t=>t.privacy==='private'))openTxSheet(null,{...q,mode:q.type,date:today(),quickReview:true});
+  });
+}
 function safeSpendCard(){
   const payday=spendingHorizon(today(),state.settings.payday).payday;
   return `<section class="card safe-spend-card" id="safe-spend-card" aria-labelledby="safe-spend-title">
-    <header class="safe-spend-heading"><span class="safe-spend-icon">${ic('wallet')}</span><div><p>${local('Patokan belanja harian','Daily spending guide')}</p><h2 id="safe-spend-title">${payday?local('Patokan belanja sampai gajian','Spending guide until payday'):local('Patokan belanja sampai akhir bulan','Spending guide until month end')}</h2></div></header>
+    <header class="safe-spend-heading"><span class="safe-spend-icon">${ic('wallet')}</span><div><p>${local('Hari ini','Today')}</p><h2 id="safe-spend-title">${payday?local('Patokan belanja sampai gajian','Spending guide until payday'):local('Patokan belanja sampai akhir bulan','Spending guide until month end')}</h2></div></header>
     <div class="safe-spend-body" aria-live="polite">${local('Menghitung dari catatanmu.','Calculating from your records.')}</div>
   </section>`;
 }
@@ -101,6 +116,7 @@ async function mountSafeSpend(page){
   const period = `<p class="safe-spend-period">${esc(target)} <span>&middot; ${horizon.days} ${local('hari termasuk hari ini','days including today')}</span></p>`;
   const cycleControl=`<details class="safe-spend-cycle"><summary>${local('Atur tanggal gajian','Set payday date')}</summary><label for="safe-spend-payday">${local('Tanggal gajian setiap bulan','Monthly payday date')}</label><select id="safe-spend-payday">${PAYDAY_OPTIONS.map(d=>`<option value="${d}" ${d===horizon.payday?'selected':''}>${d===0?local('Akhir bulan (bawaan)','Month end (default)'):d}</option>`).join('')}</select><small>${local('Tanggal 25–31 atau akhir bulan. Bulan pendek menyesuaikan otomatis.','Choose day 25–31 or month end. Shorter months adjust automatically.')}</small></details>`;
   const bindCycle=()=>{
+    bindCapture(card);
     const select=card.querySelector('#safe-spend-payday');
     if(!select)return;
     select.onchange=async()=>{
@@ -121,7 +137,7 @@ async function mountSafeSpend(page){
   const links=(primaryRoute='budgets',primaryLabel=local('Atur anggaran','Edit budget'))=>`<div class="safe-spend-links"><a href="#${primaryRoute}" class="btn soft">${primaryLabel}${ic('right')}</a>${demo?'':`<a href="#settings" class="link">${local('Dompet cadangan','Reserve wallets')}</a>`}</div>`;
   const showHidden=()=>{
     card.dataset.state="hidden";
-    body.innerHTML=`${period}<p class="safe-spend-limited">${local('Nominal disembunyikan.','Amounts hidden.')}</p><button type="button" id="safe-spend-reveal" class="btn soft">${local('Tampilkan nominal','Reveal amounts')}</button>${cycleControl}`;
+    body.innerHTML=`${period}<p class="safe-spend-limited">${local('Nominal disembunyikan.','Amounts hidden.')}</p><button type="button" id="safe-spend-reveal" class="btn soft">${local('Tampilkan nominal','Reveal amounts')}</button>${homeCapture()}${cycleControl}`;
     card.querySelector('#safe-spend-reveal').onclick=toggleHidden;
     bindCycle();
   };
@@ -157,7 +173,7 @@ async function mountSafeSpend(page){
       schedule:['automation',local('Periksa jadwal','Review schedules')],
       amount:['tx',local('Periksa transaksi','Review transactions')]
     })[plan.status]||['budgets',local('Atur anggaran','Edit budget')];
-    body.innerHTML=`${period}<div class="safe-spend-setup"><span class="safe-spend-state-icon">${ic('info')}</span><div><strong class="safe-spend-limited" id="safe-spend-amount">${local('Belum dapat dihitung','Not enough data')}</strong><p>${msg}</p></div></div>${links(route,label)}${cycleControl}${disclaimer}`;
+    body.innerHTML=`${period}<div class="safe-spend-setup"><span class="safe-spend-state-icon">${ic('info')}</span><div><strong class="safe-spend-limited" id="safe-spend-amount">${local('Belum dapat dihitung','Not enough data')}</strong><p>${msg}</p></div></div>${homeCapture()}${links(route,label)}${cycleControl}${disclaimer}`;
     bindCycle();
     return;
   }
@@ -174,6 +190,8 @@ async function mountSafeSpend(page){
   body.innerHTML=`${period}
     <div class="safe-spend-result-panel"><span class="safe-spend-status">${ic(plan.daily>0?'calc':'alert')}${badge}</span>
     <div class="safe-spend-result"><strong id="safe-spend-amount">${money(plan.daily)}</strong><span>/ ${local('hari','day')}</span></div></div>
+    ${homeCapture()}
+    ${plan.bills>0?`<a href="#automation" class="safe-spend-commitment">${ic('clock')} ${local('Tagihan tercatat','Recorded bills')} <b>${money(plan.bills)}</b>${ic('right')}</a>`:''}
     ${billNotice}
     ${plan.daily===0?`<p class="safe-spend-caption">${local('Tidak ada ruang belanja harian dari saldo dan rencana tercatat. Tinjau kebutuhan serta komitmen dahulu.','Recorded balances and plans leave no daily spending room. Review essentials and commitments first.')}</p>`:''}
     <div class="safe-spend-disclosures"><details class="safe-spend-detail"><summary>${local('Dari mana angka ini?','How is this calculated?')}</summary>
@@ -255,16 +273,15 @@ export function renderHome(page) {
   const status = !charity ? 'Premium' : z.due ? 'Haul · ' + new Date(z.due+'T12:00:00').toLocaleDateString(locale(),{dateStyle:'medium'}) : !z.fresh ? tr("Periksa harga emas") : z.wealth >= z.nisab ? tr("Nisab tercapai") : tr("Belum mencapai nisab");
 
   page.innerHTML = `
-    ${safeSpendCard()}
+    <div class="home-decision-grid">${safeSpendCard()}<aside class="home-today"><div class="card"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>
+        <div class="tx-list">${state.items.slice(0, 3).map(txRow).join('')}</div></div><a class="card next-bill" hidden href="#automation"></a></aside></div>
     <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
-    <a class="card next-bill" hidden href="#automation"></a>
     <div class="overview-body view-content">
       <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>${tr('Zakat & Kebaikan')}</b><small>${status}</small></span>${ic("right")}</a></div>
       ${familySnapshot(ym, s)}
       <button type="button" id="week-review-open" class="card review-link week-review-link">${ic('calendar')}<span><b>${lang === 'en' ? 'Weekly financial review' : 'Review keuangan mingguan'}</b><small>${lang === 'en' ? 'See spending and your next steps' : 'Lihat belanja dan langkah berikutnya'}</small></span>${ic('right')}</button>
       ${allocation(s.items)}
-      <div class="card"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>
-        <div class="tx-list">${state.items.slice(0, 3).map(txRow).join('')}</div></div>
+
       ${moduleLauncher()}
     </div>
     <section class="card wallet-view view-content">
@@ -309,6 +326,7 @@ export function renderHome(page) {
   if (hasAutomation) upcoming($('.next-bill', page));
   if (hasAdvisor && !demo && !requiredPlan('advisor',state.startedFree)) bindAdvisor(page, s, ym);
   bindTxRows($('.overview-body', page));
+  bindTxRows($('.home-today',page));
   $$('[data-wallet]', page).forEach((a) => a.addEventListener('click', () => { resetFilter(); state.filter.wallet = a.dataset.wallet; }));
   $$('[data-home-budget-cat]', page).forEach(link => link.addEventListener('click', () => {
     resetFilter();

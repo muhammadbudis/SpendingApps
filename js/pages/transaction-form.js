@@ -12,7 +12,7 @@ import { addToGoal } from '../features/goals-model.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { lang, locale, t as tr } from '../core/i18n.js';
-import { parseQuickTransaction, suggestQuickTransaction } from '../features/quick-transaction.js';
+import { parseQuickTransaction, parseQuickBatch, suggestQuickTransaction } from '../features/quick-transaction.js';
 import { colorOf, iconOf, initials, isHidden, walletIcon, money, monthName, num, shiftDay, shiftMonth, today, avText } from '../core/format.js';
 import { LIMITS, calendarDate } from '../core/sanitize.js';
 import { parseCsvRows } from '../core/csv.js';
@@ -62,9 +62,9 @@ export function calc(expr) {
 const fmtExpr = (s) => String(s).replace(/[.,]/g, '').replace(/\d+/g, (d) => num(Number(d))).replace(/\s+/g, '');
 const isExpr = (s) => /[-+x×*÷:/−]/i.test(String(s).replace(/^\s*-/, ''));
 
-// Quick capture deliberately has no persistence or AI. The normal transaction sheet
-// remains the only place that can save or change a transaction.
-export function openQuickTxSheet() {
+// Local parser never persists or calls AI. Single drafts open the normal sheet;
+// multiple drafts use an explicit review and the existing atomic ledger commit.
+export function openQuickTxSheet(initial = '') {
   if ($('#quick-tx-sheet') || $('#sheet').open) return;
   const session = cloud.sessionId(), workspace = db.workspaceKey();
   const trigger = document.activeElement;
@@ -76,7 +76,7 @@ export function openQuickTxSheet() {
   d.innerHTML = `<form class="sheet-in quick-tx-form" id="quick-tx-form" novalidate>
     <div class="grab"></div>
     <div class="sheet-head"><h2 id="quick-tx-title">${l("Catat cepat","Quick entry")}</h2><button type="button" class="icon-btn flat" data-quick-close aria-label="${tr("Tutup")}">${ic("close")}</button></div>
-    <p class="muted small" id="quick-tx-help">${l("Ketik satu transaksi dalam rupiah. Gunakan + untuk pemasukan, atau - untuk pengeluaran. Periksa detail sebelum menyimpan.","Type one transaction in rupiah. Use + for income, or - for expenses. Review the details before saving.")}</p>
+    <p class="muted small" id="quick-tx-help">${l("Ketik transaksi rupiah. Pisahkan hingga 5 transaksi dengan koma dan spasi, atau titik koma. Gunakan + untuk pemasukan. Periksa sebelum menyimpan.","Type transactions in rupiah. Separate up to 5 with comma and space, or semicolon. Use + for income. Review before saving.")}</p>
     <label class="quick-tx-field"><span class="flabel">${l("Catatan dan nominal","Note and amount")}</span><input id="quick-tx-input" class="quick-tx-input" type="text" maxlength="500" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="quick-tx-help quick-tx-error" placeholder="${l("cth. belanja 50rb","e.g. groceries 50k")}"></label>
     <div class="quick-tx-examples" role="group" aria-label="${l('Contoh pencatatan','Entry examples')}"><span>${l('Coba contoh','Try an example')}</span>${examples.map(example => `<button type="button" class="chip" data-quick-example="${esc(example)}" aria-pressed="false">${esc(example)}</button>`).join('')}</div>
     <div class="quick-tx-preview" id="quick-tx-preview" role="status" aria-live="polite" aria-atomic="true"><span class="quick-tx-preview-mark">${ic('receipt')}</span><div><small>${l('Pratinjau','Preview')}</small><strong id="quick-tx-preview-result">${l('Nominal muncul di sini','Amount appears here')}</strong><span id="quick-tx-preview-note">${l('Draf saja, belum tersimpan.','Draft only, not saved.')}</span></div></div>
@@ -91,11 +91,12 @@ export function openQuickTxSheet() {
   $$('[data-quick-example]', d).forEach(b => b.onclick = () => { input.value = b.dataset.quickExample; input.dispatchEvent(new Event('input')); input.focus(); });
   const fallback = l('Nominal muncul di sini','Amount appears here');
   const updatePreview = () => {
-    const parsed = parseQuickTransaction(input.value, lang);
+    const batch = parseQuickBatch(input.value, lang, allWallets().map(([w])=>w).filter(w=>!state.privateWallets.includes(w)));
+    const parsed = batch.ok && batch.drafts.length===1 ? batch.drafts[0] : {ok:false};
     const panel = $('#quick-tx-preview', d);
-    panel.dataset.kind = parsed.ok ? parsed.mode : 'empty';
+    panel.dataset.kind = batch.ok && batch.drafts.length>1 ? 'batch' : parsed.ok ? parsed.mode : 'empty';
     const amount = parsed.ok ? (isHidden() ? l('Nominal disembunyikan','Amount hidden') : `Rp${num(parsed.amount)}`) : fallback;
-    $('#quick-tx-preview-result', d).textContent = amount;
+    $('#quick-tx-preview-result', d).textContent = batch.ok && batch.drafts.length>1 ? l(batch.drafts.length+' transaksi',batch.drafts.length+' transactions') : amount;
     $('#quick-tx-preview-note', d).textContent = parsed.ok ? `${parsed.mode === 'income' ? tr('Pemasukan') : tr('Pengeluaran')} · ${l('Belum disimpan','Not saved')}` : l('Draf saja, belum tersimpan.','Draft only, not saved.');
     $$('[data-quick-example]', d).forEach(b => b.setAttribute('aria-pressed', String(input.value === b.dataset.quickExample)));
   };
@@ -107,10 +108,17 @@ export function openQuickTxSheet() {
   $('#quick-tx-form', d).onsubmit = e => {
     e.preventDefault();
     if (session !== cloud.sessionId() || workspace !== db.workspaceKey()) { d.close(); return; }
-    const parsed = parseQuickTransaction(input.value, lang);
+    const batch = parseQuickBatch(input.value, lang, allWallets().map(([w])=>w).filter(w=>!state.privateWallets.includes(w)));
+    if(batch.ok && batch.drafts.length>1){
+      if(state.sharedWorkspace || cloud.isFamilyWorkspace()){err.textContent=l('Di ruang keluarga, gunakan satu transaksi setiap kali.','In a family workspace, enter one transaction at a time.');return;}
+      continuing=true; d.close(); d.remove(); openQuickBatchReview(batch.drafts); return;
+    }
+    const parsed = batch.ok ? batch.drafts[0] : batch;
     if (!parsed.ok) {
       const errors = {
         amount: l("Masukkan satu nominal, misalnya 50rb.", "Enter one amount, for example 50k."),
+        wallet:l('Dompet tidak ditemukan atau ambigu. Pilih nama dompet yang tepat.','Wallet not found or ambiguous. Use its exact name.'),
+        batch:l('Pisahkan maksimal 5 transaksi, tanpa baris kosong.','Separate up to 5 transactions, without empty entries.'),
         multiple: l("Ditemukan beberapa angka. Catat satu transaksi saja, tanpa tanggal atau jumlah barang.", "Several numbers found. Enter one transaction, without a date or quantity."),
         format: l("Format nominal belum jelas. Coba 50000, 50.000, 50rb, atau 1,5jt.", "Amount is unclear. Try 50000, 50,000, 50k, or 1.5 million."),
         range: l("Nominal harus lebih dari nol dan dalam batas transaksi.", "Enter a positive amount within the transaction limit."),
@@ -122,11 +130,78 @@ export function openQuickTxSheet() {
     const preset = suggestQuickTransaction(parsed, { cats: state.cats, items: state.items, wallets: allWallets().map(([w]) => w), privateWallets: state.privateWallets });
     continuing = true;
     d.close(); d.remove();
-    openTxSheet(null, { ...preset, quickReview: true });
+    openTxSheet(null, { ...preset, ...(parsed.wallet?{wallet:parsed.wallet}:{}), quickReview: true });
     eventCount('quick_entry_prepared');
   };
   document.body.append(d); d.showModal(); input.focus();
+  if(typeof initial==='string' && initial.trim()){input.value=initial;updatePreview();$('#quick-tx-form',d).requestSubmit();}
   eventCount('quick_entry_opened');
+}
+
+function openQuickBatchReview(drafts) {
+  const sheet=$('#sheet'), workspace=db.workspaceKey(), session=cloud.sessionId();
+  if(sheet.open||state.sharedWorkspace||cloud.isFamilyWorkspace())return;
+  const l=(id,en)=>lang==='en'?en:id;
+  const wallets=()=>allWallets().map(([w])=>w).filter(w=>!state.privateWallets.includes(w));
+  const categoryPairs=mode=>state.cats.filter(g=>g.type===mode&&!g.hidden&&!SYSTEM_CATS.has(g.name)&&g.name!=='Berbagi')
+      .flatMap(g=>[{category:g.name,sub:'',label:tr(g.name)},...(g.subs||[]).filter(s=>!s.hidden).map(s=>({category:g.name,sub:s.name,label:tr(g.name)+' · '+tr(s.name)}))]);
+  const keys=p=>JSON.stringify([p.category,p.sub||'']);
+  const preset=drafts;
+  let saving=false;
+  const row=(p,i)=>{
+    const hint=suggestQuickTransaction(p,{cats:state.cats,items:state.items,wallets:wallets(),privateWallets:state.privateWallets});
+    const wallet=p.wallet||hint.wallet, selected=JSON.stringify([hint.category,hint.subcategory||'']);
+    return `<fieldset class="quick-batch-row" data-mode="${p.mode}"><legend>${i+1}. ${p.mode==='expense'?tr('Pengeluaran'):tr('Pemasukan')}</legend>
+    <label>${tr('Catatan')}<input required maxlength="500" data-q-note value="${esc(p.note)}"></label>
+    <label>${tr('Jumlah')} (Rp)<input required inputmode="numeric" pattern="[0-9]+" data-q-amount value="${p.amount}"></label>
+    <label>${tr('Kategori')}<select required data-q-cat><option value="">${l('Pilih kategori','Choose category')}</option>${categoryPairs(p.mode).map(pair=>`<option value="${esc(keys(pair))}" ${keys(pair)===selected?'selected':''}>${esc(pair.label)}</option>`).join('')}</select></label>
+    <label>${tr('Dompet')}<select required data-q-wallet><option value="">${l('Pilih dompet','Choose wallet')}</option>${wallets().map(w=>`<option value="${esc(w)}" ${w===wallet?'selected':''}>${esc(w)}</option>`).join('')}</select></label></fieldset>`;
+  };
+  sheet.innerHTML=`<form id="quick-batch-form" class="sheet-in quick-batch-form" novalidate><div class="grab"></div><div class="sheet-head"><h2>${l('Periksa transaksi','Review transactions')} (${drafts.length})</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    <p class="muted small">${l('Semua draf bertanggal hari ini. Periksa kategori, dompet dan nominal. Tidak ada yang disimpan sampai kamu menekan Simpan semua.','All drafts are dated today. Review category, wallet and amount. Nothing is saved until you press Save all.')}</p>
+    <div class="quick-batch-rows">${preset.map(row).join('')}</div>
+    <output id="quick-batch-total" aria-live="polite"></output><p id="quick-batch-error" class="error" role="alert"></p>
+    <button class="btn primary block" type="submit">${l('Simpan semua','Save all')} (${drafts.length})</button>
+    <button type="button" class="btn ghost block" data-cancel>${tr('Batal')}</button></form>`;
+  const form=$('#quick-batch-form',sheet), err=$('#quick-batch-error',sheet), submit=$('[type=submit]',form);
+  const close=()=>{if(!saving)sheet.close()};
+  const cancel=e=>{if(saving)e.preventDefault()};
+  sheet.addEventListener('cancel',cancel);
+  sheet.addEventListener('close',()=>sheet.removeEventListener('cancel',cancel),{once:true});
+  $('[data-close]',form).onclick=close;$('[data-cancel]',form).onclick=close;
+  const totals=()=>{const amounts={expense:0,income:0};for(const row of $$('.quick-batch-row',form)){const value=$('[data-q-amount]',row).value;const n=Number(value);if(/^\d+$/.test(value)&&n>0&&n<=LIMITS.amount)amounts[row.dataset.mode]+=n;}$('#quick-batch-total',form).textContent=`${tr('Pengeluaran')}: ${money(amounts.expense)} · ${tr('Pemasukan')}: ${money(amounts.income)}`;};
+  form.oninput=()=>{err.textContent='';totals()};totals();
+  const date=today();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(saving)return;
+    const current=()=>workspace===db.workspaceKey()&&session===cloud.sessionId()&&!state.sharedWorkspace&&!cloud.isFamilyWorkspace();
+    if(!current()||date!==today()){err.textContent=l('Ruang atau tanggal berubah. Buka kembali pencatatan.','Workspace or date changed. Reopen quick entry.');return;}
+    if(state.items.length+drafts.length>LIMITS.items){err.textContent=tr('Terlalu banyak transaksi.');return;}
+    const items=[];
+    for(const row of $$('.quick-batch-row',form)){
+      const type=row.dataset.mode, note=$('[data-q-note]',row).value.trim(), amountField=$('[data-q-amount]',row), amount=Number(amountField.value), wallet=$('[data-q-wallet]',row).value;
+      const choice=categoryPairs(type).find(p=>keys(p)===$('[data-q-cat]',row).value);
+      const noteCheck=parseQuickTransaction((type==='income'?'+ ':'- ')+note+' '+amount,lang);
+      if(!note||note.length>500||!noteCheck.ok||!Number.isSafeInteger(amount)||amount<=0||amount>LIMITS.amount||!/^\d+$/.test(amountField.value)||!choice||!wallets().includes(wallet)){
+        err.textContent=l('Periksa catatan, nominal rupiah bulat, kategori biasa dan dompet pada setiap baris.','Check note, whole-rupiah amount, regular category and wallet in every row.');row.scrollIntoView({block:'nearest'});return;
+      }
+      items.push({id:newId(),createdAt:Date.now()+items.length,source:'bulk',type,note,amount,category:choice.category,subcategory:choice.sub,wallet,toWallet:'',date,time:nowTime(),tags:[]});
+    }
+    saving=true;submit.disabled=true;
+    const first=!state.items.length;
+    try {await db.commitLedger(items,{insertOnly:true});}
+    catch{if(current()&&form.isConnected){saving=false;submit.disabled=false;err.textContent=l('Belum tersimpan. Coba lagi.','Not saved. Try again.');}return;}
+    if(!current())return;
+    state.items.push(...items);sortItems();
+    sheet.close();
+    toast(l(items.length+' transaksi tersimpan. Patokan belanja dihitung ulang.',items.length+' transactions saved. Spending guide recalculated.'));
+    render();
+    cloud.putMany(items).then(saved=>{if(!saved&&current())toast(tr('Tersimpan lokal. Sinkronisasi cloud belum selesai.'))}).catch(()=>{if(current())toast(tr('Tersimpan lokal. Sinkronisasi cloud belum selesai.'))});
+    eventCount('transaction_saved');if(first)eventCount('first_transaction_created');
+    if(items.some(i=>i.type==='expense'))await checkBudgets();
+  };
+  sheet.showModal();
 }
 
 // ---------- add / edit ----------

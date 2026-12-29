@@ -110,3 +110,27 @@ export function suggestQuickTransaction(parsed, { cats = [], items = [], wallets
     : available.length === 1 && wallets.length === 1 ? available[0] : '';
   return { mode: parsed.mode, amount: parsed.amount, note: parsed.note, category: category?.category || '', subcategory: category?.subcategory || '', wallet };
 }
+
+
+// Explicit separators only; commas inside a number remain part of that amount.
+// A trailing wallet instruction must match exactly one available wallet.
+export function parseQuickBatch(raw, language='id', wallets=[]) {
+  if(typeof raw!=='string'||raw.length>500||/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/u.test(raw))return invalid('format');
+  let text=raw.trim(),wallet='';
+  const suffix=text.match(/\s+(?:pakai|using)\s+(.+)$/i);
+  if(suffix){
+    const matches=[...new Set(wallets)].filter(w=>normalize(w)===normalize(suffix[1]));
+    if(matches.length!==1)return invalid('wallet');
+    wallet=matches[0];text=text.slice(0,suffix.index);
+  }
+  const parts=text.split(/;\s*|,\s+(?=[+\-\p{L}])/u);
+  if(parts.length>5||parts.some(p=>!p.trim()))return invalid('batch');
+  const drafts=[];
+  for(const part of parts){
+    const parsed=parseQuickTransaction(part,language);
+    if(!parsed.ok)return parsed;
+    if(/\b(?:pakai|using)\b/i.test(parsed.note)||parts.length>1&&/\b(?:dan|and)\b/i.test(parsed.note))return invalid('format');
+    drafts.push({...parsed,wallet});
+  }
+  return {ok:true,drafts};
+}
