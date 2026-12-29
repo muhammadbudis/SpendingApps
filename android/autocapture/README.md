@@ -73,7 +73,7 @@ the session and leaves the queue. No data or nonce in URL, clipboard or logs.
 
 Protocol: `ragad.capture.hello` v1; request v1 + 32 lowercase hex nonce +
 max 1–20; unique nonce -> one batch (<=20 drafts, <=24KiB); ack only IDs actually
-offered for the exact nonce. Empty ack consumes no data; malformed/replayed
+offered for the exact nonce. Multiple disjoint ACK subsets are accepted for one nonce until its offered IDs are exhausted. Empty ack consumes no data; malformed/replayed
 acks do not delete anything. Drafts are only positive integer IDR amounts,
 <=1e9, lower-case UUID, 24h recent timestamp (+60s clock skew), exact safe test
 merchant and source `ragad-test`. Individual offered IDs can be acknowledged

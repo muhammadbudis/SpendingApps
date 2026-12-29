@@ -42,6 +42,33 @@ class CaptureProtocolTest {
         assertNull(p.handle(req(nonce2)))
     }
 
+    @Test fun disjointAckSubsetsInSameNonce() {
+        var state=QueueState().offer(one,time).offer(two,time)
+        var callCount=0
+        val p=CaptureProtocol(time,{time},{state.pending},{ids->
+            callCount++
+            val next=state.ack(ids,time)
+            if(next==null)false else {state=next;true}
+        })
+        assertEquals(2,JSONObject(p.handle(req())!!).getJSONArray("drafts").length())
+        p.handle(ack(nonce,one.id))
+        assertEquals(listOf(two),state.pending)
+        assertEquals(1,callCount)
+        p.handle(ack(nonce,one.id))
+        p.handle(ack(nonce,one.id,two.id))
+        p.handle(ack(nonce2,two.id))
+        p.handle(ack(nonce))
+        assertEquals(1,callCount)
+        assertNull(p.handle(req(nonce2)))
+        p.handle(ack(nonce,two.id))
+        assertEquals(2,callCount)
+        assertTrue(state.pending.isEmpty())
+        p.handle(ack(nonce,two.id))
+        assertEquals(2,callCount)
+        assertNotNull(p.handle(req(nonce2)))
+        p.handle(ack(nonce2))
+        assertEquals(2,callCount)
+    }
     @Test fun malformedAndExpiredControlCannotOfferOrDelete() {
         var deleted=false
         val p=CaptureProtocol(time,{time},{listOf(one)},{deleted=true;true})

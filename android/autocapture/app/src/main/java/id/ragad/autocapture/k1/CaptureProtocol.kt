@@ -73,7 +73,17 @@ internal class CaptureProtocol(
                     val id=array.opt(i) as? String ?: return null
                     if(!validId(id)||id !in current.ids||!ids.add(id))return null
                 }
-                if(runCatching { acknowledge(ids) }.getOrDefault(false)) offered=null
+                if(ids.isEmpty()){
+                    // An empty reply retires an empty batch only; never delete on an empty ack.
+                    if(current.ids.isEmpty())offered=null
+                    return null
+                }
+                if(runCatching { acknowledge(ids) }.getOrDefault(false)){
+                    val remaining=current.ids-ids
+                    // The web reviews drafts one at a time. Retain only remaining
+                    // offered identities; repeat/foreign IDs remain invalid.
+                    offered=if(remaining.isEmpty())null else current.copy(ids=remaining)
+                }
                 null
             }
             else -> null
