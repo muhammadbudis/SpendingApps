@@ -118,8 +118,8 @@ const server=http.createServer(preview);
     for(const width of [320,390]){
       await p.setViewportSize({width,height:844});
       assert.ok(await card.locator('#safe-spend-amount').evaluate(el=>el.getBoundingClientRect().top<400),'daily amount not near top '+width);
-      assert.ok(await p.locator('.pager-compact').getAttribute('aria-label'));
-      assert.ok(await p.locator('.pager-compact a').count()<=2);
+      assert.equal(await p.locator('.pager-compact').count(),0,'duplicate pager removed');
+      assert.equal(await p.locator('#nav a:visible').count(),4,'four tabs plus capture action');
       assert.ok(await p.locator('#try-income').evaluate(el=>el.getBoundingClientRect().top>document.querySelector('#safe-spend-amount').getBoundingClientRect().top));
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'demo overflow '+width);
       if(process.env.RAGAD_SAFE_SPEND_SHOTS)await p.screenshot({path:'artifacts/safe-spend-demo-'+width+'.png'});

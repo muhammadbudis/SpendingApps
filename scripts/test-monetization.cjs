@@ -96,7 +96,9 @@ const server=http.createServer((req,res)=>preview(req,res));
   await p.setViewportSize({width:390,height:844});
   assert.equal(await toggle.isVisible(),false);
   assert.equal(await p.locator('#menu-btn').isVisible(),true);
-  assert.equal(await p.locator('#nav a[href="#tx"] span').isVisible(),true);
+  assert.equal(await p.locator('#nav a[href="#summary"] span').isVisible(),true);
+  assert.equal(await p.locator('#nav a[href="#budgets"] span').isVisible(),true);
+  assert.equal(await p.locator('#nav a[href="#tx"] span').isVisible(),false);
   await p.setViewportSize({width:1440,height:844});
   await widthIs(76);
   // Both manual history and automatic update dialog show exactly five releases.

@@ -26,6 +26,9 @@ async function run(){
       const overflow=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
       assert.equal(overflow,false,'mobile overflow at '+width);
       const navSize=await p.locator('#nav').boundingBox();
+      assert.deepEqual(await p.locator('#nav a:visible').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['#home','#summary','#budgets','#more']);
+      assert.deepEqual(await p.locator('#nav a:visible').evaluateAll(els=>els.map(a=>a.innerText.trim())),['Beranda','Keuangan','Rencana','Menu']);
+      assert.equal(await p.locator('#fab .dock-capture').innerText(),'Catat');
       assert(navSize.height>=50 && navSize.x>=0);
       await click('#menu-btn');
       await visible('#drawer.open .panel');
@@ -61,10 +64,11 @@ async function run(){
     await p.locator('#drawer').waitFor({state:'hidden'});
     assert.equal(await p.locator('.app').evaluate(el=>el.inert),false);
     assert.equal(await p.getAttribute('#nav a[href="#budgets"]','aria-current'),'page');
-    assert.equal(await p.getAttribute('#nav a[href="#more"]','aria-current'),'page');
+    assert.equal(await p.getAttribute('#nav a[href="#more"]','aria-current'),null);
+    assert.equal(await p.locator('#nav a[aria-current="page"]:visible').count(),1);
     await screenshot('mobile-budget');
     // Desktop menu: search stays fixed while menu scrolls; collapse supports accessible labels.
-    await p.setViewportSize({width:1366,height:633});
+    await p.setViewportSize({width:1440,height:900});
     await p.goto(origin+'/index.html?demo=1#home');
     await visible('#nav .side-search');
     const search=p.locator('#nav .side-search input');
@@ -139,6 +143,12 @@ async function run(){
     await visible('#nav .side-search input');
     const realSearch=p.locator('#nav .side-search input');
     assert.equal(await realSearch.getAttribute('placeholder'),'Search menu');
+    await p.setViewportSize({width:390,height:844});
+    await p.waitForFunction(()=>document.querySelector('#nav a[href="#summary"] span').innerText==='Finance');
+    assert.deepEqual(await p.locator('#nav a:visible').evaluateAll(els=>els.map(a=>a.innerText.trim())),['Home','Finance','Plan','Menu']);
+    assert.equal(await p.locator('#fab .dock-capture').innerText(),'Record');
+    await p.setViewportSize({width:1440,height:900});
+    await visible('#nav .side-search input');
     for (const route of ['zakat','advisor']) assert.equal(await p.locator('#nav a[href="#'+route+'"] .nav-tier').innerText(),'Premium');
     assert.equal(await p.locator('#nav a.nav-roadmap[href="#integrations"] .nav-tier').innerText(),'Coming soon');
     await realSearch.fill('telegram');

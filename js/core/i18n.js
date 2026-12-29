@@ -1,5 +1,8 @@
 // Indonesian / English UI text. Indonesian is the source text; EN maps it to English.
 const EN = {
+  'Rencana': 'Plan',
+  'Asisten': 'Assistant',
+  'Navigasi utama': 'Main navigation',
   "AI Ragad": "AI Ragad",
   "Integrasi": "Integrations",
   "Integrasi Telegram": "Telegram integration",

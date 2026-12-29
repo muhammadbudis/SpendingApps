@@ -29,18 +29,22 @@ const server=http.createServer(preview);
    assert(await noOverflow(),'mobile overflow '+width);
    const dock=await p.locator('#nav').evaluate(el=>({rect:el.getBoundingClientRect().toJSON(),position:getComputedStyle(el).position,radius:parseFloat(getComputedStyle(el).borderRadius),w:innerWidth,h:innerHeight,padding:parseFloat(getComputedStyle(document.querySelector('.content')).paddingBottom)}));
    assert.equal(dock.position,'fixed');assert(dock.rect.left>0&&dock.rect.right<dock.w&&dock.rect.bottom<=dock.h);assert(dock.radius>=20);assert(dock.padding>dock.rect.height+dock.h-dock.rect.bottom);
-   for(const selector of ['#nav a[href="#home"]','#nav a[href="#tx"]','#nav a[href="#reports"]','#nav a[href="#more"]','#fab']){
+   for(const selector of ['#nav a[href="#home"]','#nav a[href="#summary"]','#nav a[href="#budgets"]','#nav a[href="#more"]','#fab']){
     const rect=await p.locator(selector).boundingBox();assert(rect.width>=44&&rect.height>=44,'touch area '+selector+' at '+width);
    }
    const home=p.locator('#nav a[href="#home"]');
    assert.equal(await home.getAttribute('aria-current'),'page');assert.equal(await home.evaluate(el=>getComputedStyle(el,'::before').content),'""');
    await shot('demo-home-'+width);
   }
-  // Ordinary navigation animates only route changes. Calling render again must not replay it.
-  await clearMotion();await p.locator('#nav a[href="#tx"]').tap();await route('tx');
+  // Ordinary navigation animates only route changes. Finance & Plan links remain one tap away.
+  assert.equal(await p.locator('#section-nav').isVisible(),false);
+  await p.locator('#nav a[href="#summary"]').tap();await route('summary');
+  assert.deepEqual(await p.locator('#section-nav a:visible').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['#summary','#tx','#reports','#assets']);
+  await p.waitForFunction(()=>!document.querySelector('#page').classList.contains('route-enter'));
+  await clearMotion();await p.locator('#section-nav a[href="#tx"]').tap();await route('tx');
   await sawMotion('ragad-route-in','page');
   await p.waitForFunction(()=>!document.querySelector('#page').classList.contains('route-enter'));
-  assert(await noOverflow());assert.equal(await p.locator('#nav a[href="#tx"]').getAttribute('aria-current'),'page');
+  assert(await noOverflow());assert.equal(await p.locator('#nav a[href="#summary"]').getAttribute('aria-current'),'page');
   await clearMotion();await p.evaluate(()=>window.app.render());await p.waitForTimeout(250);
   assert.equal(await p.evaluate(()=>window.mobileMotionLog.filter(e=>e.id==='page'||e.name==='ragad-dock-select').length),0);
   await shot('demo-transactions-390');
@@ -57,6 +61,10 @@ const server=http.createServer(preview);
   await shot('demo-drawer-390');
   await p.locator('.dw-search input').fill('anggaran');await p.locator('#drawer a[href="#budgets"]').tap();await route('budgets');
   await p.locator('#drawer').waitFor({state:'hidden'});assert.equal(await p.evaluate(()=>document.querySelector('.app').inert),false);
+  assert.deepEqual(await p.locator('#section-nav a:visible').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['#budgets','#goals','#automation']);
+  assert.equal(await p.locator('#section-nav a[href="#budgets"]').getAttribute('aria-current'),'page');
+  await p.locator('#section-nav a[href="#goals"]').tap();await route('goals');
+  assert.equal(await p.locator('#nav a[href="#budgets"]').getAttribute('aria-current'),'page');
   await p.locator('#nav a[href="#home"]').tap();await route('home');
   // A simulated user swipe still runs the real touch handlers and directional transition.
   await p.waitForFunction(()=>!document.querySelector('#page').classList.contains('route-enter'));await clearMotion();
@@ -73,9 +81,10 @@ const server=http.createServer(preview);
   await p.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
   await p.goto(origin+'/index.html?start=1');await visible('#wl-skip');await p.locator('#wl-skip').click();
   await visible('#nav a[href="#home"]');await p.evaluate(()=>document.documentElement.dataset.theme='dark');await shot('local-dark-home-390');
-  await clearMotion();await p.locator('#nav a[href="#tx"]').tap();await route('tx');
+  await p.locator('#nav a[href="#more"]').tap();await visible('#drawer.open .panel');
+  await clearMotion();await p.locator('#drawer a[href="#tx"]').tap();await route('tx');
   assert.equal(await p.locator('#page').evaluate(el=>getComputedStyle(el).animationName),'none');
-  assert((await p.locator('#nav a[href="#tx"] svg').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)))<=.001);
+  assert((await p.locator('#nav a[href="#summary"] svg').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)))<=.001);
   await p.locator('#fab').tap();await visible('#sheet[open]');assert.equal(await p.locator('#sheet').evaluate(el=>getComputedStyle(el).animationName),'none');
   await p.keyboard.press('Escape');await p.locator('#sheet').waitFor({state:'hidden'});
   await p.locator('#nav a[href="#more"]').tap();await visible('#drawer.open .panel');

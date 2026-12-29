@@ -83,3 +83,164 @@ dialog.sheet.ui-sheet[open] {animation-duration:var(--ui-motion);animation-timin
   #toast.ui-toast {transform:translateX(-50%);}
   dialog.sheet.ui-sheet[open] {animation:none!important;}
 }
+
+/* Ragad editorial shell: warm paper, deliberate display numbers and a labeled dock.
+   All styles are local; no remote typeface or animation assets. */
+:root {
+  --ragad-editorial: Georgia, 'Times New Roman', serif;
+  --ragad-body: 'DM Sans', system-ui, sans-serif;
+}
+:root[data-theme="light"] { --bg:#f6f5ef; }
+@media(prefers-color-scheme:light) {
+  :root:not([data-theme="dark"]) { --bg:#f6f5ef; }
+}
+:root:not([data-typeface="native"]) #topbar.page-header h1 {
+  font-family:var(--ragad-editorial);
+  font-weight:600;
+  letter-spacing:-.038em;
+  line-height:1.08;
+}
+#topbar.page-header h1 .sub {
+  font-family:var(--ragad-body);
+  letter-spacing:normal;
+  font-weight:500;
+}
+:root:not([data-typeface="native"]) #page :is(#safe-spend-amount,.hero .big,.demo-wealth strong) {
+  font-family:var(--ragad-editorial);
+  font-weight:600;
+  font-variant-numeric:lining-nums tabular-nums;
+  letter-spacing:-.035em;
+}
+#page .card {box-shadow:0 1px 1px color-mix(in srgb,var(--text) 4%,transparent);}
+#page .card-head h2 {font-weight:720; letter-spacing:-.025em;}
+/* Existing sidebar search, labels and section links stay discoverable. */
+#nav.nav .dock-capture {display:none;}
+@media(min-width:900px) {
+  #nav.nav {transition:none;}
+  #nav.nav .rag-nav-scroll a > svg.i {transition:transform .2s ease-out,opacity .2s ease-out;}
+  #nav.nav .rag-nav-scroll a:hover > svg.i {transform:translateX(2px);}
+  #nav.nav .rag-nav-scroll a {transition:none;}
+  #nav.nav .side-label {padding-block:8px 4px;}
+  #topbar.page-header h1 {font-size:clamp(26px,2.65vw,38px);}
+  :root[data-route] #topbar {padding-inline-start:max(64px,clamp(28px,3.4vw,52px));}
+}
+@media(max-width:899px) {
+  /* The center action shares the dock's baseline and is labeled, not a floating
+     unlabeled plus. The gesture still opens the exact original transaction sheet. */
+  #nav.nav {
+    padding-block:5px 5px;
+    background:var(--surface);
+  }
+  #nav.nav .fab-slot {align-self:end;min-width:0;}
+  #nav.nav .fab {
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    gap:3px;
+    width:100%;
+    min-width:44px;
+    height:58px;
+    margin:-7px 0 0;
+    border:0;
+    border-radius:14px;
+    padding:0 2px 3px;
+    color:var(--text);
+    background:transparent;
+    box-shadow:none;
+    transition:transform .2s ease-out,opacity .2s ease-out;
+  }
+  #nav.nav .fab > svg.i {
+    display:block;
+    background:linear-gradient(145deg,var(--hero-2),var(--hero-1));
+    box-shadow:0 3px 9px color-mix(in srgb,var(--primary) 23%,transparent);
+    border-radius:14px;
+    width:44px;
+    height:35px;
+    padding:6px 10px;
+    stroke-width:2;
+    color:white;
+  }
+  #nav.nav .fab .lbl {display:none!important;}
+  #nav.nav .dock-capture {
+    display:block;
+    font-size:clamp(10px,2.8vw,12px);
+    font-weight:700;
+    line-height:1.15;
+    text-align:center;
+  }
+  #nav.nav a:not(.side-only) {
+    transition:transform .2s ease-out,opacity .2s ease-out;
+    padding-block:5px 3px;
+  }
+  #nav.nav a:not(.side-only) > svg.i {transition:transform .2s ease-out,opacity .2s ease-out;}
+  #nav.nav a:not(.side-only)[aria-current="page"]::before {background:var(--accent);}
+  #topbar.page-header h1 {font-size:clamp(19px,5.4vw,24px);}
+  #topbar.page-header {padding-block:calc(8px + env(safe-area-inset-top)) 8px;}
+  #topbar.page-header h1 .sub {font-size:12px;}
+  .demo-bar {
+    border-bottom:1px solid #e1ba70;
+    background:#f8e6c1;
+    min-height:var(--demo-height);
+    font-weight:650;
+  }
+  .demo-bar > span {gap:4px;}
+  .demo-bar > :is(button,a) {font-size:12px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  #nav.nav, #nav.nav .rag-nav-scroll a > svg.i,
+  #nav.nav a:not(.side-only),#nav.nav a:not(.side-only) > svg.i,#nav.nav .fab {
+    transition:none!important;animation:none!important;transform:none!important;
+  }
+}
+/* Contextual mobile links replace the old carousel pager; no change to routes
+   or plan enforcement. Badges are the same as the original full menu. */
+.section-nav {display:none;}
+@media(max-width:899px) {
+  .section-nav:not([hidden]) {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:3px;
+    max-width:608px;
+    margin:4px auto 12px;
+    padding-inline:var(--ui-gutter);
+  }
+  .section-nav.section-plan:not([hidden]) {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .section-nav a {
+    min-width:0;
+    min-height:44px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    gap:2px;
+    padding:5px 3px;
+    border-bottom:2px solid transparent;
+    border-radius:8px 8px 2px 2px;
+    color:var(--muted);
+    font-size:clamp(11px,3vw,13px);
+    font-weight:650;
+    line-height:1.12;
+    overflow-wrap:anywhere;
+    transition:transform .2s ease-out,opacity .2s ease-out;
+  }
+  .section-nav a[aria-current="page"] {
+    color:var(--primary);
+    border-color:var(--primary);
+    background:var(--primary-soft);
+    font-weight:750;
+  }
+  .section-nav a .nav-tier {
+    font-size:9px;
+    line-height:1.1;
+    color:var(--muted);
+    font-weight:550;
+  }
+  .section-nav a:active {transform:scale(.98);}
+  .section-nav a:focus-visible {outline-offset:-3px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .section-nav a {transition:none;transform:none!important;}
+}

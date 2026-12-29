@@ -1,7 +1,7 @@
 import {demo} from '../config/demo.js';
 import {demoBadge} from '../features/demo.js';
 // Slide-out menu, swipe between pages, horizontal sliders.
-import { t as tr, lang } from '../core/i18n.js';
+import { t as tr } from '../core/i18n.js';
 import { isHidden, money } from '../core/format.js';
 import { state } from '../core/state.js';
 import { $, $$, APP_NAME } from '../core/utils.js';
@@ -40,19 +40,20 @@ export function openDrawer() {
   drawerTrigger = document.activeElement;
   clearTimeout(drawerTimer);
   const cur = ROUTES[route].nav;
-  const a = ([r, i, l], extra = '') => `<a href="#${r}" ${r==='integrations'?'class="nav-roadmap"':''} ${cur === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${tr(l)}</span>${demoBadge(r)}${extra}</a>`;
+  const a = ([r, i, l], extra = '') => `<a href="#${r}" ${r==='integrations'?'class="nav-roadmap"':''} ${(route === r || cur === r) ? 'aria-current="page"' : ''}>${ic(i)}<span>${tr(l)}</span>${demoBadge(r)}${extra}</a>`;
   const over = overBudgetCount();
   // Inactive integrations sit with settings, not the primary finance menu.
-  const drawerItems = MENU.filter(([key]) => key !== 'zakat');
+  const drawerItems = MENU.filter(([key]) => ['home','summary','tx','reports','assets'].includes(key));
+  const planItems = ['budgets','goals','automation'].map(key=>MENU.find(([r])=>r===key));
   d.innerHTML = `<div class="scrim" data-x></div><aside class="panel" role="dialog" aria-modal="true" aria-label="${tr('Menu')}">
     <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${APP_NAME}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <label class="dw-search">${ic('search')}<input type="search" placeholder="${tr('Cari menu')}" aria-label="${tr('Cari menu')}"></label>
     <div class="dw-scroll">
     ${accountChip()}
     <a href="#assets" class="dw-nw"><span>${tr('Kekayaan bersih')}</span><b>${money(netWorth().total)}</b></a>
-    <nav class="dw-list"><div class="side-label">${tr('Keuangan')}</div>${drawerItems.map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
+    <nav class="dw-list"><div class="side-label">${tr('Keuangan')}</div>${drawerItems.map(m=>a(m)).join('')}<div class="side-label">${tr('Rencana')}</div>${planItems.map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
     <div class="dw-bottom">
-      ${a(['advisor', 'bot', 'AI Ragad'])}
+      <div class="side-label">${tr('Asisten')}</div>${a(['advisor', 'bot', 'AI Ragad'])}
       <div class="side-label">${tr('Keluarga')}</div>
       ${a(['family', 'home', 'Family Hub'])}${a(['zakat', 'gift', 'Zakat & Kebaikan'])}
       ${demo ? a(['calendar','calendar','Kalender & Agenda'])+a(['maintenance','refresh','Perawatan Rumah'])+a(['couple','heart','Berdua & Jurnal']) : ''}
@@ -111,13 +112,6 @@ export function closeDrawer() {
   const finish=()=>{d.hidden=true;d.inert=false;d.innerHTML='';};
   if(motionReduced()) finish();
   else drawerTimer=setTimeout(finish,240);
-}
-export function pagerDots() {
-  const i = MAIN.indexOf(ROUTES[route].nav);
-  if (i < 0) return '';
-  const l=(id,en)=>lang==='en'?en:id;
-  const link=(j,icon,label)=>j<0||j>=MAIN.length?'<span class="pager-placeholder" aria-hidden="true"></span>':`<a href="#${MAIN[j]}" aria-label="${label}: ${tr(ROUTES[MAIN[j]].title)}" title="${tr(ROUTES[MAIN[j]].title)}">${ic(icon)}</a>`;
-  return `<nav class="pager pager-compact" aria-label="${l('Navigasi halaman','Page navigation')}">${link(i-1,'left',l('Halaman sebelumnya','Previous page'))}<span class="pager-status">${l('Geser untuk pindah','Swipe to switch')} &middot; ${i+1}/${MAIN.length}</span>${link(i+1,'right',l('Halaman berikutnya','Next page'))}</nav>`;
 }
 export function swipeTo(step) {
   const i = MAIN.indexOf(ROUTES[route].nav);
