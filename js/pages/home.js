@@ -399,6 +399,7 @@ export function renderHome(page) {
   page.innerHTML = `
     <div class="home-decision-grid">${safeSpendCard()}${decisionPanels()}</div>
     ${supportingDecisions()}
+    <p class="decision-context-note">${!isHidden()&&decisionLedger().some(t=>t.date>today())?local('Ringkasan buku di bawah mencakup transaksi bertanggal mendatang, berbeda dari arus kas tercatat s.d. hari ini.','The ledger summary below includes future-dated transactions, unlike recorded cash flow through today.'):local('Ringkasan saldo buku dan anggaran tersimpan.','Ledger balance and saved budget summary.')}</p>
     <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
     <div class="overview-body view-content">
       <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>${tr('Zakat & Kebaikan')}</b><small>${status}</small></span>${ic("right")}</a></div>

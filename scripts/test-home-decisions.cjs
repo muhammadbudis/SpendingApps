@@ -24,8 +24,9 @@ const server=http.createServer(preview);
    assert.equal(digits(await p.locator('#safe-spend-amount').innerText()),'742666','Default demo daily guide unchanged');
    assert.match(await p.locator('#home-timeline').innerText(),lang==='en'?/No commitments recorded/:/Belum ada komitmen tercatat/);
    assert.equal(await p.locator('.history-day').count(),7);
+   assert.doesNotMatch(await p.locator('.decision-context-note').innerText(),lang==='en'?/includes future-dated transactions/:/mencakup transaksi bertanggal mendatang/);
    assert(await p.locator('#home-capture-input').isVisible());
-   await overflow();await shot('default');await p.locator('#home-priorities').scrollIntoViewIfNeeded();await shot('default-focus');
+   await overflow();await shot('default');await p.locator('#home-priorities').evaluate(el=>window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-115)));await shot('default-focus');
    // Actual, future, prior-month, adjustment, savings, and debt records; independent of default demo.
    const fixture=await p.evaluate(async()=>{
     const row=(id,date,type,amount,category,note=id,wallet='Tunai',privacy='personal')=>({id,date,type,amount,category,subcategory:'',wallet,toWallet:type==='transfer'?'Simpanan':'',note,createdAt:1,privacy});
@@ -61,6 +62,8 @@ const server=http.createServer(preview);
    assert.equal(await p.locator('#home-history .history-day[data-decision-date="2026-12-24"] .history-value').innerText(),'–');
    assert.doesNotMatch(await p.locator('#home-recent').innerText(),/Electricity fixture|Water fixture|Far fixture bill/);
    await overflow();await p.evaluate(()=>window.scrollTo(0,0));await shot('fixture');
+   assert.match(await p.locator('.decision-context-note').innerText(),lang==='en'?/future-dated transactions/:/transaksi bertanggal mendatang/);
+   await p.locator('#home-priorities').evaluate(el=>window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-115)));await shot('fixture-focus');
    await p.locator('#home-history').scrollIntoViewIfNeeded();await shot('fixture-history');
    if(width===390){await p.locator('[data-decision-priority]').click();assert.equal(await p.evaluate(()=>location.hash),'#home');}
    await p.locator('#home-priorities [data-decision-timeline]').click();assert.equal(await p.evaluate(()=>location.hash),'#home');
