@@ -26,6 +26,7 @@ jobs:
           node scripts/test-haul.mjs
           node scripts/test-release.mjs
           node scripts/test-support.mjs
+          node scripts/test-encrypted-backup.mjs
           node scripts/audit-mvp.mjs --strict
           node --test billing/test.mjs billing/sumopod.test.mjs billing/telegram.test.mjs billing/telegram-local.test.mjs ai-gateway/budget.test.mjs ai-gateway/worker-budget.test.mjs waitlist-worker/worker.test.mjs
       - run: npm install --prefix "$RUNNER_TEMP/browser" --no-fund --no-audit playwright@1.66.1
@@ -96,6 +97,15 @@ jobs:
       - name: scripts/test-retention-ui.cjs
         if: success() || failure()
         run: node scripts/test-retention-ui.cjs
+      - name: scripts/test-home-decisions.cjs
+        if: success() || failure()
+        run: node scripts/test-home-decisions.cjs
+      - name: scripts/test-batch-g.cjs
+        if: success() || failure()
+        run: node scripts/test-batch-g.cjs
+      - name: scripts/test-privacy-backup.cjs
+        if: success() || failure()
+        run: node scripts/test-privacy-backup.cjs
       - name: Cumulative competitive UI matrix
         if: success() || failure()
         run: node scripts/test-competitive-ui.cjs

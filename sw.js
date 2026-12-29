@@ -15,6 +15,8 @@ const SHELL = [
   'js/features/budget-planner.js',
   'js/features/payday-plan.js',
   'js/features/quick-transaction.js',
+  'js/features/encrypted-backup.js',
+  'js/features/import-review.js',
   'js/features/weekly-review.js',
   'js/features/safe-spend.js',
   'js/services/shared-wallet.js',
