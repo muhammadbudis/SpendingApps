@@ -63,9 +63,17 @@ const server=http.createServer((req,res)=>{
    assert.equal(postRequests,0);assert.deepEqual(await ledger(),{count:0,db:0});
    // Explicit confirm saves only structured data, and a matching previous entry warns.
    await p.evaluate(async()=>{const today=(await import('/js/core/format.js')).today();const tx={id:'share-fixture',type:'expense',amount:25000,date:today,time:'10:00',category:'Kebutuhan',subcategory:'Belanja harian',wallet:'Tunai',toWallet:'',note:'Belanja',tags:[],createdAt:1};app.state.cats=[{name:'Kebutuhan',type:'expense',hidden:false,subs:[{name:'Belanja harian',hidden:false}]}];app.state.extraWallets=['Tunai'];app.state.items=[tx];await app.db.commitLedger([tx],{replace:true,meta:{cats:app.state.cats,wallets:app.state.extraWallets}});app.render();});
+   // I + J: a daily review acknowledges existing records; adding an actual transaction via share reopens that review.
+   await p.evaluate(()=>location.hash='home');await p.locator('#daily-review-status[data-state="open"]').waitFor();
+   await p.locator('#daily-review-details summary').click();
+   for(const box of await p.locator('.daily-review-check input').all())await box.check();
+   await p.locator('#daily-review-confirm').click();await p.locator('#daily-review-status[data-state="reviewed"]').waitFor();
+   await p.evaluate(()=>location.hash='tx');await p.locator('#tx-inbox-share').waitFor();
    await p.locator('#tx-inbox-share').click();await p.locator('#share-text').fill('Belanja 50rb');await p.locator('#share-parse').click();await p.locator('#share-review').click();
    assert.deepEqual(await ledger(),{count:1,db:1});await p.locator('#txf [type=submit]').click();await p.waitForFunction(()=>app.state.items.length===2);
    const saved=await p.evaluate(()=>app.state.items.find(t=>t.amount===50000));assert.equal(saved.note,'Belanja');assert.equal(saved.receipt,undefined);
+   await p.evaluate(()=>location.hash='home');await p.locator('#daily-review-status[data-state="changed"]').waitFor();
+   await p.evaluate(()=>location.hash='tx');await p.locator('#tx-inbox-share').waitFor();
    await p.locator('#tx-inbox-share').click();await p.locator('#share-text').fill('Belanja 50rb');await p.locator('#share-parse').click();await p.locator('#share-review').click();p.once('dialog',dialog=>dialog.dismiss());await p.locator('#txf [type=submit]').click();await p.waitForTimeout(300);assert.deepEqual(await ledger(),{count:2,db:2});await p.locator('#txf [data-close]').click();
    await p.goto(origin+'/index.html?demo=1#tx');await p.locator('#tx-inbox-share').waitFor();assert.ok(await p.locator('#tx-inbox-share').isDisabled());
    await ctx.close();

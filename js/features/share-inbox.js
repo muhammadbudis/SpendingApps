@@ -49,7 +49,7 @@ export function openShareInbox(initial={}){
   sheet.innerHTML=`<div class="sheet-in share-inbox" id="share-inbox"><div class="grab"></div>
     <div class="sheet-head"><h2>${l('Bagikan ke Ragad','Share to Ragad')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${l('Tutup','Close')}">${ic('close')}</button></div>
     <p class="small muted">${l('Bukti masuk sebagai draf sementara di ruang pribadi ini. Periksa jenis, nominal, tanggal, dompet dan kategori.','Evidence stays a temporary draft in this personal workspace. Check type, amount, date, wallet and category.')}</p>
-    <p class="small muted">${l('Di Android, instal Ragad melalui Chrome agar tersedia di menu Bagikan pada perangkat yang mendukung. Jika tidak muncul, tempel atau pilih foto di sini.','On compatible Android devices, install Ragad via Chrome to receive system shares. If it is unavailable, paste or select an image here.')}</p>
+    <p class="small muted">${l('Di Android yang mendukung, instal dan buka Ragad melalui Chrome sebelum memakai menu Bagikan. Untuk bukti sensitif, lebih aman tempel atau pilih foto langsung di sini.','On compatible Android devices, install and open Ragad via Chrome before using Share. For sensitive proof, paste or select a photo directly here instead.')}</p>
     <p class="small muted">${ic('lock')} ${l('Jangan bagikan OTP, PIN atau kode keamanan. Dalam Ragad, bukti asli diproses lokal dan tidak dilampirkan ke transaksi.','Do not share OTP, PIN or security codes. In Ragad, original evidence is processed locally and not attached to transactions.')}</p>
     <label class="flabel" for="share-text">${l('Tempel teks bukti atau catatan','Paste proof text or note')}</label><textarea class="input" id="share-text" rows="3" maxlength="2000" placeholder="${l('Contoh: Kopi 18rb','Example: Coffee 18k')}" autocomplete="off" spellcheck="false"></textarea>
     <button type="button" id="share-parse" class="btn soft block">${ic('edit')}${l('Siapkan draf dari teks','Prepare text draft')}</button>
@@ -72,7 +72,7 @@ export function openShareInbox(initial={}){
     input.value=''; prepared=null;review.disabled=true;
     if(!parsed.ok){status.textContent=parsed.code==='secret'?l('Kode keamanan ditolak. Jangan catat sebagai transaksi.','Security code rejected. Do not record it as a transaction.'):l('Bukti belum jelas. Isi transaksi manual atau gunakan catatan singkat satu nominal.','Proof is unclear. Enter manually or use a short note with one amount.');return;}
     prepared=parsed;review.disabled=false;
-    status.textContent=l('Draf siap. Lanjut periksa jenis, tanggal dan nominal.','Draft ready. Continue to check type, date and amount.');
+    status.textContent=l('Draf siap. Periksa jenis dan nominal; tanggal draf teks memakai hari ini, ubah jika perlu.','Draft ready. Check type and amount; text drafts use today, change the date if needed.');
   }
   $('#share-parse',root).onclick=parse;
   const next=(preset)=>{

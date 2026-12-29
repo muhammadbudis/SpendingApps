@@ -110,6 +110,9 @@ jobs:
       - name: scripts/test-privacy-backup.cjs
         if: success() || failure()
         run: node scripts/test-privacy-backup.cjs
+      - name: PWA share target and daily review integration
+        if: success() || failure()
+        run: node scripts/test-share-inbox.cjs
       - name: Daily review reconciliation UI
         if: success() || failure()
         run: node scripts/test-daily-review-ui.cjs
