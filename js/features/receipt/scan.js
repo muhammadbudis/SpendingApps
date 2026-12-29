@@ -15,12 +15,16 @@ import { toast } from '../../ui/shell.js';
 import { guessCategory, guessWallet } from './classify.js';
 import { prepareImage } from './image.js';
 import { parseReceipt } from './parse.js';
+import { sharedReceiptAllowed } from '../share-text.js';
+import { lang } from '../../core/i18n.js';
 import { checkFile } from '../../core/sanitize.js';
 
-async function read(image, progress) {
+async function read(image, progress, shared) {
   const now = today();
-  const { readText } = await import('./ocr.js');
-  const text = await readText(image.ocr, progress);
+  const ocr = await import('./ocr.js');
+  let text;
+  try{text=await ocr.readText(image.ocr, progress);}finally{if(shared)await ocr.stopOcr?.();}
+  if (shared && !sharedReceiptAllowed(text)) throw new Error('SHARE_UNSAFE');
   return parseReceipt(text, { today: now });
 }
 
@@ -44,8 +48,8 @@ export function toPreset(r, thumb = '') {
 
 const STEP = { load: 'Menyiapkan pembaca struk…', read: 'Membaca struk…', prep: 'Merapikan foto…' };
 
-export function openScanSheet() {
-  if (demo) return;
+export function openScanSheet(initialFile=null,{shared=false}={}) {
+  if (demo || shared && (state.sharedWorkspace||cloud.isFamilyWorkspace())) return;
   const sheet = $('#sheet');
   if (sheet.open) sheet.close();
   sheet.innerHTML = `<div class="sheet-in rscan" id="rscan"><div class="grab"></div>
@@ -62,10 +66,15 @@ export function openScanSheet() {
       </ul>
     </div></div>`;
   const scanRoot=$('#rscan',sheet), workspace=db.workspaceKey(), session=cloud.sessionId(), startHash=location.hash;
-  const current=()=>scanRoot.isConnected && $('#rscan',sheet)===scanRoot && sheet.open && db.workspaceKey()===workspace && cloud.sessionId()===session && location.hash===startHash;
+  const current=()=>scanRoot.isConnected && $('#rscan',sheet)===scanRoot && sheet.open && db.workspaceKey()===workspace && cloud.sessionId()===session && location.hash===startHash && (!shared||!state.sharedWorkspace&&!cloud.isFamilyWorkspace());
+  if(shared){
+    const cleanup=()=>{if(!scanRoot.isConnected){sheet.removeEventListener('close',cleanup);window.removeEventListener('pagehide',cleanup);return;}if(sheet.open)return;sheet.innerHTML='';sheet.removeEventListener('close',cleanup);window.removeEventListener('pagehide',cleanup);};
+    sheet.addEventListener('close',cleanup);window.addEventListener('pagehide',cleanup);
+  }
   $('[data-close]', sheet).onclick = () => sheet.close();
   for (const id of ['#rs-cam', '#rs-file']) $(id, sheet).addEventListener('change', (e) => { const f = e.target.files[0]; if (f) run(f); });
   sheet.showModal();
+  if(initialFile){const f=initialFile;initialFile=null;run(f);}
 
   async function run(file) {
     const body = $('#rs-body', sheet);
@@ -84,16 +93,24 @@ export function openScanSheet() {
       image = await prepareImage(file);
       if(!current())return;
       $('#rs-thumb', sheet).innerHTML = `<img src="${image.jpeg}" alt="">`;
-      const r = await read(image, progress);
+      const r = await read(image, progress, shared);
       if(!current())return; // cancelled, routed away, or workspace changed while reading
       const { openTxSheet } = await import('../../pages/transaction-form.js');
       if(!current())return;
       sheet.close();
-      openTxSheet(null, toPreset(r, image.jpeg));
-      if (!r.total) toast(tr('Total belum terbaca, isi jumlahnya ya.'));
+      if(shared){
+        // No photo, OCR lines, merchant identifiers, items or raw bank data retained.
+        openTxSheet(null,{mode:'expense',amount:r.totalHow==='total'?r.total:0,date:r.date||today(),time:r.time||'',category:'',subcategory:'',wallet:'',note:lang==='en'?'Shared receipt':'Struk dibagikan',quickReview:true,shareReview:true});
+      }else openTxSheet(null, toPreset(r, image.jpeg));
+      if (!r.total || shared&&r.totalHow!=='total') toast(tr('Total belum terbaca, isi jumlahnya ya.'));
     } catch (e) {
-      console.warn('receipt scan', e);
+      if(!shared)console.warn('receipt scan', e);
       if(!current())return;
+      if(shared){
+        body.innerHTML=`<div class="rs-run"><p class="error">${lang==='en'?'Proof cannot be safely read. Enter details manually; image not saved.':'Bukti belum dapat dibaca dengan aman. Isi detail manual; foto tidak disimpan.'}</p><button type="button" class="btn primary block" id="rs-manual">${lang==='en'?'Enter manually':'Isi manual'}</button></div>`;
+        $('#rs-manual',sheet).onclick=async()=>{const mod=await import('../../pages/transaction-form.js');if(!current())return;sheet.close();mod.openTxSheet(null,{wallet:'',shareReview:true,quickReview:true})};
+        return;
+      }
       body.innerHTML = `<div class="rs-run"><p class="error">${esc(tr(e.message === 'NOT_RECEIPT' || e.message === 'NOT_IMAGE' ? 'Foto ini sepertinya bukan struk.' : /terlalu besar/.test(e.message) ? e.message : navigator.onLine ? 'Struk gagal dibaca. Coba foto ulang yang lebih terang.' : 'Butuh internet untuk memuat pembaca struk pertama kali.'))}</p>
         <button type="button" class="btn primary block" id="rs-again">${ic('camera')}${tr('Coba lagi')}</button></div>`;
       $('#rs-again', sheet).onclick = openScanSheet;

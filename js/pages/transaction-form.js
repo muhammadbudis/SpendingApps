@@ -346,8 +346,9 @@ export function openTxSheet(existing, preset = {}) {
     const nextYm = shiftMonth(v.date.slice(0, 7), 1);
     sheet.innerHTML = `<form class="sheet-in txs" id="txf" novalidate><div class="grab"></div>
       <div class="sheet-head"><h2>${tr(existing ? 'Ubah transaksi' : 'Transaksi baru')}</h2><span class="hd-acts">
-        ${existing || demo ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
+        ${existing || demo || preset.shareReview ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
         <button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></span></div>
+      ${!existing && preset.shareReview ? `<p class="quick-tx-review small">${ic('lock')}${lang==='en'?'Shared proof: confirm details; original proof is not attached.':'Bukti dibagikan: konfirmasi detail; bukti asli tidak dilampirkan.'}</p>` : ''}
       ${!existing && preset.quickReview ? `<p class="quick-tx-review small">${ic("check")}${lang === "en" ? "Check type, amount, date, category and wallet before saving." : "Periksa jenis, nominal, tanggal, kategori dan dompet sebelum menyimpan."}</p>` : ''}
       ${v.receipt ? receiptBanner(v.receipt) : ''}
       <div class="ttabs" id="ttype" role="tablist">${MODES.map(([k, label, icon]) => `<button type="button" role="tab" data-v="${k}" class="m-${k}" aria-pressed="${v.mode === k}" aria-label="${tr(label)}" title="${tr(label)}"><span class="ti">${ic(icon)}</span><span class="tl">${tr(label)}</span></button>`).join('')}</div>
@@ -529,7 +530,7 @@ export function openTxSheet(existing, preset = {}) {
 
   async function submit(e) {
     e.preventDefault();
-    if (submitting || session !== cloud.sessionId() || workspace !== db.workspaceKey()) return;
+    if (submitting || session !== cloud.sessionId() || workspace !== db.workspaceKey() || preset.shareReview && (demo || state.sharedWorkspace || cloud.isFamilyWorkspace())) return;
     read();
     const err = $('#terr', sheet);
     const fail = (m) => { err.textContent = tr(m); err.scrollIntoView({ block: 'nearest' }); };
@@ -563,6 +564,13 @@ export function openTxSheet(existing, preset = {}) {
     const fee = v.mode === 'transfer' && !existing ? Number(String(ui.fee).replace(/\D/g, '')) : 0;
     if (state.items.length + (existing ? 0 : 1) + (fee ? 1 : 0) > LIMITS.items) return fail('Terlalu banyak transaksi.');
     if (!Number.isSafeInteger(fee) || fee > LIMITS.amount) return fail('Biaya transfer tidak valid.');
+    if (preset.shareReview && !existing) {
+      // A repeated share can be legitimate; warn and let the owner decide.
+      let latest;
+      try { latest = await db.getAll(); } catch { return fail('Belum tersimpan. Coba lagi.'); }
+      if (session !== cloud.sessionId() || workspace !== db.workspaceKey() || state.sharedWorkspace || cloud.isFamilyWorkspace() || !sheet.open || e.target!==$('#txf',sheet) || submitting) return;
+      if (latest.some(t=>t.date===item.date && t.type===item.type && t.amount===item.amount && t.wallet===item.wallet) && !confirm(lang==='en'?'A matching date, amount, type and wallet already exists. Save another transaction?':'Tanggal, nominal, jenis dan dompet sama sudah tercatat. Simpan lagi?')) return;
+    }
     const goal = v.mode === 'saving' && !existing && !privateEntry(item) &&
       state.goals.find(g => g.name === v.subcategory);
     const showImpact=givingAllowed() && !existing && type==='income' && !state.sharedWorkspace && state.settings.zakat!==false;

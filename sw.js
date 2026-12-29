@@ -17,6 +17,9 @@ const SHELL = [
   'js/features/quick-transaction.js',
   'js/features/encrypted-backup.js',
   'js/features/import-review.js',
+  'js/features/share-text.js',
+  'js/features/share-inbox.js',
+  'js/shared/share-target.js',
   'js/features/weekly-review.js',
   'js/features/daily-review-model.js',
   'js/features/daily-review-ui.js',
@@ -202,6 +205,8 @@ self.addEventListener('fetch', (e) => {
     }),
   );
 });
+
+importScripts('js/shared/share-target.js');
 
 // ---------- notifications ----------
 importScripts('js/shared/notify-rules.js');
