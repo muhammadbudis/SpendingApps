@@ -1,7 +1,7 @@
 // Aset page: liquid / fixed assets, net worth.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
-import { t as tr, locale } from '../core/i18n.js';
+import { t as tr, locale, lang } from '../core/i18n.js';
 import { main } from '../app.js';
 import { colorOf, money, today } from '../core/format.js';
 import { newId } from '../core/model.js';
@@ -68,7 +68,7 @@ export async function adjustWallet(wallet, actual, date = today()) {
 
 export const grpOpen = { likuid: true, tetap: true, loan: true };
 export function renderAssets(page) {
-
+  const local = (id, en) => lang === 'en' ? en : id;
   const w = allWallets();
   const nw = netWorth();
   const own = state.assets.filter((x) => !isLoan(x));
@@ -89,7 +89,7 @@ export function renderAssets(page) {
       : `${kindLabel(x.kind)}${x.updatedAt ? ' · ' + tr('diperbarui {d}', { d: new Date(x.updatedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}`;
     return `<button class="wallet-card" data-asset="${esc(x.id)}"><span class="av" style="background:${c}22;color:${c}">${ic(assetIcon[x.kind] || 'box')}</span>
       <span class="main"><span class="nm">${esc(x.name)}</span><span class="sm">${sm}</span></span>
-      <span class="val"><b>${money(x.value)}</b>${ch ? `<small class="${ch >= 0 ? 'pos' : 'neg'}">${fmtPct(ch)}</small>` : ''}</span></button>`;
+      <span class="val"><b>${money(x.value)}</b>${ch ? `<small class="${ch >= 0 ? 'pos' : 'neg'}">${fmtPct(ch)} <span class="asset-price-trend">${local('vs harga sebelumnya', 'vs previous price')}</span></small>` : ''}</span></button>`;
   };
   const walletRow = ([name, v]) => {
     const c = colorOf(name);
@@ -110,7 +110,9 @@ export function renderAssets(page) {
     <summary><span class="gi">${ic(icon)}</span><span class="gt"><b>${tr(title)}</b><small>${sub}</small></span><span class="gv">${total}</span><span class="chev">${ic('right')}</span></summary>
     <div class="grp-body">${body}</div></details>`;
   page.innerHTML = `
-    <section class="hero"><div class="lbl">${tr('Kekayaan bersih')}</div><div class="big">${money(nw.total)}</div>
+    <section class="hero asset-hero"><div class="lbl">${tr('Kekayaan bersih')}</div><div class="big">${money(nw.total)}</div>
+      <p class="asset-total-formula">${local('Aset likuid + aset tetap + piutang – utang', 'Liquid assets + fixed assets + receivables – debt')}</p>
+      <p class="asset-mix-label">${local('Komposisi aset positif (sebelum utang)', 'Positive asset composition (before debt)')}</p>
       <div class="mix" aria-hidden="true"><i class="l" style="width:${pct(nw.liquid)}%"></i><i class="f" style="width:${pct(nw.fixed)}%"></i><i class="r" style="width:${pct(nw.receivable)}%"></i></div>
       <div class="split four">
         <div class="pill"><div><span><i class="dot l"></i>${tr('Likuid')}</span><b>${money(nw.liquid)}</b></div></div>
@@ -118,6 +120,7 @@ export function renderAssets(page) {
         <div class="pill"><div><span><i class="dot r"></i>${tr('Piutang')}</span><b>${money(nw.receivable)}</b></div></div>
         <div class="pill"><div><span><i class="dot d"></i>${tr('Utang')}</span><b>${nw.debt ? money(-nw.debt) : money(0)}</b></div></div>
       </div></section>
+    <p class="asset-history-note muted">${local('Saldo dan nilai aset tercatat saat ini. Riwayat kekayaan bersih belum tersedia.', 'Current recorded balances and asset values. Net worth history is not available yet.')}</p>
     <div class="overview-cards asset-cards">
     ${group('likuid', 'drop', 'Aset likuid', tr('Mudah dicairkan: kas, rekening, deposito, emas, saham'), money(nw.liquid), `
       <div class="sub-head"><span>${tr('Kas & rekening')} · ${money(nw.cash)}</span><button class="link" id="adjust-all">${tr('Sesuaikan saldo')}</button></div>

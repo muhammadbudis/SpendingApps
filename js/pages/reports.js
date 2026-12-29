@@ -95,10 +95,14 @@ export function renderReports(page) {
   ensurePeriod();
   const p = state.period;
   const s = periodStats(p);
-  const prev = periodStats(previousPeriod(p));
+  const comparisonPeriod = previousPeriod(p);
+  const prev = periodStats(comparisonPeriod);
+  const local = (id, en) => lang === 'en' ? en : id;
   const exps = s.items.filter(isExpense);
   const delta = (cur, old, goodWhenDown) => {
-    if (!old || isHidden()) return '';
+    if (isHidden()) return '';
+    if (!prev.items.length) return `<span class="report-trend-note">${local('Belum ada data periode sebelumnya', 'No prior-period data')}</span>`;
+    if (!old) return `<span class="report-trend-note">${local('Nilai sebelumnya nol; perubahan % tidak tersedia', 'Previous amount is zero; % change unavailable')}</span>`;
     const d = (cur - old) / old;
     const good = goodWhenDown ? d <= 0 : d >= 0;
     return `<span class="delta ${good ? 'pos' : 'neg'}">${d === 0 ? '＝' : d > 0 ? '▲' : '▼'} ${Math.abs(Math.round(d * 100))}% ${tr('vs periode sebelumnya')}</span>`;
@@ -141,16 +145,24 @@ export function renderReports(page) {
     const arr = Array.from({ length: days }, (_, i) => { const d = shiftDay(p.from, i); const l = exps.filter((t) => t.date === d); return { d, v: sum(l), n: l.length }; });
     const max = Math.max(1, ...arr.map((x) => x.v));
     const peak = arr.reduce((a, b) => (b.v > a.v ? b : a), arr[0]);
-    chart = `<div class="card"><div class="card-head"><h2>${tr('Pengeluaran harian')}</h2></div>
-      <div class="daily">${arr.map((x) => `<button type="button" class="dbar" data-dday="${x.d}" data-v="${x.v}" data-n="${x.n}" aria-label="${esc(dayLabel(x.d))}"><i class="${x.v ? '' : 'zero'}" style="height:${x.v ? Math.max(4, (x.v / max) * 100) : 2}%"></i></button>`).join('')}</div>
-      <div class="axis"><span>${Number(p.from.slice(8))}</span><span>${Number(p.to.slice(8))}</span></div>
-      <div class="daily-sel"></div>
-      ${peak.v ? `<p class="muted small" style="margin-top:10px">${tr('Hari paling boros: {d} ({x})', { d: dayLabel(peak.d), x: money(peak.v) })}</p>` : ''}</div>`;
+    chart = `<div class="card report-chart"><div class="card-head"><h2>${tr('Pengeluaran harian')}</h2></div>
+      <p class="report-chart-caption muted">${peak.v ? tr('Hari paling boros: {d} ({x})', { d: dayLabel(peak.d), x: money(peak.v) }) : local('Tidak ada pengeluaran tercatat pada periode ini.', 'No expenses recorded in this period.')}</p>
+      <div class="report-axis" aria-hidden="true"><span>${local('Skala maksimum', 'Scale maximum')}</span><b>${money(peak.v ? max : 0)}</b></div>
+      <div class="report-chart-scroll" tabindex="0" role="region" aria-label="${local('Grafik pengeluaran harian, dapat digulir', 'Scrollable daily spending chart')}">
+        <div class="daily" style="--chart-columns:${arr.length}">${arr.map((x) => `<button type="button" class="dbar" data-dday="${x.d}" data-v="${x.v}" data-n="${x.n}" aria-label="${esc(`${dayLabel(x.d)} · ${money(x.v)} · ${tr('{n} transaksi', { n: x.n })}`)}"><i class="${x.v ? '' : 'zero'}" style="height:${x.v ? Math.max(4, (x.v / max) * 100) : 2}%"></i><small aria-hidden="true">${Number(x.d.slice(8))}<br>${monthShort(x.d.slice(0,7))}</small></button>`).join('')}</div>
+      </div>
+      <div class="report-axis report-axis-bottom"><span>${local('Geser untuk tanggal lainnya · pilih batang untuk rincian', 'Scroll for more dates · select a bar for details')}</span><b>${money(0)}</b></div>
+      <div class="daily-sel" role="status" aria-live="polite"></div></div>`;
   } else {
     const list = monthsIn(p).slice(-24).map((m) => { const st = monthStats(m); return { m, inc: st.income, exp: st.expense }; });
     const max = Math.max(1, ...list.flatMap((x) => [x.inc, x.exp]));
-    chart = `<div class="card"><div class="card-head"><h2>${tr('Pemasukan vs pengeluaran')}</h2></div>
-      <div class="bars">${list.map((x) => `<div class="col" data-month="${x.m}" title="${monthName(x.m)}"><div class="stack"><i class="inc" style="height:${(x.inc / max) * 100}%"></i><i class="exp" style="height:${(x.exp / max) * 100}%"></i></div><small>${monthShort(x.m)}</small></div>`).join('')}</div>
+    chart = `<div class="card report-chart"><div class="card-head"><h2>${tr('Pemasukan vs pengeluaran')}</h2></div>
+      <p class="report-chart-caption report-month-note muted">${local('Total per bulan kalender (hingga 24 bulan). Pilih bulan untuk melihat rinciannya.', 'Calendar-month totals (up to 24 months). Select a month to view its details.')}</p>
+      <div class="report-axis" aria-hidden="true"><span>${local('Skala maksimum', 'Scale maximum')}</span><b>${money(list.some(x => x.inc || x.exp) ? max : 0)}</b></div>
+      <div class="report-chart-scroll" tabindex="0" role="region" aria-label="${local('Grafik pemasukan dan pengeluaran bulanan, dapat digulir', 'Scrollable monthly income and spending chart')}">
+        <div class="bars" style="--chart-columns:${list.length}">${list.map((x) => `<button type="button" class="col" data-month="${x.m}" title="${esc(monthName(x.m))}" aria-label="${esc(`${monthName(x.m)} · ${tr('Pemasukan')} ${money(x.inc)} · ${tr('Pengeluaran')} ${money(x.exp)}`)}"><span class="stack"><i class="inc${x.inc ? '' : ' zero'}" style="height:${(x.inc / max) * 100}%"></i><i class="exp${x.exp ? '' : ' zero'}" style="height:${(x.exp / max) * 100}%"></i></span><small>${monthShort(x.m)}<br>${x.m.slice(0,4)}</small></button>`).join('')}</div>
+      </div>
+      <div class="report-axis report-axis-bottom"><span>${local('Geser untuk bulan lainnya', 'Scroll for more months')}</span><b>${money(0)}</b></div>
       <div class="chart-legend"><span><i style="background:var(--income)"></i>${tr('Pemasukan')}</span><span><i style="background:var(--expense)"></i>${tr('Pengeluaran')}</span></div></div>`;
   }
   const top = [...exps].sort((a, b) => b.amount - a.amount).slice(0, 5);
@@ -167,6 +179,7 @@ export function renderReports(page) {
     <section class="hero flow-hero">
       <div class="lbl">${lang === 'en' ? 'Income minus expenses' : 'Selisih pemasukan dan pengeluaran'}</div>
       <div class="big">${money(s.net,{sign:true})}</div>
+      <p class="report-range-note">${local('Periode sebelumnya', 'Previous period')}: ${esc(periodLabel(comparisonPeriod))}</p>
       <div class="flow-values">
         ${[['income','Pemasukan',s.income,prev.income],['expense','Pengeluaran',s.expense,prev.expense]].map(([key,title,value,old]) => `
           <button data-flow="${key}" aria-expanded="false"><span>${tr(title)} ${ic('right')}</span>
@@ -207,6 +220,12 @@ export function renderReports(page) {
   };
   picker.addEventListener('click',updateGiving);
   updateGiving();
+  // For long-range charts, start at the latest calendar months so recent
+  // recorded values are visible on phones; earlier months stay scrollable.
+  if (days > 62) {
+    const scroller = $('.report-chart-scroll', page);
+    if (scroller) requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
+  }
   const detail = $('.flow-detail',page);
   const flows = page.querySelectorAll('[data-flow]');
   let matches, offset;
