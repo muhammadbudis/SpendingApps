@@ -8,7 +8,7 @@ const landingEnglish = {
   "Lihat patokan harian, komitmen tercatat, dan rencana anggaran.": "See daily spending guidance, recorded commitments and your budget plan.",
   "Pelajari nisab, haul dan fitrah dalam pratinjau Premium.": "Explore nisab, haul and fitrah in the Premium preview.",
   "Lindungi file cadangan dengan frasa sandi. Enkripsi file, bukan penyimpanan browser.": "Protect your backup file with a passphrase. File encryption, not browser storage.",
-  "44 detik · Tanpa audio": "44 seconds · Silent",
+  "44 detik · Narasi & musik": "44 seconds · Voice & music",
   "Unduh video pengenalan": "Download the introduction video",
   "Di perangkat": "On-device",
   "Tidak disimpan": "Not saved",

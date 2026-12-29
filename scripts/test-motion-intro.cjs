@@ -22,7 +22,9 @@ const server=http.createServer(preview);
    if(out)await p.locator('#kenalan').screenshot({path:path.join(out,'landing-film-'+width+'-'+lang+'.png')});
    await p.locator('#intro-film-play').click();await p.waitForFunction(()=>{const v=document.querySelector('#kenalan video');return v.readyState>=2&&!v.paused&&v.videoWidth===1280&&v.videoHeight===720;});
    const info=await video.evaluate(v=>({width:v.videoWidth,height:v.videoHeight,duration:v.duration,muted:v.muted}));
-   assert(info.muted);assert(media.slice(before).every(url=>url.includes('ragad-intro-'+lang+'.mp4')));assert(media.length>before);
+   assert.equal(info.muted,false,'Explicit click starts narration unmuted');
+   const tracks=await video.evaluate(v=>({audio:v.captureStream().getAudioTracks().length,captions:[...v.querySelectorAll('track')].map(t=>[t.kind,t.srclang,t.getAttribute('src')])}));
+   assert(tracks.audio>0,'MP4 contains decoded audio track');assert.deepEqual(tracks.captions,[['captions',lang,'./assets/ragad-intro-'+lang+'.vtt']]);assert(media.slice(before).every(url=>url.includes('ragad-intro-'+lang+'.mp4')));assert(media.length>before);
    // Chrome fragmented MP4 may expose duration only after reading media; seek a
    // forward sample to verify actual decode rather than a successful request.
    await video.evaluate(async(v)=>{v.pause();await new Promise((resolve,reject)=>{let timer=setTimeout(()=>reject(Error('Seek timed out')),15000);v.addEventListener('seeked',()=>{clearTimeout(timer);resolve()},{once:true});v.currentTime=31;});});
@@ -34,5 +36,5 @@ const server=http.createServer(preview);
  }
  // Cache only static poster, not the film, to preserve offline PWA footprint.
  const sw=fs.readFileSync('sw.js','utf8');assert(sw.includes('ragad-intro-id.jpg')&&sw.includes('ragad-intro-en.jpg'));assert(!sw.includes('ragad-intro-id.mp4')&&!sw.includes('ragad-intro-en.mp4'));
- console.log('PASS video: 390/1440, ID/EN, click-to-load only, seekable H.264 frames, no page errors, poster-only cache');
+ console.log('PASS video: 390/1440, ID/EN, click-to-load only, audio track and captions, seekable H.264 frames, no page errors, poster-only cache');
 }finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});

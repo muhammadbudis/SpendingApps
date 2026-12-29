@@ -14,6 +14,7 @@ const types = {
   png: 'image/png',
   woff2: 'font/woff2',
   mp4: 'video/mp4',
+  vtt: 'text/vtt; charset=utf-8',
 };
 const files = new Set([
   'landing.html',
@@ -28,7 +29,7 @@ const files = new Set([
 ]);
 for (const dir of ['js', 'assets', 'css']) {
   for (const file of fs.readdirSync(path.join(root, dir), { recursive: true })) {
-    if (/\.(?:js|css|png|jpg|svg|woff2|mp4)$/.test(file)) files.add(dir + '/' + file.replaceAll('\\', '/'));
+    if (/\.(?:js|css|png|jpg|svg|woff2|mp4|vtt)$/.test(file)) files.add(dir + '/' + file.replaceAll('\\', '/'));
   }
 }
 function preview(req, res, mode) {
