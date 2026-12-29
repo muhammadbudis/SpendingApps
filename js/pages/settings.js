@@ -37,6 +37,9 @@ export function renderSettings(page) {
   const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
   const charity = !requiredPlan('zakat',state.startedFree);
   const standalone = matchMedia('(display-mode: standalone)').matches;
+  const text = (id,en) => lang === 'en' ? en : id;
+  const telegramStatus = telegramAvailabilityText();
+  const telegramStaging = telegramStatus === tr('Uji coba');
   page.innerHTML = `
     <div class="section-title">${tr('Akun & sinkronisasi')}</div>
     ${accountCard()}
@@ -74,7 +77,7 @@ export function renderSettings(page) {
     </div>
     ${charity ? `<div class="section-title">${tr('Zakat & sedekah')}</div>
     <div class="menu">
-      <label class="item"><span class="mi">${ic("gift")}</span><span class="txt">Ajakan berbagi<small>Tawarkan infak dan sedekah sukarela setelah mencatat pemasukan.</small></span>
+      <label class="item"><span class="mi">${ic("gift")}</span><span class="txt">${text('Ajakan berbagi','Giving reminder')}<small>${text('Tawarkan infak dan sedekah sukarela setelah mencatat pemasukan.','Suggest voluntary giving after recording income.')}</small></span>
         <span class="switch"><input type="checkbox" id="szakat" ${state.settings.zakat !== false ? 'checked' : ''}><i></i></span></label>
 
     </div>` : ''}
@@ -92,7 +95,7 @@ export function renderSettings(page) {
     <div class="menu">
       ${standalone ? `<div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Aplikasi sudah terpasang')}</span></div>`
         : `<button id="install"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Pasang di perangkat')}<small>${tr(state.deferredInstall ? 'Tambahkan ke layar utama' : 'Di Chrome: menu ⋮ → Install app / Add to Home screen')}</small></span><span class="chev">${ic('right')}</span></button>`}
-      <a id="settings-telegram" href="#integrations"><span class="mi">${ic('telegram')}</span><span class="txt">${tr('Integrasi Telegram')}<small>${requiredPlan('integrations',state.startedFree) ? 'Premium &middot; ' : ''}${telegramAvailabilityText()}</small></span><span class="chev">${ic('right')}</span></a>
+      ${telegramStaging ? `<a id="settings-telegram" href="#integrations"><span class="mi">${ic('telegram')}</span><span class="txt">${tr('Integrasi Telegram')}<small>${telegramStatus}</small></span><span class="chev">${ic('right')}</span></a>` : `<a id="settings-telegram" class="settings-status-row" href="#integrations"><span class="txt">${tr('Integrasi Telegram')} <small>${text('Segera hadir · Belum aktif','Coming soon · Not active')}</small></span><span class="chev">${ic('right')}</span></a>`}
       <button id="help-beta"><span class="mi">${ic('info')}</span><span class="txt">${lang==='en'?'Support and privacy':'Bantuan dan privasi'}</span></button>
       <button id="copy-feedback"><span class="mi">${ic('copy')}</span><span class="txt">${lang==='en'?'Copy feedback template':'Salin format masukan'}<small>${lang==='en'?'No personal data or automatic sending':'Tanpa data pribadi atau pengiriman otomatis'}</small></span></button>
       <button id="release-history"><span class="mi">${ic('spark')}</span><span class="txt">${tr('Riwayat pembaruan')}<small>${tr('Fitur baru dan perbaikan tiap versi')}</small></span><span class="chev">${ic('right')}</span></button>
@@ -126,7 +129,15 @@ export function renderSettings(page) {
       else if (state.settingsSection === index) state.settingsSection = null;
     };
   });
-  page.insertAdjacentHTML('beforeend', `<a class="card review-link" href="#data">${ic('data')}${tr('Impor & Ekspor')}${ic('right')}</a>`);
+  // Group presentation only; panel indices and persistence are unchanged.
+  const panels = $$(':scope > .settings-panel', page);
+  [[0,text('Profil dan keamanan','Profile & security')], [1,text('Preferensi pribadi','Personal preferences')], [4,text('Perencanaan dan pencatatan','Planning & recording')], [panels.length - 1,text('Aplikasi dan data','App & data')]].forEach(([index,label]) => {
+    const heading = document.createElement('h2');
+    heading.className = 'settings-section-label';
+    heading.textContent = label;
+    panels[index]?.before(heading);
+  });
+  page.insertAdjacentHTML('beforeend', `<a class="card review-link settings-data-link" href="#data">${ic('data')}<span><b>${tr('Impor & Ekspor')}</b><small>${text('Impor, unduh cadangan, pemulihan dan penghapusan data.','Import, download backups, restore and remove data.')}</small></span>${ic('right')}</a>`);
   mountPlan(page,lang);
   if (!sandbox) bindProfile(page,null,true);
   page.querySelector('.plan-account').insertAdjacentHTML('afterbegin','<header class="profile-identity">'+identity(true)+'</header>');

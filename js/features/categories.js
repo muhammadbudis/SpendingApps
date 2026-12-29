@@ -1,7 +1,7 @@
 // Category catalog shared by transactions and budgets, Kelola kategori page.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
-import { t as tr } from '../core/i18n.js';
+import { t as tr, lang } from '../core/i18n.js';
 import { main } from '../app.js';
 import { colorOf, initials, money, avText } from '../core/format.js';
 import { TYPES } from '../core/model.js';
@@ -11,6 +11,8 @@ import { groupSummary, monthBudget, statusClass } from './budget-model.js';
 import { saveBudgets } from '../pages/budgets.js';
 import { ic } from '../ui/icons.js';
 import { render, toast } from '../ui/shell.js';
+
+const copy = (id,en) => lang === "en" ? en : id;
 
 // ---------- category catalog (shared by transactions and budgets) ----------
 // state.cats = [{ name, type: 'expense' | 'transfer' | 'income', hidden, subs: [{ name, hidden }] }]
@@ -130,6 +132,7 @@ function bindSuggest(page) {
     const sel = picked();
     if (!sel.length) return toast(tr('Pilih minimal satu sub kategori.'));
     const to = needsGroup().name;
+    if (!confirm(copy('Pindahkan kategori terpilih beserta transaksi lama dan anggarannya?','Move the selected categories along with their past transactions and budgets?'))) return;
     let n = 0;
     for (const x of sel) n += await moveSub(x.g, x.sub, to);
     // the unticked ones stay where they are and are not suggested again
@@ -162,13 +165,17 @@ export function renderCategories(page) {
       <button class="icon-btn flat sm" data-hidesub="${esc(s.name)}" data-g="${esc(g.name)}" aria-label="${tr(s.hidden ? 'Tampilkan' : 'Sembunyikan')}">${ic(s.hidden ? 'eyeoff' : 'eye')}</button></div>`;
   };
   page.innerHTML = `
+    <section class="card category-toolbar" aria-label="${copy('Penyaring kategori','Category filters')}">
     <div class="seg type" id="ctab">${['expense', 'transfer', 'income'].map((x) => `<button type="button" data-v="${x}" aria-pressed="${tab === x}">${tr(x === 'transfer' ? 'Tabungan' : TYPES[x])}</button>`).join('')}</div>
     <p class="muted small">${tr('Kategori di sini dipakai di Tambah transaksi, Transaksi, dan Anggaran. Yang disembunyikan tidak muncul di pilihan, tapi transaksi lamanya tetap ada.')}</p>
     <div class="quick-actions category-tools">
       <input type="search" id="category-search" placeholder="${tr('Cari kategori')}" aria-label="${tr('Cari kategori')}">
-      <label><input type="checkbox" id="hidden-only"> ${tr('Disembunyikan')}</label>
+      <label><input type="checkbox" id="hidden-only"> ${copy('Hanya disembunyikan','Hidden only')}</label>
     </div>
+    </section>
     ${tab === 'expense' ? suggestCard() : ''}
+    <h2 class="section-title category-list-label">${copy('Daftar kategori','Category list')} <small>${groups.length}</small></h2>
+    <p id="cat-search-empty" class="card empty" role="status" hidden>${copy('Tidak ada hasil. Coba pencarian atau penyaring lain.','No results. Try another search or filter.')}</p>
     ${groups.map((g) => `<section class="card cgroup ${g.hidden ? 'is-hidden' : ''}">
       <div class="cg-head"><div class="gt"><h2>${esc(tr(g.name))}${g.hidden ? ` <span class="tag small">${tr('Disembunyikan')}</span>` : ''}</h2><small>${tr('{n} sub kategori · {t} transaksi', { n: g.subs.length, t: txCount(g.name) })}</small></div>
         <button class="icon-btn flat" data-group="${esc(g.name)}" aria-label="${tr('Ubah kategori')}">${ic('settings')}</button></div>
@@ -190,6 +197,7 @@ export function renderCategories(page) {
       }
       group.hidden = !hasSub && !(match && visible);
     }
+    $('#cat-search-empty', page).hidden = !(term || hiddenOnly.checked) || $$('.cgroup', page).some(group => !group.hidden);
   }
   search.oninput = filterCategories;
   hiddenOnly.onchange = filterCategories;
@@ -215,11 +223,12 @@ export function openGroupSheet(name, type = 'expense') {
     <label class="field"><span>${tr('Nama kategori')}</span><input id="gname" value="${esc(g?.name || '')}" placeholder="${tr('mis. Investasi, Sosial')}" autocomplete="off"></label>
     <label class="field"><span>${tr('Jenis')}</span><select id="gtype" ${g ? 'disabled' : ''}>${['expense', 'transfer', 'income'].map((x) => `<option value="${x}" ${(g?.type || type) === x ? 'selected' : ''}>${tr(TYPE_LABEL[x])}</option>`).join('')}</select></label>
     ${g ? `<label class="item-line"><span>${tr('Sembunyikan kategori ini')}<small>${tr('Tidak muncul di pilihan transaksi dan anggaran')}</small></span><span class="switch"><input type="checkbox" id="ghide" ${g.hidden ? 'checked' : ''}><i></i></span></label>` : ''}
-    ${g ? `<details class="danger-zone"><summary>${tr('Hapus kategori')}</summary>
+    ${g ? `<details class="danger-zone"><summary>${ic('trash')}${tr('Hapus kategori')}</summary>
+      <p class="category-risk-note small">${copy('Penghapusan dapat mengubah transaksi lama dan anggaran. Transaksi tidak ikut dihapus.','Deletion can change past transactions and budgets. Transactions are not deleted.')}</p>
       ${used ? `<p class="small muted">${tr('{n} transaksi memakai kategori ini. Pindahkan dulu ke kategori lain:', { n: used })}</p>
         <select id="gmove" class="input">${others.map((o) => `<option value="${esc(o.name)}">${esc(tr(o.name))}</option>`).join('')}</select>` : ''}
       <button type="button" class="btn danger block" id="gdel" ${used && !others.length ? 'disabled' : ''}>${ic('trash')}${tr(used ? 'Pindahkan & hapus' : 'Hapus')}</button></details>` : ''}
-    <p class="error" id="gerr"></p>
+    <p class="error" id="gerr" role="alert"></p>
     <button class="btn primary block" type="submit">${tr('Simpan')}</button></form>`;
   $('[data-close]', sheet).onclick = () => sheet.close();
   $('#gf', sheet).onsubmit = async (e) => {
@@ -231,6 +240,7 @@ export function openGroupSheet(name, type = 'expense') {
       state.cats.push({ name: nm, type: $('#gtype', sheet).value, hidden: false, subs: [] });
       sheet.close(); return afterCatChange(tr('Kategori ditambahkan'));
     }
+    if (nm !== g.name && used && !confirm(copy('Ubah nama kategori pada transaksi lama dan anggaran terkait?','Rename this category in past transactions and associated budgets?'))) return;
     g.hidden = $('#ghide', sheet).checked;
     if (nm !== g.name) {
       const old = g.name;
@@ -275,11 +285,12 @@ export function openSubSheet(groupName, subName) {
       ${ICON_CHOICES.map((e) => `<button type="button" data-ico="${e}" aria-pressed="${s?.icon === e}">${e}</button>`).join('')}</div></div>
     ${s && used ? `<p class="small muted">${tr('Mengganti nama atau memindah kategori juga mengubah {n} transaksi lama dan anggarannya.', { n: used })}</p>` : ''}
     ${s ? `<label class="item-line"><span>${tr('Sembunyikan sub kategori ini')}<small>${tr('Tidak muncul di pilihan transaksi dan anggaran')}</small></span><span class="switch"><input type="checkbox" id="shidden" ${s.hidden ? 'checked' : ''}><i></i></span></label>
-    <details class="danger-zone"><summary>${tr('Hapus sub kategori')}</summary>
+    <details class="danger-zone"><summary>${ic('trash')}${tr('Hapus sub kategori')}</summary>
+      <p class="category-risk-note small">${copy('Transaksi lama tetap ada. Anggaran sub kategori dapat berubah atau terhapus jika tidak dipindah.','Past transactions remain. Subcategory budgets may change or be removed if not moved.')}</p>
       ${used ? `<p class="small muted">${tr('{n} transaksi memakai sub kategori ini. Pindahkan ke:', { n: used })}</p>
         <select id="smove" class="input"><option value="">${tr('— Tanpa sub kategori —')}</option>${g.subs.filter((x) => x !== s).map((x) => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('')}</select>` : ''}
       <button type="button" class="btn danger block" id="sdel">${ic('trash')}${tr(used ? 'Pindahkan & hapus' : 'Hapus')}</button></details>` : ''}
-    <p class="error" id="serr"></p>
+    <p class="error" id="serr" role="alert"></p>
     <button class="btn primary block" type="submit">${tr('Simpan')}</button></form>`;
   $('[data-close]', sheet).onclick = () => sheet.close();
   let icon = s?.icon || '';
@@ -297,6 +308,7 @@ export function openSubSheet(groupName, subName) {
     }
     const hidden = $('#shidden', sheet).checked;
     if (tg !== g || nm !== s.name) {
+      if (used && !confirm(copy('Ubah atau pindahkan sub kategori pada transaksi lama dan anggaran terkait?','Change or move this subcategory in past transactions and associated budgets?'))) return;
       const [oc, os] = [g.name, s.name];
       const n = await retagTx((t) => t.category === oc && t.subcategory === os, (t) => { t.category = tg.name; t.subcategory = nm; });
       retagBudgets((c, x) => (c === oc && x === os ? [tg.name, nm] : [c, x]));

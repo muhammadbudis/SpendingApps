@@ -198,6 +198,7 @@ export function demoProfile(page) {
   ]
     .map(([r, label]) => `<a class="demo-row" href="#${r}">${uiText(label)}${ic('right')}</a>`)
     .join('')}</section></div>`;
+  if (location.hash === '#settings') page.insertAdjacentHTML('beforeend', `<div id="demo-settings-telegram" class="settings-demo-status"><span>${uiText('Integrasi Telegram')}</span><small>${lang === 'en' ? 'Coming soon · Not active' : 'Segera hadir · Belum aktif'}</small></div>`);
   for (const [id,key,value] of [['demo-color','palette','burgundy'],['demo-font','typeface','native']]) {
     const button = page.querySelector('#' + id);
     button.onclick = () => {

@@ -3,7 +3,7 @@ import { checkFile, cleanItems, cleanMeta, calendarDate, restoreRules, LIMITS } 
 import * as db from '../core/db.js';
 import { demo } from '../config/demo.js';
 import * as cloud from '../services/cloud.js';
-import { t as tr } from '../core/i18n.js';
+import { t as tr, lang } from '../core/i18n.js';
 import { monthName, num, today } from '../core/format.js';
 import { newOnly, rowsToTransactions, toCsv } from '../core/model.js';
 import { parseCsvRows } from '../core/csv.js';
@@ -77,32 +77,50 @@ async function withDataLock(task) {
 
 export function renderData(page) {
   const ms = months();
+  const text = (id,en) => lang === 'en' ? en : id;
   page.innerHTML = `
-    <div class="card"><div class="card-head"><h2>${tr('Impor dari Excel / CSV')}</h2></div>
-      <label class="drop" id="drop">${ic('upload')}<b>${tr('Pilih file .xlsx atau .csv')}</b><span class="small">${tr('atau seret file ke sini')}</span>
+    <section class="card data-import-card"><div class="card-head"><h2>${tr('Impor dari Excel / CSV')}</h2></div>
+      <p class="small muted">${tr('CSV memerlukan kolom Tanggal, Tipe, dan Jumlah; kolom lain opsional.')}</p>
+      <div class="field data-import-mode"><span>${text('Cara memasukkan transaksi','How to import transactions')}</span>
+      <div class="seg" id="imode"><button type="button" data-v="merge" aria-pressed="true">${tr('Gabungkan')}</button><button type="button" data-v="replace" aria-pressed="false">${tr('Ganti semua')}</button></div></div>
+      <p id="import-merge-hint" class="muted small">${tr('Gabungkan akan melewati transaksi yang sudah ada, jadi aman untuk impor ulang file terbaru.')}</p>
+      <div id="import-replace-warning" class="data-risk-note" role="status" hidden><span>${ic('alert')}</span><div><b>${text('Perhatian: transaksi lama akan diganti','Warning: existing transactions will be replaced')}</b><p>${text('Unduh cadangan dulu. Anda akan diminta konfirmasi sebelum mengganti transaksi yang sudah ada.','Download a backup first. You will be asked to confirm before replacing existing transactions.')}</p></div></div>
+      <label class="drop" id="drop" role="button" tabindex="${demo ? -1 : 0}" aria-controls="file" ${demo ? 'aria-disabled="true"' : ''}>${ic('upload')}<b>${tr('Pilih file .xlsx atau .csv')}</b><span class="small">${tr('atau seret file ke sini')}</span>
         <input type="file" id="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
-      <p class="small muted" style="margin-top:10px">${tr('CSV memerlukan kolom Tanggal, Tipe, dan Jumlah; kolom lain opsional.')}</p>
-      <div class="spacer"></div>
-      <div class="seg" id="imode" style="margin-top:12px"><button type="button" data-v="merge" aria-pressed="true">${tr('Gabungkan')}</button><button type="button" data-v="replace" aria-pressed="false">${tr('Ganti semua')}</button></div>
-      <p class="muted small" style="margin-top:10px">${tr('Gabungkan akan melewati transaksi yang sudah ada, jadi aman untuk impor ulang file terbaru.')}</p>
-      <p class="status" id="istatus" role="status" style="margin-top:10px"></p>
-    </div>
+      <p class="status" id="istatus" role="status"></p>
+    </section>
     <h2 class="section-title">${tr('Cadangan dan ekspor')}</h2>
-    <div class="menu">
+    <div class="menu data-export-menu">
       <button id="csv"><span class="mi">${ic('file')}</span><span class="txt">${tr('Ekspor CSV')}<small>${tr('Kolom sama dengan export Excel')}</small></span><span class="chev">${ic('download')}</span></button>
       <button id="backup"><span class="mi">${ic('shield')}</span><span class="txt">${tr('Backup lengkap')}<small>${tr('Transaksi, anggaran, aset, target, dompet, kategori, grup tag, acuan zakat, dan data Family Hub (.json)')}</small></span><span class="chev">${ic('download')}</span></button>
-      <label class="item"><span class="mi">${ic('upload')}</span><span class="txt">${tr('Pulihkan dari backup')}<small>${tr('Mengganti semua data dengan isi file backup')}</small></span><span class="chev">${ic('right')}</span><input type="file" id="restore" accept=".json,application/json" hidden></label>
     </div>
-    <div class="card"><div class="card-head"><h2>${tr('Penyimpanan')}</h2></div>
+    <section class="card"><div class="card-head"><h2>${tr('Penyimpanan')}</h2></div>
       <p class="small muted">${state.items.length ? tr('{n} transaksi tersimpan di perangkat ini, dari {a} sampai {b}.', { n: num(state.items.length), a: monthName(ms.at(-1)), b: monthName(ms[0]) }) : tr('Belum ada data tersimpan.')}</p>
-    </div><details class="card reset-panel"><summary>${tr('Hapus semua data')} · ${tr(cloud.isFamilyWorkspace() ? 'Keluarga' : 'Pribadi')}</summary>
-      <button class="btn danger block" id="wipe" style="margin-top:14px">${ic('trash')}${tr('Hapus semua data')}</button></details>`;
+    </section>
+    <section class="card data-risk-zone" aria-labelledby="data-risk-title"><div class="data-risk-title"><span>${ic('alert')}</span><div><h2 id="data-risk-title">${text('Zona tindakan berisiko','Danger zone')}</h2><p class="small muted">${text('Buat cadangan sebelum melanjutkan. Tindakan di bawah dapat mengubah atau menghapus isi ruang ini.','Back up first. The actions below can replace or remove data in this workspace.')}</p></div></div>
+      <div class="data-risk-action"><div><h3>${tr('Pulihkan dari backup')}</h3><p class="small muted">${text('Mengganti data ruang ini dengan isi cadangan .json. Tinjau konfirmasi sebelum melanjutkan.','Replace this workspace with a .json backup. Review the confirmation before proceeding.')}</p></div>
+      <label class="btn ghost data-restore-trigger" role="button" tabindex="${demo ? -1 : 0}" aria-controls="restore" ${demo ? 'aria-disabled="true"' : ''}>${ic('upload')}${text('Pilih file cadangan','Choose backup file')}<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
+      <details class="reset-panel"><summary>${ic('trash')}${tr('Hapus semua data')} &middot; ${tr(cloud.isFamilyWorkspace() ? 'Keluarga' : 'Pribadi')}</summary>
+      <p class="small muted">${text('Data ruang aktif dapat terhapus permanen. Jika tersinkron, perubahan juga bisa berlaku di cloud dan perangkat lain.','Data in this workspace may be permanently removed. If synced, changes may also affect the cloud and other devices.')}</p>
+      <button class="btn danger block" id="wipe">${ic('trash')}${text('Konfirmasi hapus semua data','Confirm removal of all data')}</button></details>
+    </section>`;
   if(demo){
     page.querySelectorAll('button,input').forEach(el=>{el.disabled=true;el.title=tr('Terkunci di demo');});
     return; // No drop/input/restore/export handlers for preview files.
   }
   let mode = 'merge';
-  $$('#imode button', page).forEach((b) => b.addEventListener('click', () => { mode = b.dataset.v; $$('#imode button', page).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  $$('#imode button', page).forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.v;
+    $$('#imode button', page).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('#import-replace-warning', page).hidden = mode !== 'replace';
+    $('#import-merge-hint', page).hidden = mode === 'replace';
+  }));
+  // Native file inputs retain existing change handlers. Keyboard opens the same picker.
+  $$('[role=button][aria-controls]', page).forEach(label => label.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    document.getElementById(label.getAttribute('aria-controls'))?.click();
+  }));
   const status = $('#istatus');
   const doImport = file => withDataLock(async check => {
     const replace = mode === 'replace';
