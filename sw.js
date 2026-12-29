@@ -144,6 +144,7 @@ const SHELL = [
   'js/ui/period-bar.js',
   'js/ui/shell.js',
   'js/ui/components.js',
+  'js/ui/planning-journey.js',
   'js/ui/titlecase.js',
   'js/ui/widgets.js',
   'manifest.webmanifest',
