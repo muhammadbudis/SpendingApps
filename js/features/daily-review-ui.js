@@ -7,28 +7,22 @@ import { sessionId } from '../services/cloud.js';
 import { demo } from '../config/demo.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
-import { reviewDays,reviewSnapshot,reviewFingerprint,reviewStatus,reviewKey,allChecked,dailyReviewCalendar } from './daily-review-model.js';
+import { reviewDays,reviewSnapshot,reviewFingerprint,reviewStatus,reviewKey,dailyReviewCalendar } from './daily-review-model.js';
 
 const l=(id,en)=>lang==='en'?en:id;
 const dateLabel=date=>new Date(date+'T12:00:00').toLocaleDateString(locale(),{weekday:'short',day:'numeric',month:'short'});
-const checkCopy=()=>[
-  ['cash',l('Tunai','Cash'),l('Cek uang tunai dan struk fisik.','Check cash and paper receipts.')],
-  ['digital',l('QRIS / e-wallet','QRIS / e-wallet'),l('Cek bukti pembayaran digital.','Check digital payment receipts.')],
-  ['transfer',l('Transfer bank','Bank transfers'),l('Cek uang masuk dan keluar bank.','Check bank inflows and outflows.')],
-  ['drafts',l('Kotak masuk & impor','Inbox & imports'),l('Tinjau draf atau mutasi yang belum dicatat.','Review drafts or statements not yet recorded.')]
-];
 const statusCopy=key=>({
   loading:l('Memuat cek lokal','Loading local check'),
-  open:l('Belum ditinjau','Not reviewed'),
-  reviewed:l('Sudah kamu tinjau','Reviewed by you'),
-  changed:l('Catatan berubah - tinjau lagi','Records changed - review again'),
+  open:l('Belum dicek','Not checked'),
+  reviewed:l('Sudah dicek','Checked'),
+  changed:l('Ada perubahan','Records changed'),
   unavailable:l('Cek belum tersedia','Check unavailable')
 })[key];
 export function dailyReviewCard() {
   return '<section class="card daily-review" id="daily-review" aria-labelledby="daily-review-title">'+
     '<details id="daily-review-details"><summary><span class="daily-review-mark">'+ic('check')+'</span>'+
-    '<span class="daily-review-head"><strong id="daily-review-title">'+l('Tutup hari · Cek transaksi','Close your day · Review records')+'</strong>'+
-    '<small>'+l('Luangkan sebentar untuk mengecek catatan yang mungkin terlewat.','Take a moment to check for any records you may have missed.')+'</small></span>'+
+    '<span class="daily-review-head"><strong id="daily-review-title">'+l('Cek hari ini','Today’s check')+'</strong>'+
+    '<small>'+l('Cek singkat sebelum istirahat.','A quick check before you unwind.')+'</small></span>'+
     '<span id="daily-review-status" class="daily-review-status" aria-live="polite">'+statusCopy('loading')+'</span>'+ic('chev')+'</summary>'+
     '<div class="daily-review-body" id="daily-review-body"><p class="small muted">'+l('Memuat catatan lokal.','Loading local records.')+'</p></div></details></section>';
 }
@@ -47,28 +41,28 @@ export function mountDailyReview(page,{viewDay,addDay}={}) {
   const body=card.querySelector('#daily-review-body'),status=card.querySelector('#daily-review-status');
   const scope=workspaceKey(),session=sessionId(),anchor=today();
   const days=reviewDays(anchor), shared=state.sharedWorkspace;
-  let chosen=anchor, revision=0;
+  let chosen=anchor, revision=0, showMore=false;
   const alive=()=>card.isConnected&&workspaceKey()===scope&&sessionId()===session&&state.sharedWorkspace===shared;
   const fresh=()=>alive()&&today()===anchor;
   const snap=date=>reviewSnapshot(state.items,date,{shared,privateWallets:state.privateWallets});
   const message=txt=>{const p=body.querySelector('#daily-review-message');if(p)p.textContent=txt;};
   const setStatus=key=>{status.textContent=(chosen!==anchor?dateLabel(chosen)+" · ":"")+statusCopy(key);status.dataset.state=key;};
-  const selectHtml=()=>'<label class="daily-review-date">'+l('Tanggal yang ditinjau','Review date')+
+  const selectHtml=()=>'<label class="daily-review-date">'+l('Cek tanggal lain','Check another date')+
     '<select id="daily-review-date">'+days.map((d,i)=>'<option value="'+d+'" '+(d===chosen?'selected':'')+'>'+
     esc((i===0?l('Hari ini','Today')+' · ':i===1?l('Kemarin','Yesterday')+' · ':'')+dateLabel(d))+'</option>').join('')+'</select></label>';
   const reminderHtml=()=>'<div class="daily-review-reminder"><div><strong>'+l('Ingat jam 20.00','Reminder at 8 PM')+'</strong>'+
-    '<small>'+l('Unduh pengingat kalender harian, mulai besok. Pengingat berjalan jika kamu mengimpor file ke kalender; bukan push Ragad.','Download a daily calendar reminder starting tomorrow. It works after importing the file into your calendar; it is not a Ragad push alert.')+'</small></div>'+
+    '<small>'+l('Unduh lalu impor ke kalender. Bukan notifikasi Ragad.','Download and import into your calendar. Not a Ragad notification.')+'</small></div>'+
     '<button type="button" class="btn soft" id="daily-review-remind">'+ic('calendar')+l('Unduh .ics','Download .ics')+'</button></div>';
   const bindCommon=()=>{
-    body.querySelector('#daily-review-date').onchange=e=>{if(alive()&&days.includes(e.target.value)){chosen=e.target.value;draw();}};
+    const more=body.querySelector('#daily-review-more');more.ontoggle=()=>{if(more.isConnected)showMore=more.open;};
+    body.querySelector('#daily-review-date').onchange=e=>{if(alive()&&days.includes(e.target.value)){showMore=true;chosen=e.target.value;draw();}};
     body.querySelector('#daily-review-remind').onclick=()=>{if(fresh())downloadReminder(anchor);else message(l('Hari telah berganti. Buka ulang Beranda.','The date changed. Reopen Home.'));};
   };
   async function draw() {
     if(!alive())return;
     const token=++revision,date=chosen;
     const current=()=>alive()&&token===revision&&chosen===date;
-    body.innerHTML=selectHtml()+'<p class="small muted">'+l('Memeriksa catatan lokal.','Checking local records.')+'</p>';
-    body.querySelector('#daily-review-date').onchange=e=>{if(alive()&&days.includes(e.target.value)){chosen=e.target.value;draw();}};
+    body.innerHTML='<p class="small muted">'+l('Memeriksa catatan lokal.','Checking local records.')+'</p>';
     setStatus('loading');
     let snapshot=snap(date),fingerprint,marker,kind;
     try {
@@ -79,39 +73,39 @@ export function mountDailyReview(page,{viewDay,addDay}={}) {
     if(!fresh()){setStatus('unavailable');body.innerHTML='<p class="small muted">'+l('Hari telah berganti. Buka ulang Beranda.','The date changed. Reopen Home.')+'</p>';return;}
     setStatus(kind);
     const hidden=isHidden();
-    const counts=hidden?'<p class="daily-review-notice">'+l('Nominal dan jumlah catatan disembunyikan.','Amounts and record counts are hidden.')+'</p>':
-      !snapshot.accurate?'<p class="daily-review-notice">'+l('Terlalu banyak catatan untuk ditinjau dengan aman. Buka transaksi.','Too many records to review safely. Open transactions.')+'</p>':
-      '<div class="daily-review-totals"><div><small>'+l('Pemasukan tercatat','Recorded income')+'</small><strong>'+money(snapshot.income)+'</strong></div>'+
-      '<div><small>'+l('Pengeluaran tercatat','Recorded expenses')+'</small><strong>'+money(snapshot.expense)+'</strong></div>'+
-      '<div><small>'+l('Transfer tercatat','Recorded transfers')+'</small><strong>'+money(snapshot.transfer)+'</strong></div></div>'+
-      '<p class="small muted">'+(snapshot.count?String(snapshot.count)+' '+l('catatan pada tanggal ini.','records on this date.') : l('Belum ada catatan. Ini tidak membuktikan bahwa tidak ada transaksi.','No records yet. This does not prove there were no transactions.'))+
-      (snapshot.other?' '+snapshot.other+' '+l('catatan saldo awal, penyesuaian, atau utang dan piutang tidak masuk total di atas.','opening balances, adjustments, or debt and lending records excluded from the totals above.'):'')+'</p>';
     const checked=kind==='reviewed';
-    const checkboxHtml=checkCopy().map(([key,title,desc])=>'<label class="daily-review-check"><input type="checkbox" value="'+key+'" '+(checked?'checked disabled':'')+'><span><b>'+title+'</b><small>'+desc+'</small></span></label>').join('');
-    const statusNote=kind==='changed'?l('Ada perubahan pada catatan sejak cek terakhir. Tinjau lagi sebelum menandai selesai.','Records changed since your last check. Review again before marking done.'):
-      checked?l('Cek ini adalah konfirmasimu sendiri untuk catatan saat itu, bukan jaminan semua transaksi sudah tercatat.','This is your own confirmation of the records at that time, not a guarantee that every transaction was recorded.'):
-      kind==='unavailable'?l('Cek belum bisa disimpan di perangkat ini. Tinjau catatan secara manual.','This check cannot be saved on this device. Review records manually.'):
-      l('Centang setiap sumber setelah diperiksa, termasuk jika memang tidak ada transaksi.','Tick each source only after reviewing it, including when there were no transactions.');
-    body.innerHTML=selectHtml()+counts+
-      '<div class="daily-review-actions"><button type="button" class="btn soft" id="daily-review-view">'+ic('list')+l('Lihat transaksi & kotak masuk','View transactions & inbox')+'</button>'+
-      '<button type="button" class="btn soft" id="daily-review-add">'+ic('plus')+l('Tambah catatan','Add record')+'</button>'+
-      '<a href="#data" class="btn soft" id="daily-review-import">'+ic('upload')+l('Impor mutasi','Import statement')+'</a></div>'+
-      '<p class="small muted">'+l('Hanya buku pada ruang aktif ini. Ragad tidak mengetahui aktivitas bank yang belum dicatat atau jumlah draf dari aplikasi lain.','Current workspace records only. Ragad cannot see unrecorded bank activity or draft totals from other apps.')+'</p>'+
-      '<fieldset class="daily-review-checks" '+(kind==='unavailable'?'disabled':'')+'><legend>'+l('Saya telah memeriksa','I have checked')+'</legend>'+checkboxHtml+'</fieldset>'+
-      '<p class="daily-review-notice">'+statusNote+'</p>'+
-      '<div class="daily-review-submit"><button type="button" id="daily-review-confirm" class="btn '+(checked?'soft':'primary')+'" '+(checked?'':'disabled')+'>'+ic(checked?'refresh':'check')+(checked?l('Buka cek kembali','Reopen check'):l('Tandai sudah ditinjau','Mark as reviewed'))+'</button>'+
-      '<small>'+l('Disimpan di perangkat untuk ruang ini, bukan disinkronkan.','Saved on this device for this workspace, not synced.')+(demo?' '+l('Data contoh terpisah.','Separate demo data.'):'')+'</small></div>'+
-      '<p id="daily-review-message" class="small muted" aria-live="polite"></p>'+reminderHtml();
+    const question=checked?l('Sip, selesai untuk tanggal ini!','All done for this date!'):
+      kind==='changed'?l('Ada catatan baru atau berubah.','A record is new or changed.'):
+      l('Sudah semua transaksi tercatat?','Recorded all your transactions?');
+    const counts=hidden?'<p class="small muted">'+l('Nominal dan jumlah catatan disembunyikan.','Amounts and record counts are hidden.')+'</p>':
+      !snapshot.accurate?'<p class="small muted">'+l('Buka transaksi untuk melihat catatan.','Open transactions to see your records.')+'</p>':
+      '<div class="daily-review-totals"><div><small>'+l('Pengeluaran tercatat','Recorded expenses')+'</small><strong>'+money(snapshot.expense)+'</strong></div>'+
+      '<div><small>'+l('Pemasukan tercatat','Recorded income')+'</small><strong>'+money(snapshot.income)+'</strong></div></div>'+
+      (snapshot.count?'':'<p class="small muted">'+l('Belum ada catatan.','No records yet.')+'</p>');
+    const detail=hidden||!snapshot.accurate?'':'<p class="small muted">'+l('Transfer tercatat: ','Recorded transfers: ')+money(snapshot.transfer)+
+      (snapshot.other?' · '+snapshot.other+' '+l('catatan saldo awal, penyesuaian, atau utang/piutang tidak dihitung dalam total.','opening balances, adjustments, or debt/lending records excluded from totals.'):'')+'</p>';
+    const prompt=kind==='unavailable'?l('Cek tidak dapat disimpan di perangkat ini.','This check cannot be saved on this device.'):
+      checked?l('Kamu bisa menambah transaksi kapan saja.','You can add records anytime.'):
+      l('Ingat kembali tunai, bank, dan e-wallet.','Think back to cash, bank, and e-wallet payments.');
+    body.innerHTML='<div class="daily-review-question"><strong>'+question+'</strong><small>'+prompt+'</small></div>'+counts+
+      '<div class="daily-review-submit"><button type="button" id="daily-review-confirm" class="btn '+(checked?'soft':'primary')+'" '+(kind==='unavailable'?'disabled':'')+'>'+
+      ic(checked?'refresh':'check')+(checked?l('Cek lagi','Check again'):l('Sudah, selesai','Yes, done'))+'</button>'+
+      '<button type="button" class="btn soft" id="daily-review-add">'+ic('plus')+l('Tambah transaksi','Add transaction')+'</button></div>'+
+      '<button type="button" class="daily-review-link" id="daily-review-view">'+ic('list')+l('Lihat catatan & draf','View records & drafts')+'</button>'+
+      '<p id="daily-review-message" class="small muted" aria-live="polite"></p>'+
+      '<details class="daily-review-more" id="daily-review-more" '+(showMore?'open':'')+'><summary>'+l('Tanggal lain & opsi','Other dates & options')+'</summary>'+
+      '<div class="daily-review-options">'+selectHtml()+detail+
+      '<a href="#data" class="btn soft" id="daily-review-import">'+ic('upload')+l('Impor mutasi','Import statement')+'</a>'+
+      reminderHtml()+'<p class="small muted">'+l('Cek pribadi disimpan di perangkat, bukan mencocokkan mutasi bank. Catatan baru akan membuka cek kembali.','Your own check is saved on this device, not matched against bank statements. New records reopen the check.')+
+      (demo?' '+l('Data contoh terpisah.','Separate demo data.'):'')+'</p></div></details>';
     bindCommon();
     body.querySelector('#daily-review-view').onclick=()=>{if(fresh())viewDay?.(date);};
     body.querySelector('#daily-review-add').onclick=()=>{if(fresh())addDay?.(date);};
     body.querySelector('#daily-review-import').onclick=e=>{if(!fresh())e.preventDefault();};
-    const button=body.querySelector('#daily-review-confirm'),fields=body.querySelector('.daily-review-checks');
-    const verified=()=>allChecked([...fields.querySelectorAll('input:checked')].map(input=>input.value));
-    fields.onchange=()=>{if(!checked)button.disabled=!verified()||kind==='unavailable';};
+    const button=body.querySelector('#daily-review-confirm');
     button.onclick=async()=>{
-      if(!current()||!fresh()||button.disabled||(!checked&&!verified()))return;
-      button.disabled=true;fields.disabled=true;
+      if(!current()||!fresh()||button.disabled||kind==='unavailable')return;
+      button.disabled=true;
       try {
         const latest=await reviewFingerprint(snap(date));
         if(!current()||!fresh())return;
@@ -121,7 +115,7 @@ export function mountDailyReview(page,{viewDay,addDay}={}) {
         if(!current())return;
         await draw();
       }catch{
-        if(current()){button.disabled=false;fields.disabled=false;message(l('Cek tidak tersimpan. Coba lagi.','The check could not be saved. Try again.'));}
+        if(current()){button.disabled=false;message(l('Cek tidak tersimpan. Coba lagi.','The check could not be saved. Try again.'));}
       }
     };
   }

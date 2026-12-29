@@ -1,9 +1,7 @@
 // Local, user-confirmed review of records. No inferred missing transactions or bank access.
 const TYPES = ['income', 'expense', 'transfer'];
 const EXCLUDED = new Set(['Saldo Awal', 'Penyesuaian Saldo', 'Utang & Piutang']);
-const CHECKS = ['cash', 'digital', 'transfer', 'drafts'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-export const DAILY_REVIEW_CHECKS = Object.freeze(CHECKS);
 export const reviewKey = (date,shared=false) => 'dailyReviewV1:' + (shared?'shared:':'') + date;
 
 function validDate(date) {
@@ -49,7 +47,6 @@ export function reviewStatus(marker,fingerprint) {
   if(!marker||marker.version!==1||!validFingerprint(marker.fingerprint))return 'open';
   return marker.fingerprint===fingerprint?'reviewed':'changed';
 }
-export const allChecked = values => Array.isArray(values)&&CHECKS.every(key=>values.includes(key));
 export function dailyReviewCalendar(date,english=false,stamp=new Date()) {
   if(!validDate(date))throw new Error('Invalid date');
   const day=date.replaceAll('-',''),title=english?'Review Ragad records':'Tinjau catatan Ragad';

@@ -49,7 +49,7 @@ explicit review and save affects the ledger, budgets, zakat or cloud sync.
 
 | Item | Estimate |
 | --- | --- |
-| Kotlin/Android Studio/Android SDK | no subscription; free toolchain |
+| Kotlin / Android SDK command-line tools | no subscription; free toolchain |
 | React Native alternative | open-source; no paid framework subscription required |
 | Own-device development test | no registration cost; Android developer verification does not remove the ADB development workflow |
 | Parsing and queue on device | no per-notification AI/API cost |
@@ -63,8 +63,7 @@ Initial reliability pilot across 3–5 chosen source apps: 1–2 weeks (estimate
 Closed testing adds at least 14 days when applicable; review is not guaranteed.
 Do not buy a subscription or publish blindly. Android tools were not found in the
 current laptop PATH or standard Android Studio/SDK locations during the initial
-check. Install only official tooling if approved; use a real test phone to avoid
-a heavy emulator on the laptop if appropriate. Public sideloading is not a way
+check. No Android Studio IDE or emulator is required: edit in VS Code/Codex, use a lightweight JDK + Android SDK command-line tools + Gradle locally, then test via ADB on a physical phone. Alternatively build in a cloud CI runner with the SDK installed there (subject to runner quota). Actual notification access still needs a native APK, not a browser preview or Expo Go. Install only official tools if approved. Public sideloading is not a way
 around Android developer verification in Indonesia; follow the official process.
 A future Android distribution plan must be reviewed for Play Payments policy,
 including any alternate billing program requirements and fees. Ragad's Sumopod
@@ -91,6 +90,8 @@ checkout should not simply be exposed in a Play release by default.
 
 - https://reactnative.dev/docs/intro-react-native-components
 - https://developer.android.com/studio/
+- https://developer.android.com/build/building-cmdline
+- https://developer.android.com/studio/run/device
 - https://developer.android.com/reference/android/service/notification/NotificationListenerService
 - https://developer.android.com/about/versions/15/behavior-changes-all
 - https://developer.chrome.com/docs/android/post-message-twa

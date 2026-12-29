@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { reviewDays,reviewSnapshot,reviewFingerprint,reviewStatus,allChecked,dailyReviewCalendar,reviewKey } from '../js/features/daily-review-model.js';
+import { reviewDays,reviewSnapshot,reviewFingerprint,reviewStatus,dailyReviewCalendar,reviewKey } from '../js/features/daily-review-model.js';
 const td='2026-12-29';
 const row=(id,type,amount,category='Kebutuhan',date=td)=>({id,date,type,amount,category,wallet:'fixture bank',note:'synthetic'});
 const list=[row('e','expense',30000),row('i','income',150000),row('t','transfer',25000,'Tabungan'),
@@ -26,8 +26,6 @@ assert.equal(reviewDays('2027-01-02')[6],'2026-12-27');
 assert.deepEqual(reviewDays('2026-02-30'),[]);
 assert.notEqual(reviewKey(td),reviewKey('2026-12-28'));
 assert.equal(reviewKey(td),'dailyReviewV1:'+td);assert.equal(reviewKey(td,true),'dailyReviewV1:shared:'+td);assert.notEqual(reviewKey(td),reviewKey(td,true));
-assert(!allChecked(['cash','digital','transfer']));
-assert(allChecked(['cash','digital','transfer','drafts']));
 const ics=dailyReviewCalendar('2026-12-30',true,new Date('2026-12-29T05:00:00Z'));
 assert.match(ics,/DTSTART:20261230T200000\r\n/);assert.match(ics,/RRULE:FREQ=DAILY/);assert.doesNotMatch(ics,/Rp|amount|wallet|fixture|synthetic/i);
-console.log('PASS daily review model: exact date, excluded adjustments, shared privacy, stale digest, bounded totals, checklist, local calendar.');
+console.log('PASS daily review model: exact date, excluded adjustments, shared privacy, stale digest, bounded totals, local calendar.');

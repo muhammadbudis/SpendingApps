@@ -16,9 +16,9 @@ const errors=[],unexpected=[],shots=process.env.RAGAD_DAILY_REVIEW_SHOTS;
  };
  const card=p=>p.locator('#daily-review');
  const status=(p,s)=>p.locator('#daily-review-status[data-state="'+s+'"]').waitFor();
- const open=async p=>{await card(p).waitFor();if(await p.locator('#daily-review-details').getAttribute('open')===null)await p.locator('#daily-review-details summary').click();await p.locator('#daily-review-confirm').waitFor()};
- const checks=p=>p.locator('.daily-review-check input');
- const mark=async p=>{await checks(p).first().check();assert(await p.locator('#daily-review-confirm').isDisabled());for(let i=1;i<4;i++)await checks(p).nth(i).check();await p.locator('#daily-review-confirm').click();await status(p,'reviewed');};
+ const open=async p=>{await card(p).waitFor();if(await p.locator('#daily-review-details').getAttribute('open')===null)await p.locator('#daily-review-details > summary').click();await p.locator('#daily-review-confirm').waitFor()};
+ const more=async p=>{if(await p.locator('#daily-review-more').getAttribute('open')===null)await p.locator('#daily-review-more summary').click()};
+ const mark=async p=>{assert.equal(await p.locator('.daily-review-check input').count(),0);assert(await p.locator('#daily-review-confirm').isEnabled());await p.locator('#daily-review-confirm').click();await status(p,'reviewed');};
  const go=async(p,route)=>{await p.evaluate(r=>location.hash=r,route);await p.waitForSelector('html[data-route="'+route+'"]')};
  try {
   for(const [width,lang] of [[390,'id'],[390,'en'],[1440,'id'],[1440,'en']]){
@@ -33,26 +33,27 @@ const errors=[],unexpected=[],shots=process.env.RAGAD_DAILY_REVIEW_SHOTS;
     await app.db.commitLedger(items,{replace:true});s.items=items;app.render();
    });
    await status(p,'open');await open(p);
-   assert.deepEqual(await p.locator('.daily-review-totals strong').allTextContents().then(a=>a.map(x=>x.replace(/\D/g,''))),['120000','35000','12000']);
+   assert.deepEqual(await p.locator('.daily-review-totals strong').allTextContents().then(a=>a.map(x=>x.replace(/\D/g,''))),['35000','120000']);
    assert.doesNotMatch(await card(p).innerText(),/99[.,]?999|98[.,]?765/);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    if(shots){fs.mkdirSync(shots,{recursive:true});await card(p).screenshot({path:path.join(shots,'daily-review-'+width+'-'+lang+'.png')});}
    const before=await p.evaluate(async()=>await app.db.getAll());
+   assert.equal(await p.locator('#daily-review-more').getAttribute('open'),null);
    await mark(p);
    const marker=await p.evaluate(async()=>app.db.getKV('dailyReviewV1:2026-12-29'));
    assert.deepEqual(Object.keys(marker).sort(),['fingerprint','version']);
    assert.match(marker.fingerprint,/^[a-f0-9]{64}$/);
    assert.deepEqual(await p.evaluate(async()=>app.db.getAll()),before);
    await p.evaluate(()=>app.render());await status(p,'reviewed');await open(p);
-   await p.locator('#daily-review-date').selectOption(yesterday);await status(p,'open');
-   assert.equal((await p.locator('.daily-review-totals strong').nth(1).innerText()).replace(/\D/g,''),'25000');
+   await more(p);await p.locator('#daily-review-date').selectOption(yesterday);await status(p,'open');
+   assert.equal((await p.locator('.daily-review-totals strong').first().innerText()).replace(/\D/g,''),'25000');
    await p.locator('#daily-review-view').click();await p.waitForSelector('html[data-route="tx"]');
    assert.deepEqual(await p.evaluate(()=>[app.state.filter.from,app.state.filter.to]),[yesterday,yesterday]);
-   await go(p,'home');await status(p,'reviewed');await open(p);await p.locator('#daily-review-date').selectOption(yesterday);await status(p,'open');
+   await go(p,'home');await status(p,'reviewed');await open(p);await more(p);await p.locator('#daily-review-date').selectOption(yesterday);await status(p,'open');
    await p.locator('#daily-review-add').click();await p.locator('#sheet[open]').waitFor();await p.keyboard.press('Escape');await p.locator('#sheet[open]').waitFor({state:'hidden'});
    assert.deepEqual(await p.evaluate(async()=>app.db.getAll()),before);
    await p.evaluate(()=>{app.state.items.find(t=>t.id==='expense').amount=36000;app.render()});await status(p,'changed');await open(p);
-   assert(await p.locator('#daily-review-confirm').isDisabled());
+   assert(await p.locator('#daily-review-confirm').isEnabled());
    await mark(p);
    await p.evaluate(()=>{app.state.settings.hide=true;app.render()});await status(p,'reviewed');await open(p);
    assert.equal(await p.locator('.daily-review-totals').count(),0);assert.doesNotMatch(await card(p).innerText(),/120[.,]?000|36[.,]?000|12[.,]?000/);
@@ -64,15 +65,15 @@ const errors=[],unexpected=[],shots=process.env.RAGAD_DAILY_REVIEW_SHOTS;
    await p.locator('#daily-review-confirm').evaluate(b=>{b.disabled=false;b.click()});
    assert.equal(await p.evaluate(async()=>app.db.getKV('dailyReviewV1:2026-12-29')),undefined);
    await p.evaluate(async()=>{(await import('/js/core/db.js')).useNamespace('');app.state.items=[];app.render()});await status(p,'changed');await open(p);
-   // Empty day: only explicit checklist permits reviewed status.
-   await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'open');await mark(p);
+   // Empty day: only explicit confirmation permits reviewed status.
+   await more(p);await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'open');await mark(p);
    // Same namespace, identical empty dates: a personal marker cannot close the shared day.
    await p.evaluate(()=>{app.state.sharedWorkspace=true;app.render()});await open(p);
-   await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'open');await mark(p);
+   await more(p);await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'open');await mark(p);
    assert.equal(await p.evaluate(async()=> (await app.db.getKV('dailyReviewV1:shared:2026-12-27')).version),1);
    await p.evaluate(()=>{app.state.sharedWorkspace=false;app.render()});await open(p);
-   await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'reviewed');
-   const download=p.waitForEvent('download');await p.locator('#daily-review-remind').click();const cal=await download;const ics=fs.readFileSync(await cal.path(),'utf8');assert.match(ics,/RRULE:FREQ=DAILY/);assert.match(ics,/DTSTART:20261230T200000/);assert.doesNotMatch(ics,/wallet|private|fixture|Rp/i);assert.match(ics,/SUMMARY:(Tinjau catatan Ragad|Review Ragad records)\r\n/);
+   await more(p);await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'reviewed');
+   const download=p.waitForEvent('download');await more(p);await p.locator('#daily-review-remind').click();const cal=await download;const ics=fs.readFileSync(await cal.path(),'utf8');assert.match(ics,/RRULE:FREQ=DAILY/);assert.match(ics,/DTSTART:20261230T200000/);assert.doesNotMatch(ics,/wallet|private|fixture|Rp/i);assert.match(ics,/SUMMARY:(Tinjau catatan Ragad|Review Ragad records)\r\n/);
    await p.clock.setFixedTime(new Date('2026-12-30T00:30:00+07:00'));await p.evaluate(()=>app.render());await status(p,'open');await open(p);assert.equal(await p.locator('#daily-review-date').inputValue(),'2026-12-30');
    await ctx.close();
   }

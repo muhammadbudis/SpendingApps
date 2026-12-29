@@ -65,8 +65,7 @@ const server=http.createServer((req,res)=>{
    await p.evaluate(async()=>{const today=(await import('/js/core/format.js')).today();const tx={id:'share-fixture',type:'expense',amount:25000,date:today,time:'10:00',category:'Kebutuhan',subcategory:'Belanja harian',wallet:'Tunai',toWallet:'',note:'Belanja',tags:[],createdAt:1};app.state.cats=[{name:'Kebutuhan',type:'expense',hidden:false,subs:[{name:'Belanja harian',hidden:false}]}];app.state.extraWallets=['Tunai'];app.state.items=[tx];await app.db.commitLedger([tx],{replace:true,meta:{cats:app.state.cats,wallets:app.state.extraWallets}});app.render();});
    // I + J: a daily review acknowledges existing records; adding an actual transaction via share reopens that review.
    await p.evaluate(()=>location.hash='home');await p.locator('#daily-review-status[data-state="open"]').waitFor();
-   await p.locator('#daily-review-details summary').click();
-   for(const box of await p.locator('.daily-review-check input').all())await box.check();
+   await p.locator('#daily-review-details > summary').click();
    await p.locator('#daily-review-confirm').click();await p.locator('#daily-review-status[data-state="reviewed"]').waitFor();
    await p.evaluate(()=>location.hash='tx');await p.locator('#tx-inbox-share').waitFor();
    await p.locator('#tx-inbox-share').click();await p.locator('#share-text').fill('Belanja 50rb');await p.locator('#share-parse').click();await p.locator('#share-review').click();

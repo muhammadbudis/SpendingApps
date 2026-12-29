@@ -8,7 +8,7 @@ const server=http.createServer(preview);
   const p=await ctx.newPage();p.setDefaultTimeout(30000);await p.clock.setFixedTime(new Date('2026-12-29T19:00:00+07:00'));
   await p.goto(origin+'/index.html?start=1');await p.locator('#wl-skip').click();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await ctx.setOffline(true);await p.reload();await p.locator('#daily-review-status[data-state="open"]').waitFor();
-  await p.locator('#daily-review-details summary').click();for(const box of await p.locator('.daily-review-check input').all())await box.check();
+  await p.locator('#daily-review-details > summary').click();
   await p.locator('#daily-review-confirm').click();await p.locator('#daily-review-status[data-state="reviewed"]').waitFor();
   assert.equal(await p.evaluate(async()=> (await app.db.getAll()).length),0);
   await p.reload();await p.locator('#daily-review-status[data-state="reviewed"]').waitFor();
