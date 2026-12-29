@@ -40,6 +40,12 @@ export function reviewWeek(items, asOf) {
   };
 }
 
+// Display-only buckets with the weekly review’s existing record semantics.
+export function recordedDailyExpenses(items, asOf) {
+  const records=(items||[]).filter(normalRecord);
+  return Array.from({length:7},(_,i)=>{const date=dateOffset(asOf,i-6);return {date,...period(records,date,date)};});
+}
+
 // Recommend checks, not a spending or repayment instruction. All calculations stop at asOf.
 export function weeklyActions({ items = [], asOf, review, budgets = [], assets = [], debtPlan = 0, alertAt = 80 }) {
   const actions = [];
