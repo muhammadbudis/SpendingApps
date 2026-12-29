@@ -200,8 +200,8 @@ async function run() {
       await page.evaluate(() => app.db.workspaceKey() === 'catatan-belanja-guest' && !app.state.items.length),
     );
     await page.click('#wl-google',{timeout:6000});
-    await page.waitForSelector('.wl-err:not([hidden])',{timeout:6000});
-    assert.match(await page.innerText('.wl-err'), /pop-up/i);
+    await page.waitForSelector('#wl-google-error:not([hidden])',{timeout:6000});
+    assert.match(await page.innerText('#wl-google-error'), /pop-up/i);
     await page.click('#wl-google',{timeout:6000});
     await page.waitForSelector('#welcome',{state:'hidden',timeout:6000});
     assert(await page.evaluate(() => app.db.workspaceKey() === 'catatan-belanja-personal-b'));

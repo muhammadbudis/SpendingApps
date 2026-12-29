@@ -69,6 +69,27 @@ jobs:
       - name: scripts/test-onboarding.cjs
         if: success() || failure()
         run: node scripts/test-onboarding.cjs
+      - name: scripts/test-components.cjs
+        if: success() || failure()
+        run: node scripts/test-components.cjs
+      - name: scripts/test-daily-ui.cjs
+        if: success() || failure()
+        run: node scripts/test-daily-ui.cjs
+      - name: scripts/test-planning-ui.cjs
+        if: success() || failure()
+        run: node scripts/test-planning-ui.cjs
+      - name: scripts/test-analysis-ui.cjs
+        if: success() || failure()
+        run: node scripts/test-analysis-ui.cjs
+      - name: scripts/test-signature-ui.cjs
+        if: success() || failure()
+        run: node scripts/test-signature-ui.cjs
+      - name: scripts/test-settings-data.cjs
+        if: success() || failure()
+        run: node scripts/test-settings-data.cjs
+      - name: scripts/test-ux-pwa.cjs
+        if: success() || failure()
+        run: node scripts/test-ux-pwa.cjs
       - name: scripts/test-pricing-polish.cjs
         if: success() || failure()
         run: node scripts/test-pricing-polish.cjs

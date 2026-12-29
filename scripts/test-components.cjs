@@ -14,7 +14,7 @@ const errors=[];try{for(const width of [390,1440])for(const lang of ['id','en'])
  await go('more');
  const row=p.locator('.ui-list-row[href="#budgets"]');await row.waitFor();
  const chev=row.locator('.ui-chevron');assert.equal(await chev.evaluate(el=>getComputedStyle(el).borderRadius),'50%');
- if(width===1440){await row.hover();await p.waitForTimeout(230);assert.match(await chev.locator('svg').evaluate(el=>getComputedStyle(el).transform),/matrix\(1, 0, 0, 1, 3, 0\)/);}
+ if(width===1440){await row.hover();await p.waitForFunction(()=>getComputedStyle(document.querySelector('.ui-list-row[href="#budgets"] .ui-chevron svg')).transform==='matrix(1, 0, 0, 1, 3, 0)');assert.match(await chev.locator('svg').evaluate(el=>getComputedStyle(el).transform),/matrix\(1, 0, 0, 1, 3, 0\)/);}
  await shot('more');
  assert.equal(await p.locator('#page .roadmap-info[hRef="#integrations"]').count(),1);
  await row.click();await p.waitForSelector('html[data-route="budgets"]');
