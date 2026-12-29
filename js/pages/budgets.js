@@ -182,6 +182,9 @@ export function renderBudgetOverview(page) {
   const label = (id, en) => lang === 'en' ? en : id;
   const gaps = groups.filter(g => !g.saving).flatMap(g => g.unbudgeted.map(u => ({ ...u, cat:g.cat }))).sort((a,b) => b.spent - a.spent);
   const alerts = r.sort((a,b) => b.pct - a.pct);
+  // Sort a presentation-only copy; the accounting and stored category order are unchanged.
+  const priority = g => alerts.find(a => a.cat === g.cat)?.pct || 0;
+  const orderedGroups = [...groups].sort((a,b) => priority(b) - priority(a));
   const used = Math.round(ts / Math.max(1,tb) * 100);
   const body = `<div class="budget-workspace">
     ${!rows.length ? setupCard(ym) : ''}
@@ -208,7 +211,7 @@ export function renderBudgetOverview(page) {
       ${gaps.map(b => `<button data-addbud="${esc(b.cat)}" data-sub="${esc(b.sub)}"><span>${esc(b.sub || b.cat)}<small>${b.sub ? esc(b.cat) : label('Lihat transaksi','View transactions')}</small></span><strong>${money(b.spent)}</strong>${ic(b.sub ? 'plus' : 'right')}</button>`).join('')}
     </section>
     <div class="budget-register" data-panel="all">
-    <div class="bgrid overview-cards">${groups.map((g) => groupCard(ym, g.cat)).join('')}</div>
+    <div class="bgrid overview-cards">${orderedGroups.map((g) => groupCard(ym, g.cat)).join('')}</div>
     ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
     </div></div>`;
   const nav = budgetMonthNav();

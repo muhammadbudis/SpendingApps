@@ -1,4 +1,4 @@
-import { t as tr, locale } from '../core/i18n.js';
+import { t as tr, locale, lang } from '../core/i18n.js';
 import { LIMITS, validRule } from '../core/sanitize.js';
 import { demo } from '../config/demo.js';
 import { hasAutomation, premiumLink } from '../config/edition.js';
@@ -25,6 +25,9 @@ function align(rule, start) {
   while (rule.next < start) rule.next = advance(rule);
 }
 
+const l = (id,en) => lang === 'en' ? en : id;
+const scheduled = r => r.active && (!r.end || r.next <= r.end);
+const rulePriority = (r, day) => !scheduled(r) ? 3 : r.next <= day ? 0 : r.message ? 1 : 2;
 const dateText = iso => new Date(iso + 'T00:00:00').toLocaleDateString(locale(), { day:'numeric', month:'short', year:'numeric' });
 function upcoming(rule) {
   const dates = [];
@@ -168,7 +171,7 @@ export async function renderAutomation(page) {
         <strong>${tr('Listrik')}</strong>
         <b>${money(350000, { force:true })}</b>
         <label>${tr('Tanggal pertama')}<input type="date" min="${today()}" max="9998-12-31" value="${today()}"></label>
-        <span>${ic('calendar')} ${tr('Bulanan')}</span><output aria-live="polite"></output>
+        <span>${ic('calendar')} ${tr('Bulanan')}</span><div class="auto-sample-next"><small>${l('Contoh jadwal berikutnya','Example upcoming dates')}</small><output aria-live="polite"></output></div>
         <small>${tr('Simulasi saja. Tidak ada transaksi yang disimpan.')}</small>
       </div></section>`;
     const first = root.querySelector('input');
@@ -184,16 +187,22 @@ export async function renderAutomation(page) {
   const stored = await getKV('automation') || [];
   const rules = Array.isArray(stored) ? stored.filter(validRule) : [];
   if (!root.isConnected || workspace !== workspaceKey()) return;
+  const day = today();
+  const upcomingRules = rules.filter(scheduled).sort((a,b) => a.next.localeCompare(b.next));
+  const next = upcomingRules[0];
+  const ordered = rules.map((r,i)=>({r,i})).sort((a,b)=> rulePriority(a.r,day)-rulePriority(b.r,day) || a.r.next.localeCompare(b.r.next));
   root.innerHTML = `<section class="card"><div class="card-head"><h2>${tr('Pengeluaran rutin')}</h2>
     <button class="btn primary" id="new-rule">${tr('+ Aturan')}</button></div>
     <p class="small muted">${tr('Premium · Tanpa batas. Aturan berjalan di perangkat ini saat Ragad aktif. Buka aplikasi untuk pengingat H−1 dan pencatatan jadwal yang terlewat.')}</p></section>
-    ${!Array.isArray(stored) || rules.length !== stored.length ? '<p class="neg">Jadwal tidak valid dilewati. Periksa cadangan.</p>' : ''}
+    ${!Array.isArray(stored) || rules.length !== stored.length ? `<p class="neg">${l('Jadwal tidak valid dilewati. Periksa cadangan.','Invalid schedules were skipped. Check your backup.')}</p>` : ''}
+    ${next ? `<section class="card auto-next"><span class="auto-next-icon" aria-hidden="true">${ic('calendar')}</span><div><small>${next.next <= day ? l('Jadwal perlu perhatian','Schedule needs attention') : l('Jadwal berikutnya','Next scheduled bill')}</small><h2>${esc(next.name)}</h2><time datetime="${next.next}">${dateText(next.next)}</time></div><b>${money(next.amount)}</b></section>` : ''}
     ${rules.length ? '' : `<p class="schedule-info">${tr('Belum ada jadwal. Tambahkan tagihan pertama untuk melihat tanggal pencatatan.')}</p>`}
-    <div class="rule-list">${rules.map((r,i) => `<section class="card"><div class="card-head"><h2>${esc(r.name)}</h2><b>${money(r.amount)}</b></div>
+    <div class="rule-list">${ordered.map(({r,i}) => `<section class="card rule-card" data-rule-priority="${rulePriority(r,day)}"><div class="card-head"><h2>${esc(r.name)}</h2><b>${money(r.amount)}</b></div>
       <p>${esc([r.category,r.subcategory,r.wallet].filter(Boolean).join(' · '))}</p>
-      <p>${frequencyLabel(r)} · ${r.estimate ? tr('Estimasi') : tr('Tetap')} · ${!r.active ? tr('Dijeda') : r.end && r.next > r.end ? tr('Selesai') : tr('Berikutnya') + ' ' + dateText(r.next)}</p>
+      <p>${frequencyLabel(r)} &middot; ${r.estimate ? tr('Estimasi') : tr('Tetap')}</p>
+      <div class="rule-next-line"><span>${!r.active ? tr('Dijeda') : r.end && r.next > r.end ? tr('Selesai') : r.next <= day ? l('Jatuh tempo','Due now') : tr('Berikutnya')}</span>${scheduled(r) ? `<time datetime="${r.next}">${dateText(r.next)}</time>` : ''}</div>
       ${r.last ? `<p class="muted">${tr('Terakhir tercatat')} ${dateText(r.last)}</p>` : ''}
-      <p class="neg">${esc(r.active ? r.message || '' : '')}</p>
+      ${r.active && r.message ? `<p class="neg rule-message">${esc(r.message)}</p>` : ''}
       ${r.active && r.next <= today() && (!r.end || r.next <= r.end) ? `<a class="btn soft" href="#wallets">${tr('Periksa saldo')}</a>` : ''}
       <div class="rule-actions"><button class="btn soft" data-edit="${i}">${tr('Ubah')}</button>
       ${r.end && r.next > r.end ? '' : `<button class="btn soft" data-toggle="${i}">${r.active ? tr('Jeda') : tr('Lanjutkan')}</button>`}

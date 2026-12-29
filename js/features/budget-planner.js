@@ -13,7 +13,7 @@ import { catSubs } from './categories.js';
 import { monthBudget, prevBudgetMonth, isSavingGroup, allocatedTo } from './budget-model.js';
 import { budgetMonthNav, budgetGroups, sourceValues, renderBudgetOverview } from '../pages/budgets.js';
 import * as cloud from '../services/cloud.js';
-import { checkBudgets } from './budget-alerts.js';
+import { alertRows, rowName, checkBudgets } from './budget-alerts.js';
 import { eventCount } from '../services/metrics.js';
 import { downloadBudgetTemplate, pickBudgetFile } from './budget-import.js';
 
@@ -73,12 +73,19 @@ export function renderBudgetPlanner(page) {
     unloadBound = true;
   }
   const nav = budgetMonthNav();
+  // This is the saved-month alert view, not the draft plan or a new calculation.
+  const attention = alertRows(ym).filter(row => row.pct > 1 || row.pct * 100 >= state.settings.alertAt).sort((a,b) => b.pct-a.pct);
   page.innerHTML = `<section class="bp-workspace">
     <p class="bp-intro">${l('Rencanakan gaji keluarga: belanja, tabungan, cicilan utang dan berbagi dalam satu anggaran.', 'Plan household income: spending, savings, debt repayment and giving in one budget.')}</p>
     <div class="bp-toolbar">${nav.html}<div class="bp-toolbar-actions">
       ${previous ? `<button type="button" class="btn ghost" data-source="copy">${ic('copy')}${l('Salin anggaran sebelumnya', 'Copy previous budget')}</button>` : ''}
       <button type="button" class="btn ghost" id="bp-review">${ic('chart')}${l('Lihat pemakaian', 'View spending')}</button>
     </div></div>
+    ${attention.length ? `<section class="bp-attention" aria-labelledby="bp-attention-title">
+      <div class="bp-attention-heading"><span class="bp-attention-icon" aria-hidden="true">${ic('alert')}</span><div><h2 id="bp-attention-title">${l('Perlu perhatian','Needs attention')}</h2><p>${l('Pemakaian anggaran tersimpan, bukan perubahan draf.','Saved budget usage, not draft changes.')}</p></div></div>
+      <ul>${attention.slice(0,3).map(row => `<li><span>${esc(rowName(row))}</span><b class="${row.pct > 1 ? 'neg' : 'warnc'}">${row.pct > 1 ? l('Lewat batas','Over budget') : l('Mendekati batas','Near limit')}${isHidden() ? '' : ' &middot; '+Math.round(row.pct*100)+'%'}</b></li>`).join('')}</ul>
+      <button type="button" class="btn soft bp-attention-review">${l('Tinjau semua','Review all')} (${attention.length}) ${ic('right')}</button>
+    </section>` : ''}
     <form id="bp-form" class="bp-grid" novalidate><fieldset class="bp-fields">
       <section class="bp-live" aria-label="${l('Dana dan sisa anggaran', 'Funds and remaining budget')}">
         <div class="bp-live-funds">
@@ -312,14 +319,17 @@ export function renderBudgetPlanner(page) {
   };
   $('#bp-template').onclick = () => downloadBudgetTemplate(ym);
   $('#bp-import').onclick = () => { if (discardOK()) { draft.dirty = false; drafts.delete(draftKey); pickBudgetFile(ym); } };
-  $('#bp-review').onclick = () => {
+  const reviewSpending = (alerts = false) => {
     if (!discardOK()) return;
     drafts.delete(draftKey);
     renderBudgetOverview(page);
     const back = document.createElement('button');
     back.className = 'btn ghost bp-back'; back.textContent = l('← Kembali ke rencana anggaran', '← Back to budget planning');
     back.onclick = () => renderBudgetPlanner(page); page.prepend(back);
+    if (alerts) page.querySelector('[data-plan=alerts]')?.click();
   };
+  $('#bp-review').onclick = () => reviewSpending();
+  $('.bp-attention-review')?.addEventListener('click', () => reviewSpending(true));
   $('#bp-add').onclick = () => {
     const dialog = document.createElement('dialog'); dialog.className = 'bp-picker'; dialog.setAttribute('aria-labelledby', 'bp-picker-title');
     const options = groups.flatMap(g => [...catSubs(g).map(s => `${g}::${s}`), g]).filter(key => !draft.rows.some(row => row.key === key));

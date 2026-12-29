@@ -61,3 +61,14 @@
   .boost-list { grid-template-columns: 1fr 1fr; }
   :root[data-route="goals"] .hero .split.four { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* Planning hierarchy: goals needing attention lead, deposits retain original actions. */
+.goals-list-title { margin:4px 0 8px; }
+.goals-attention { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; color:var(--warn); background:var(--surface); margin:0 0 10px; font-size:13px; font-weight:650; }
+.goals-attention svg,.goal-reminder svg { width:18px; height:18px; flex:none; }
+.goal[data-goal-status='late'] { border-inline-start:3px solid var(--expense); }
+.goal[data-goal-status='short'] { border-inline-start:3px solid var(--warn); }
+.goal-reminder { display:flex; align-items:flex-start; gap:6px; margin:0; color:var(--muted); font-size:12px; line-height:1.4; }
+.goal .goal-top .main { min-width:0; overflow-wrap:anywhere; }
+.goal .gmonth .gm-row { flex-wrap:wrap; }
+.goal .gfoot .btn,.boost .btn { min-height:44px; }

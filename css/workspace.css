@@ -470,3 +470,19 @@
   #sheet :is(.amt-box,.amount-in,.bulk-amount):focus-within,#bbf .brow:focus-within,.rule-amount:focus-within,
   .bp-currency:focus-within,.bp-caps input:focus,.ta-composer textarea:focus { outline:2px solid Highlight; }
 }
+
+/* Automation schedule presentation: display-only priority and next due date. */
+.automation .auto-next { display:flex; align-items:center; gap:12px; min-width:0; background:var(--primary-soft); }
+.automation .auto-next-icon { display:grid; place-items:center; background:var(--surface); color:var(--primary); width:44px; height:44px; border-radius:50%; flex:none; }
+.automation .auto-next > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.automation .auto-next small,.automation .auto-next time { display:block; font-size:12px; color:var(--muted); }
+.automation .auto-next h2 { margin:4px 0; font-size:17px; }
+.automation .auto-next > b { overflow-wrap:anywhere; min-width:0; font-variant-numeric:tabular-nums; }
+.automation .rule-next-line { display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px 12px; padding:10px 12px; border-radius:12px; background:var(--surface-2); font-weight:650; font-size:13px; }
+.automation .rule-card[data-rule-priority='0'] { border-inline-start:3px solid var(--expense); }
+.automation .rule-card[data-rule-priority='1'] { border-inline-start:3px solid var(--warn); }
+.automation .rule-card[data-rule-priority='0'] .rule-next-line { color:var(--expense); }
+.automation .rule-message { margin-block:8px; }
+.auto-sample-next { display:grid; gap:5px; padding:10px 0; border-block:1px solid #ffffff40; }
+.auto-sample-next small { color:inherit; opacity:.9; }
+@media(max-width:520px) { .automation .auto-next { flex-wrap:wrap; } .automation .auto-next > b { margin-inline-start:56px; } }

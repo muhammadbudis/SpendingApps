@@ -4,7 +4,7 @@ import { openTxSheet } from './transaction-form.js';
 import { catGroups, catSubs } from '../features/categories.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
-import { t as tr } from '../core/i18n.js';
+import { t as tr, lang } from '../core/i18n.js';
 import { colorOf, money, monthName, num, today } from '../core/format.js';
 import { newId } from '../core/model.js';
 import { clamp01 } from '../core/periods.js';
@@ -15,6 +15,8 @@ import { addToGoal, boosts, boostSettings, depositedIn, goalStatus, isDone, mont
 import { ic } from '../ui/icons.js';
 import { render, toast } from '../ui/shell.js';
 
+const l = (id,en) => lang === 'en' ? en : id;
+const goalPriority = g => ({late:0,short:1,none:2,ok:3})[goalStatus(g).kind] ?? 4;
 const pctOf = (g) => Math.round(clamp01(g.saved / Math.max(1, g.target)) * 100);
 
 function boostRow(b) {
@@ -46,10 +48,11 @@ function goalCard(g) {
   const foot = plan > 0
     ? tr('Sisa {x} · sekitar {n} bulan lagi', { x: money(remaining(g)), n: eta })
     : g.deadline ? tr('Sisa {x}', { x: money(remaining(g)) }) : tr('Sisa {x}. Isi setoran per bulan supaya ada rencana.', { x: money(remaining(g)) });
-  return `<div class="card goal"><div class="goal-top">${ring(pct, c, 64)}
+  return `<div class="card goal" data-goal-status="${s.kind}"><div class="goal-top">${ring(pct, c, 64).replace('>'+pct+'</b>', '>'+pct+'%</b>')}
       <div class="main"><h3>${esc(g.name)}</h3><p class="muted small">${money(g.saved)} / ${money(g.target)}</p></div>
       <button class="icon-btn flat" data-edit="${esc(g.id)}" aria-label="${tr('Ubah')}">${ic('edit')}</button></div>
     ${chips ? `<div class="gchips">${chips}</div>` : ''}
+    ${g.day ? `<p class="goal-reminder">${ic('calendar')} ${l('Jadwal pengingat setor: tanggal','Deposit reminder: day')} ${Number(g.day)} ${l('setiap bulan','of every month')}</p>` : ''}
     ${plan > 0 ? `<div class="gmonth"><div class="gm-row"><span>${tr('Setoran bulan ini')}</span><b>${money(Math.max(0, got))} / ${money(plan)}</b></div>
       <div class="progress"><i style="width:${clamp01(got / plan) * 100}%;background:${c}"></i></div></div>` : ''}
     <div class="gfoot"><span class="small muted">${foot}</span><button class="btn soft sm" data-add="${esc(g.id)}">${ic('plus')}${tr('Setor')}</button></div></div>`;
@@ -58,7 +61,8 @@ function goalCard(g) {
 export function renderGoals(page) {
   const goals = state.goals;
 
-  const open = goals.filter((g) => !isDone(g));
+  const open = goals.filter((g) => !isDone(g)).sort((a,b) => goalPriority(a)-goalPriority(b));
+  const attention = open.filter(g => goalPriority(g) <= 1).length;
   const done = goals.filter(isDone);
   const totalT = goals.reduce((a, g) => a + g.target, 0);
   const totalS = goals.reduce((a, g) => a + Math.min(g.saved, g.target), 0);
@@ -76,11 +80,11 @@ export function renderGoals(page) {
         <div class="pill"><div><span>${tr('Target berjalan')}</span><b>${open.length}</b></div></div>
         <div class="pill"><div><span>${tr('Tercapai')}</span><b>${done.length}</b></div></div>
       </div></section>
+    ${open.length ? `<h2 class="section-title goals-list-title">${tr('Sedang berjalan')}</h2>${attention ? `<p class="goals-attention">${ic('alert')} <span>${attention} ${l('target perlu perhatian bulan ini',attention === 1 ? 'goal needs attention this month' : 'goals need attention this month')}</span></p>` : ''}<div class="goal-grid">${open.map(goalCard).join('')}</div>` : ''}
     ${open.length ? `<section class="card boosts"><div class="card-head"><div><h3>${ic('flame')}${tr('Dorong tabungan')}</h3><p class="muted small">${tr('Cara kecil supaya tabungan bertambah lebih cepat.')}</p></div>
         <button class="btn ghost sm" id="boost-set">${ic('settings')}${tr('Atur')}</button></div>
       ${bs.length ? `<div class="boost-list">${bs.map(boostRow).join('')}</div>` : `<p class="small muted">${tr('Belum ada saran bulan ini. Saran muncul setelah gajian dicatat, atau aktifkan pembulatan dan tantangan 52 minggu di Atur.')}</p>`}
     </section>` : ''}
-    ${open.length ? `<div class="section-title">${tr('Sedang berjalan')}</div><div class="goal-grid">${open.map(goalCard).join('')}</div>` : ''}
     ${done.length ? `<details class="card goals-done" ${open.length ? '' : 'open'}><summary><span>${ic('check')}${tr('Sudah tercapai ({n})', { n: done.length })}</span>${ic('chev')}</summary>
       <div class="gdone-list">${done.map((g) => `<button class="gdone" data-edit="${esc(g.id)}"><span class="dot" style="background:${colorOf(g.name)}"></span><span class="nm">${esc(g.name)}</span><b>${money(g.target)}</b></button>`).join('')}</div></details>` : ''}
   ` : `<div class="card empty"><div class="art">${ic('flag')}</div><h3>${tr('Belum ada target')}</h3><p class="small">${tr('Buat target tabungan, misalnya dana darurat, kurban, atau sekolah anak, lalu pantau progresnya.')}</p>

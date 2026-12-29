@@ -167,3 +167,14 @@
 
 #bp-daily-line > .link { display:inline-flex; align-items:center; min-height:44px; gap:5px; font-size:12px; }
 #bp-daily-line > .link svg { flex:none; width:15px; height:15px; }
+
+/* Saved usage reminders: compact and clearly separate from editable draft. */
+.bp-attention { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 16px; align-items:center; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-inline-start:3px solid var(--warn); border-radius:14px; }
+.bp-attention-heading { display:flex; gap:10px; align-items:center; min-width:0; }
+.bp-attention-icon { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:50%; color:var(--warn); background:var(--surface-2); }
+.bp-attention h2 { margin:0; font-size:15px; }
+.bp-attention p { margin:3px 0 0; font-size:12px; color:var(--muted); }
+.bp-attention ul { margin:0; padding:0; grid-column:1; display:grid; gap:4px; list-style:none; }
+.bp-attention li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 10px; font-size:12px; overflow-wrap:anywhere; }
+.bp-attention-review { grid-column:2; grid-row:1/3; min-height:44px; font-size:13px; }
+@media(max-width:520px) { .bp-attention { grid-template-columns:1fr; } .bp-attention-review { grid-column:1; grid-row:auto; width:100%; } }
