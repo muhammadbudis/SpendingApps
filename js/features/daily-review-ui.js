@@ -72,7 +72,7 @@ export function mountDailyReview(page,{viewDay,addDay}={}) {
     setStatus('loading');
     let snapshot=snap(date),fingerprint,marker,kind;
     try {
-      [fingerprint,marker]=await Promise.all([reviewFingerprint(snapshot),getKV(reviewKey(date))]);
+      [fingerprint,marker]=await Promise.all([reviewFingerprint(snapshot),getKV(reviewKey(date,shared))]);
       kind=reviewStatus(marker,fingerprint);
     }catch{kind='unavailable';}
     if(!current())return;
@@ -85,7 +85,7 @@ export function mountDailyReview(page,{viewDay,addDay}={}) {
       '<div><small>'+l('Pengeluaran tercatat','Recorded expenses')+'</small><strong>'+money(snapshot.expense)+'</strong></div>'+
       '<div><small>'+l('Transfer tercatat','Recorded transfers')+'</small><strong>'+money(snapshot.transfer)+'</strong></div></div>'+
       '<p class="small muted">'+(snapshot.count?String(snapshot.count)+' '+l('catatan pada tanggal ini.','records on this date.') : l('Belum ada catatan. Ini tidak membuktikan bahwa tidak ada transaksi.','No records yet. This does not prove there were no transactions.'))+
-      (snapshot.other?' '+snapshot.other+' '+l('catatan saldo awal atau penyesuaian tidak masuk total di atas.','opening balance or adjustment records excluded from the totals above.'):'')+'</p>';
+      (snapshot.other?' '+snapshot.other+' '+l('catatan saldo awal, penyesuaian, atau utang dan piutang tidak masuk total di atas.','opening balances, adjustments, or debt and lending records excluded from the totals above.'):'')+'</p>';
     const checked=kind==='reviewed';
     const checkboxHtml=checkCopy().map(([key,title,desc])=>'<label class="daily-review-check"><input type="checkbox" value="'+key+'" '+(checked?'checked disabled':'')+'><span><b>'+title+'</b><small>'+desc+'</small></span></label>').join('');
     const statusNote=kind==='changed'?l('Ada perubahan pada catatan sejak cek terakhir. Tinjau lagi sebelum menandai selesai.','Records changed since your last check. Review again before marking done.'):
@@ -117,7 +117,7 @@ export function mountDailyReview(page,{viewDay,addDay}={}) {
         if(!current()||!fresh())return;
         if(latest!==fingerprint){await draw();message(l('Catatan berubah saat cek. Silakan tinjau lagi.','Records changed during the check. Please review again.'));return;}
         // Scope is checked immediately before setKV; no async gap before namespace capture.
-        await setKV(reviewKey(date),checked?null:{version:1,fingerprint:latest});
+        await setKV(reviewKey(date,shared),checked?null:{version:1,fingerprint:latest});
         if(!current())return;
         await draw();
       }catch{

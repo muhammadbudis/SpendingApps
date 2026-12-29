@@ -66,6 +66,12 @@ const errors=[],unexpected=[],shots=process.env.RAGAD_DAILY_REVIEW_SHOTS;
    await p.evaluate(async()=>{(await import('/js/core/db.js')).useNamespace('');app.state.items=[];app.render()});await status(p,'changed');await open(p);
    // Empty day: only explicit checklist permits reviewed status.
    await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'open');await mark(p);
+   // Same namespace, identical empty dates: a personal marker cannot close the shared day.
+   await p.evaluate(()=>{app.state.sharedWorkspace=true;app.render()});await open(p);
+   await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'open');await mark(p);
+   assert.equal(await p.evaluate(async()=> (await app.db.getKV('dailyReviewV1:shared:2026-12-27')).version),1);
+   await p.evaluate(()=>{app.state.sharedWorkspace=false;app.render()});await open(p);
+   await p.locator('#daily-review-date').selectOption('2026-12-27');await status(p,'reviewed');
    const download=p.waitForEvent('download');await p.locator('#daily-review-remind').click();const cal=await download;const ics=fs.readFileSync(await cal.path(),'utf8');assert.match(ics,/RRULE:FREQ=DAILY/);assert.match(ics,/DTSTART:20261230T200000/);assert.doesNotMatch(ics,/wallet|private|fixture|Rp/i);assert.match(ics,/SUMMARY:(Tinjau catatan Ragad|Review Ragad records)\r\n/);
    await p.clock.setFixedTime(new Date('2026-12-30T00:30:00+07:00'));await p.evaluate(()=>app.render());await status(p,'open');await open(p);assert.equal(await p.locator('#daily-review-date').inputValue(),'2026-12-30');
    await ctx.close();

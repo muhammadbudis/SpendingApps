@@ -4,7 +4,7 @@ const EXCLUDED = new Set(['Saldo Awal', 'Penyesuaian Saldo', 'Utang & Piutang'])
 const CHECKS = ['cash', 'digital', 'transfer', 'drafts'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const DAILY_REVIEW_CHECKS = Object.freeze(CHECKS);
-export const reviewKey = date => 'dailyReviewV1:' + date;
+export const reviewKey = (date,shared=false) => 'dailyReviewV1:' + (shared?'shared:':'') + date;
 
 function validDate(date) {
   if(typeof date !== 'string'||!DATE.test(date))return false;

@@ -25,6 +25,7 @@ assert.equal(reviewSnapshot(Array.from({length:10},(_,i)=>row('z'+i,'expense',Nu
 assert.equal(reviewDays('2027-01-02')[6],'2026-12-27');
 assert.deepEqual(reviewDays('2026-02-30'),[]);
 assert.notEqual(reviewKey(td),reviewKey('2026-12-28'));
+assert.equal(reviewKey(td),'dailyReviewV1:'+td);assert.equal(reviewKey(td,true),'dailyReviewV1:shared:'+td);assert.notEqual(reviewKey(td),reviewKey(td,true));
 assert(!allChecked(['cash','digital','transfer']));
 assert(allChecked(['cash','digital','transfer','drafts']));
 const ics=dailyReviewCalendar('2026-12-30',true,new Date('2026-12-29T05:00:00Z'));
