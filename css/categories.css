@@ -109,3 +109,17 @@ details.danger-zone > * + * { margin-top: 10px; }
 .page .data-risk-zone .reset-panel p { margin:0 0 12px; }
 .page .data-risk-zone .reset-panel summary { padding:0; color:var(--expense); }
 @media(max-width:480px) { .page .data-risk-action .data-restore-trigger { width:100%; justify-content:center; } }
+
+/* Read-only install, roadmap, and export guidance. */
+.install-help { display:block;padding:12px 16px;border-bottom:1px solid var(--line);min-width:0; }
+.install-help > summary { display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:44px;font-weight:650; }
+.install-help > summary::-webkit-details-marker {display:none}
+.install-help > summary svg { flex:none;width:18px;height:18px;transition:transform 180ms ease-out; }
+.install-help[open] > summary svg { transform:rotate(180deg); }
+.install-help ul {display:grid;gap:12px;list-style:none;margin:10px 0;padding:0;}
+.install-help li {display:grid;gap:3px;padding:12px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere;}
+.install-help li span {font-size:13px;color:var(--muted);line-height:1.5;}
+.data-portability-note {display:flex;gap:12px;align-items:flex-start;}
+.data-portability-note > span {flex:none;color:var(--primary);display:grid;place-items:center;background:var(--primary-soft);width:42px;height:42px;border-radius:14px;}
+.data-portability-note p {margin-top:4px;line-height:1.5;}
+@media(prefers-reduced-motion:reduce){.install-help > summary svg {transition:none;}}

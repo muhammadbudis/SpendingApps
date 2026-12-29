@@ -198,7 +198,7 @@ export function demoProfile(page) {
   ]
     .map(([r, label]) => `<a class="demo-row" href="#${r}">${uiText(label)}${ic('right')}</a>`)
     .join('')}</section></div>`;
-  if (location.hash === '#settings') page.insertAdjacentHTML('beforeend', `<div id="demo-settings-telegram" class="settings-demo-status"><span>${uiText('Integrasi Telegram')}</span><small>${lang === 'en' ? 'Coming soon · Not active' : 'Segera hadir · Belum aktif'}</small></div>`);
+  if (location.hash === '#settings') page.insertAdjacentHTML('beforeend', `<div id="demo-settings-telegram" class="settings-demo-status"><span>${uiText('Integrasi Telegram')}</span><small>${lang === 'en' ? 'Coming soon · Not active' : 'Segera hadir · Belum aktif'}</small></div><section class="card"><h2>${lang === 'en' ? 'Your data & Ragad' : 'Datamu & Ragad'}</h2><a class="demo-row" href="#data">${lang === 'en' ? 'Preview export and backup (locked in demo)' : 'Lihat ekspor dan cadangan (terkunci di demo)'}${ic('right')}</a><a class="demo-row" href="privasi.html#roadmap" target="_blank" rel="noopener">${lang === 'en' ? 'Product roadmap' : 'Peta jalan produk'}${ic('right')}</a><a class="demo-row" href="privasi.html#bantuan" target="_blank" rel="noopener">${lang === 'en' ? 'Privacy and official support' : 'Privasi dan bantuan resmi'}${ic('right')}</a></section>`);
   for (const [id,key,value] of [['demo-color','palette','burgundy'],['demo-font','typeface','native']]) {
     const button = page.querySelector('#' + id);
     button.onclick = () => {

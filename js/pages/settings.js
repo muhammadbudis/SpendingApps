@@ -36,7 +36,7 @@ export function applyTheme() {
 export function renderSettings(page) {
   const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
   const charity = !requiredPlan('zakat',state.startedFree);
-  const standalone = matchMedia('(display-mode: standalone)').matches;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const text = (id,en) => lang === 'en' ? en : id;
   const telegramStatus = telegramAvailabilityText();
   const telegramStaging = telegramStatus === tr('Uji coba');
@@ -94,11 +94,17 @@ export function renderSettings(page) {
     <div class="section-title">${tr('Aplikasi')}</div>
     <div class="menu">
       ${standalone ? `<div class="item" style="display:flex;gap:14px;padding:15px 16px;align-items:center"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Aplikasi sudah terpasang')}</span></div>`
-        : `<button id="install"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Pasang di perangkat')}<small>${tr(state.deferredInstall ? 'Tambahkan ke layar utama' : 'Di Chrome: menu ⋮ → Install app / Add to Home screen')}</small></span><span class="chev">${ic('right')}</span></button>`}
+        : `<button id="install"><span class="mi">${ic('phone')}</span><span class="txt">${tr('Pasang di perangkat')}<small>${text(state.deferredInstall ? 'Tambahkan ke layar utama' : 'Buka panduan sesuai perangkat',state.deferredInstall ? 'Add to your home screen' : 'See instructions for your device')}</small></span><span class="chev">${ic('right')}</span></button>`}
+      <details id="install-help" class="install-help"><summary>${text('Cara memasang Ragad','How to install Ragad')} ${ic('chev')}</summary><ul>
+        <li><b>Android · Chrome</b><span>${text('Buka menu ⋮, pilih Instal aplikasi atau Tambahkan ke layar utama.','Open ⋮ menu, then Install app or Add to Home screen.')}</span></li>
+        <li><b>iPhone / iPad · Safari</b><span>${text('Ketuk Bagikan, lalu Tambah ke Layar Utama.','Tap Share, then Add to Home Screen.')}</span></li>
+        <li><b>Desktop · Chrome / Edge</b><span>${text('Pilih ikon instal di bilah alamat, atau opsi instal di menu browser.','Use the install icon in the address bar, or the install option in the browser menu.')}</span></li>
+      </ul><p class="small muted">${text('Dukungan bergantung pada browser. Kamu tetap dapat memakai Ragad tanpa memasang. Setelah halaman tersedia offline, catatan lokal tetap bisa digunakan; sinkronisasi dan fitur yang memerlukan internet menunggu koneksi.','Support depends on your browser. You can use Ragad without installing. Once available offline, local records still work; sync and internet-dependent features need a connection.')}</p></details>
       ${telegramStaging ? `<a id="settings-telegram" href="#integrations"><span class="mi">${ic('telegram')}</span><span class="txt">${tr('Integrasi Telegram')}<small>${telegramStatus}</small></span><span class="chev">${ic('right')}</span></a>` : `<a id="settings-telegram" class="settings-status-row" href="#integrations"><span class="txt">${tr('Integrasi Telegram')} <small>${text('Segera hadir · Belum aktif','Coming soon · Not active')}</small></span><span class="chev">${ic('right')}</span></a>`}
+      <a id="product-roadmap" href="privasi.html#roadmap"><span class="mi">${ic('flag')}</span><span class="txt">${text('Peta jalan produk','Product roadmap')}<small>${text('Status fitur yang sedang dikembangkan','Status of features in development')}</small></span><span class="chev">${ic('right')}</span></a>
       <button id="help-beta"><span class="mi">${ic('info')}</span><span class="txt">${lang==='en'?'Support and privacy':'Bantuan dan privasi'}</span></button>
       <button id="copy-feedback"><span class="mi">${ic('copy')}</span><span class="txt">${lang==='en'?'Copy feedback template':'Salin format masukan'}<small>${lang==='en'?'No personal data or automatic sending':'Tanpa data pribadi atau pengiriman otomatis'}</small></span></button>
-      <button id="release-history"><span class="mi">${ic('spark')}</span><span class="txt">${tr('Riwayat pembaruan')}<small>${tr('Fitur baru dan perbaikan tiap versi')}</small></span><span class="chev">${ic('right')}</span></button>
+      <button id="release-history"><span class="mi">${ic('spark')}</span><span class="txt">${tr('Riwayat pembaruan')}<small>${text('Lima versi terbaru dan perbaikannya','Five latest versions and fixes')}</small></span><span class="chev">${ic('right')}</span></button>
       <button id="supdate"><span class="mi">${ic('info')}</span><span class="txt">${APP_NAME} v${VERSION}<small>${tr('Ketuk untuk cek versi terbaru dan muat ulang')}</small></span><span class="chev">${ic('refresh')}</span></button>
     </div>`;
   const pdCur = normalizePayday(state.settings.payday);
@@ -137,7 +143,7 @@ export function renderSettings(page) {
     heading.textContent = label;
     panels[index]?.before(heading);
   });
-  page.insertAdjacentHTML('beforeend', `<a class="card review-link settings-data-link" href="#data">${ic('data')}<span><b>${tr('Impor & Ekspor')}</b><small>${text('Impor, unduh cadangan, pemulihan dan penghapusan data.','Import, download backups, restore and remove data.')}</small></span>${ic('right')}</a>`);
+  page.insertAdjacentHTML('beforeend', `<a class="card review-link settings-data-link" href="#data">${ic('data')}<span><b>${tr('Impor & Ekspor')}</b><small>${text('Bawa data milikmu: unduh CSV transaksi atau cadangan JSON lengkap. Pemulihan dan penghapusan terpisah.','Take your data with you: export a transaction CSV or full JSON backup. Restore and removal are separate.')}</small></span>${ic('right')}</a>`);
   mountPlan(page,lang);
   if (!sandbox) bindProfile(page,null,true);
   page.querySelector('.plan-account').insertAdjacentHTML('afterbegin','<header class="profile-identity">'+identity(true)+'</header>');
@@ -199,7 +205,7 @@ export function renderSettings(page) {
     render();
   });
   $('#install', page)?.addEventListener('click', async () => {
-    if (!state.deferredInstall) return toast(tr('Di Chrome: menu ⋮ → Install app / Add to Home screen'));
+    if (!state.deferredInstall) { const guide=$('#install-help',page); guide.open=true; guide.querySelector('summary')?.focus(); return; }
     state.deferredInstall.prompt();
     await state.deferredInstall.userChoice;
     state.deferredInstall = null;

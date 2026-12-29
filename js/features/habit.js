@@ -1,5 +1,4 @@
-// "Rajin mencatat": a daily streak, the last 7 days at a glance, and one-tap
-// quick entries built from the transactions the user records most often.
+// Neutral recording coverage and weekly review, with quick entries from frequent records.
 import { lang, locale, t as tr } from '../core/i18n.js';
 import { colorOf, money, compact, initials, isHidden, shiftDay, today, avText } from '../core/format.js';
 import { isAdjustment, state } from '../core/state.js';
@@ -49,7 +48,7 @@ function weekTotal(period, label, scale, current=false) {
     <span>${esc(reviewDate(period.start))} – ${esc(reviewDate(period.end))}</span>
     ${scale? `<div class="week-bar" aria-hidden="true"><i class="${current?'current':'previous'}" style="width:${Math.min(100,period.total/scale*100)}%"></i></div>` : ''}<span>${period.count} ${reviewCopy('pengeluaran tercatat','recorded expenses')} · ${period.recordedDays}/7 ${reviewCopy('hari dicatat','days recorded')}</span></div>`;
 }
-function actionHtml(a) {
+function actionHtml(a, index, monthlyGroups, debtPlan) {
   const name = esc(tr(a.name || ''));
   const amount = a.amount == null ? '' : money(a.amount);
   const budgetLink = ['budgetOver','budgetNear','budgetMissing','budgetStart','savingCheck','debtStart','debtCheck'].includes(a.kind);
@@ -73,7 +72,12 @@ function actionHtml(a) {
       reviewCopy(`Target ${name} masih kurang ${amount}. Sisihkan hanya jika kebutuhan dan cicilan aman.`, `${name} is ${amount} short of its target. Set aside funds only if essentials and repayments are covered.`)],
   })[a.kind];
   const icon=a.kind==='budgetOver'?'alert':a.kind.startsWith('debt')?'clock':a.kind==='savingCheck'?'piggy':budgetLink?'target':'list';
-  return `<a class="week-action" data-kind="${a.kind}" href="${href}" ${budgetLink ? '' : 'data-week-tx'}><i class="week-action-icon">${ic(icon)}</i><span><b>${title}</b><small>${text}</small></span>${ic('right')}</a>`;
+  const target = a.kind === 'debtCheck' ? debtPlan : a.kind === 'savingCheck' ? monthlyGroups.get(a.name) : 0;
+  const recorded = target - (a.amount ?? 0);
+  const progressLabel = a.kind === 'debtCheck' ? reviewCopy('Cicilan tercatat bulan ini','Recorded repayments this month') : reviewCopy('Tabungan tercatat bulan ini','Recorded savings this month');
+  const progress = target > 0 && Number.isFinite(recorded) && recorded >= 0 && (a.kind === 'debtCheck' || a.kind === 'savingCheck') ? `<span class="week-progress"><small>${progressLabel}: ${money(recorded)} / ${money(target)}</small><progress aria-label="${progressLabel}" value="${recorded}" max="${target}"></progress></span>` : '';
+  const cta = budgetLink ? reviewCopy('Buka anggaran','Open budgets') : reviewCopy('Buka transaksi','Open transactions');
+  return `<a class="week-action ${index===0?'week-action-first':''}" data-kind="${a.kind}" href="${href}" ${budgetLink ? '' : 'data-week-tx'}><i class="week-action-icon">${ic(icon)}</i><span>${index===0?`<em class="week-step-label">${reviewCopy('Mulai dari sini','Start here')}</em>`:''}<b>${title}</b><small>${text}</small>${progress}<strong class="week-action-cta">${cta}</strong></span>${ic('right')}</a>`;
 }
 function reviewHtml(asOf) {
   const review = reviewWeek(state.items, asOf);
@@ -102,7 +106,7 @@ function reviewHtml(asOf) {
       ${hidden ? `<p class="small muted">${reviewCopy('Tampilkan nominal untuk melihat perbandingan, kategori terbesar, dan langkah berikutnya.', 'Show amounts to see the comparison, top category and next steps.')}</p>`
         : `<p class="week-comparison">${comparison}</p>
         ${current.top ? `<div class="week-largest"><small>${reviewCopy('Kategori pengeluaran terbesar','Largest spending category')}</small><b>${esc(tr(current.top.name || reviewCopy('Tanpa kategori','Uncategorised')))}</b><strong>${money(current.top.amount)}</strong></div>` : ''}
-        ${actions.length ? `<div class="week-actions"><h3>${reviewCopy('Langkah berikutnya','Next steps')}</h3>${actions.map(actionHtml).join('')}</div>` : ''}`}
+        ${actions.length ? `<div class="week-actions"><h3>${reviewCopy('Langkah berikutnya','Next steps')}</h3><p class="small muted">${reviewCopy('Pilih satu langkah yang paling berguna minggu ini.','Choose one useful step for this week.')}</p>${actions.map((a,index)=>actionHtml(a,index,groups,state.budgetDebtPlans[month] || 0)).join('')}</div>` : `<p class="small muted">${reviewCopy('Belum ada saran khusus dari catatan ini. Cocokkan transaksi terlebih dahulu.','No specific suggestion from these records yet. Start by checking transactions.')}</p>`}`}
       <a class="link week-tx-link" href="#tx" data-week-tx>${reviewCopy('Lihat transaksi 7 hari terakhir','See transactions of the last 7 days')} ${ic('right')}</a>
       <div class="week-calendar"><p class="small muted">${reviewCopy('Pengingat mingguan opsional mulai besok. Impor ke kalender tanpa nominal.', 'Optional weekly reminder starting tomorrow. No amounts included.')}</p>
       <button type="button" class="btn soft" id="review-ics">${reviewCopy('Unduh pengingat','Download reminder')}</button></div>
@@ -116,18 +120,18 @@ export function habitCard() {
   const quick = quickTemplates();
   const wd = (d) => new Date(d + 'T00:00:00').toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '').slice(0, 3);
 
-  const msg = s.doneToday ? tr('Mantap! Hari ini sudah tercatat.')
-    : s.current ? tr('Catat 1 transaksi hari ini supaya rangkaian tidak putus.')
-      : tr('Mulai lagi hari ini, cukup 1 transaksi.');
+  const coverage = s.week.filter(d => d.on).length;
+  const msg = s.doneToday ? reviewCopy('Hari ini sudah ada catatan.','You have records for today.')
+    : reviewCopy('Belum ada catatan hari ini. Tidak apa-apa jika memang tidak ada transaksi.','No records today. That is fine if there were no transactions.');
   return `<section class="card habit">
     <div class="hb-top">
-      <span class="flame ${s.doneToday ? 'lit' : ''}">${ic('flame')}</span>
-      <div class="hb-txt"><b class="hb-title">${tr('{n} hari berturut-turut', { n: s.current })}</b><small>${msg}</small></div>
-      <span class="hb-best">${tr('Rekor')}<b>${tr('{n} hari', { n: s.best })}</b></span>
+      <span class="hb-mark" aria-hidden="true">${ic('calendar')}</span>
+      <div class="hb-txt"><b class="hb-title">${reviewCopy('Aktivitas tercatat','Recorded activity')} &middot; ${coverage}/7 ${reviewCopy('hari','days')}</b><small>${msg}</small></div>
     </div>
-    ${reviewHtml(today())}
-    <div class="hb-week">${s.week.map((d) => `<button type="button" class="hb-day ${d.on ? 'on' : ''} ${d.today ? 'today' : ''}" data-hday="${d.day}" data-on="${d.on}" title="${d.on ? tr('Lihat transaksi') : tr('Catat untuk hari ini')}">
+    <div class="hb-week">${s.week.map((d) => `<button type="button" class="hb-day ${d.on ? 'on' : ''} ${d.today ? 'today' : ''}" data-hday="${d.day}" data-on="${d.on}" aria-label="${esc(reviewDate(d.day))}: ${d.on ? reviewCopy('Lihat catatan','View records') : reviewCopy('Tambah catatan bila ada','Add a record if needed')}" title="${esc(reviewDate(d.day))}">
       <small>${esc(wd(d.day))}</small><i>${d.on ? ic('check') : Number(d.day.slice(8))}</i></button>`).join('')}</div>
+    <p class="small muted hb-note">${reviewCopy('Ketuk tanggal untuk melihat atau menambahkan catatan. Hari kosong tidak memastikan ada atau tidaknya transaksi.','Tap a date to view or add records. A blank day does not tell us whether you forgot or had no spending.')}</p>
+    ${reviewHtml(today())}
     ${quick.length ? `<div class="hb-quick"><span class="flabel">${tr('Catat cepat')}</span><div class="tchips">${quick.map((q, i) => {
       const name = q.subcategory || q.category; const c = colorOf(name);
       return `<button type="button" class="tchip" data-quick="${i}"><i class="mini" style="background:${c}22;color:${c}">${avText(name)}</i>${esc(name)}${isHidden() ? '' : `<span class="q-amt ${q.type === 'income' ? 'pos' : ''}">${compact(q.amount)}</span>`}</button>`;

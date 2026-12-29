@@ -145,3 +145,11 @@ footer {
     margin: 0;
   }
 }
+
+.product-roadmap { scroll-margin-top:24px; margin-block:36px; }
+.product-roadmap article { background:white; border:1px solid #d8e1d8; border-radius:14px; padding:18px; margin:12px 0; }
+.product-roadmap article small { color:#2e624d; font-weight:700; letter-spacing:.04em; }
+.product-roadmap article h3 { margin:6px 0; }
+.product-roadmap article p {margin:8px 0 0;}
+.product-roadmap [lang="en"] { display:block;color:#50645c; }
+.product-roadmap h2 [lang="en"],.product-roadmap h3 [lang="en"] {display:inline;color:inherit;}

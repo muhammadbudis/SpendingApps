@@ -90,6 +90,7 @@ export function renderData(page) {
       <p class="status" id="istatus" role="status"></p>
     </section>
     <h2 class="section-title">${tr('Cadangan dan ekspor')}</h2>
+    <div class="card data-portability-note"><span aria-hidden="true">${ic('shield')}</span><div><b>${text('Data tetap milikmu','Your data stays yours')}</b><p class="small muted">${text('CSV untuk transaksi; JSON untuk cadangan lengkap ruang aktif. File unduhan bisa berisi catatan dan nominal yang sensitif, termasuk saat privasi tampilan aktif. Simpan di perangkat tepercaya.','CSV for transactions; JSON for a complete backup of the active workspace. Downloads may contain sensitive records and amounts, even when display privacy is on. Keep files on a trusted device.')}</p></div></div>
     <div class="menu data-export-menu">
       <button id="csv"><span class="mi">${ic('file')}</span><span class="txt">${tr('Ekspor CSV')}<small>${tr('Kolom sama dengan export Excel')}</small></span><span class="chev">${ic('download')}</span></button>
       <button id="backup"><span class="mi">${ic('shield')}</span><span class="txt">${tr('Backup lengkap')}<small>${tr('Transaksi, anggaran, aset, target, dompet, kategori, grup tag, acuan zakat, dan data Family Hub (.json)')}</small></span><span class="chev">${ic('download')}</span></button>

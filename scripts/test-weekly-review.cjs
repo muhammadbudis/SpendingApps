@@ -72,6 +72,7 @@ const server=http.createServer(preview);
     assert.match(await review.locator('.week-actions').textContent(),/anggaran yang terlampaui/);
     assert.match(await review.locator('.week-actions').textContent(),/cicilan/);
     assert.match(await review.locator('.week-actions').textContent(),/150.000/);
+    assert.deepEqual(await review.locator('.week-progress progress').evaluateAll(nodes=>nodes.map(n=>[n.value,n.max])),[[500000,800000],[50000,200000]],'recorded repayment and savings progress use existing monthly plan and remaining amounts');
     if(process.env.RAGAD_WEEKLY_SHOTS) {
       fs.mkdirSync('artifacts',{recursive:true});
       await p.setViewportSize({width:1280,height:1450});
