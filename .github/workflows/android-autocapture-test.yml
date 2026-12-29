@@ -1,0 +1,48 @@
+# Isolated proof-of-concept build only. Not published to Play or Pages.
+name: Android Auto-Capture K1 test
+on:
+  workflow_dispatch:
+  push:
+    branches: [ragad-android-k1-20261229]
+    paths:
+      - 'android/autocapture/**'
+      - '.github/workflows/android-autocapture-test.yml'
+permissions:
+  contents: read
+jobs:
+  debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Verify SDK platform
+        run: |
+          test -n "${ANDROID_HOME:-}"
+          test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager "platforms;android-35"
+      - name: Unit tests and offline fixture APK
+        run: gradle -p android/autocapture --no-daemon --console=plain :app:testDebugUnitTest :app:assembleDebug
+      - name: Assert APK artifact size
+        run: test $(stat -c%s android/autocapture/app/build/outputs/apk/debug/app-debug.apk) -le 20971520
+      - name: Check merged APK has no unwanted data permissions
+        run: |
+          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)"
+          test -n "$aapt"
+          perms="$("$aapt" dump permissions android/autocapture/app/build/outputs/apk/debug/app-debug.apk)"
+          if printf '%s\n' "$perms" | grep -Eq 'android\.permission\.(INTERNET|READ_SMS|RECEIVE_SMS|READ_CONTACTS|READ_CALL_LOG|BIND_ACCESSIBILITY_SERVICE)'; then
+            echo "Unexpected network or sensitive-data permission"; exit 1
+          fi
+      - name: Upload debug APK (test only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ragad-autocapture-k1-debug
+          path: android/autocapture/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 1
