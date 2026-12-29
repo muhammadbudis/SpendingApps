@@ -106,3 +106,16 @@
 .tx-first-actions .btn svg.i { width:18px; height:18px; }
 .tx-first-import .btn { margin-top:8px; background:transparent; color:var(--primary); border:1px solid var(--line); }
 @media (prefers-reduced-motion:reduce) { dialog.quick-tx-dialog[open] { animation:none; } }
+
+/* The inactive integration is a quiet status link, not a primary capture card. */
+#page .capture-primary { grid-template-columns:minmax(0,1fr); gap:6px; }
+@media(min-width:660px){ #page .capture-primary { grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:center; } }
+.tx-telegram-note { display:flex; align-items:center; gap:7px; min-height:44px; padding:3px 6px; color:var(--muted); font-size:12px; min-width:0; }
+.tx-telegram-note span { overflow-wrap:anywhere; }
+.tx-telegram-note svg.i { width:16px; height:16px; }
+.tx-telegram-note svg.i:last-child { margin-left:auto; }
+.tx-telegram-note:hover,.tx-telegram-note:focus-visible { color:var(--primary); }
+#tx-body .allocation-basis { margin:-5px 0 0; line-height:1.5; }
+#page .tx-day { margin:0; font-weight:650; gap:8px; align-items:baseline; }
+.tx-day time { min-width:0; }
+.tx-day > span { font-weight:500; white-space:nowrap; }

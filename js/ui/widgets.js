@@ -34,7 +34,7 @@ export function groupedList(list) {
   let html = '';
   for (const [d, items] of groups) {
     const out = sum(items.filter(isExpense));
-    html += `<div class="tx-group"><div class="tx-day"><span>${esc(dayLabel(d))}</span><span>${out ? money(-out) : ''}</span></div>
+    html += `<div class="tx-group"><h2 class="tx-day"><time datetime="${esc(d)}">${esc(dayLabel(d))}</time><span>${out ? money(-out) : ''}</span></h2>
       <div class="tx-list">${items.map(txRow).join('')}</div></div>`;
   }
   return html;

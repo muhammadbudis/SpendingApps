@@ -1552,3 +1552,17 @@ html.privacy-cover body,html.privacy-cover dialog {opacity:0!important;transitio
   .demo-tip .btn { min-height:44px; }
   #skip-tip { min-width:44px; min-height:44px; }
 }
+
+/* Overview is a wallet-and-calendar workspace, not the daily spending dashboard. */
+.summary-layout .wallet-stack header h2 { font-size:17px; }
+.summary-layout .wallet-select[data-index="-1"] { border-color:var(--primary); }
+.summary-layout .wallet-select[data-index="-1"] b { font-size:clamp(16px,2vw,22px); color:var(--primary); }
+@media(max-width:600px){
+  .summary-layout .wallet-stack { gap:7px; }
+  .summary-layout .wallet-select { min-height:58px; padding:8px 10px; grid-template-columns:30px minmax(0,1fr); align-items:center; }
+  .summary-layout .wallet-select[data-index="-1"] { grid-column:1/-1; grid-template-columns:30px minmax(0,1fr) auto; min-height:48px; }
+  .summary-layout .wallet-select:not([data-index="-1"]) b { grid-column:2; }
+  .summary-layout .wallet-select span { min-width:0; overflow-wrap:anywhere; }
+  .summary-layout .wallet-select b { min-width:0; overflow-wrap:anywhere; font-size:13px; }
+  .summary-layout .wallet-select[data-index="-1"] b { font-size:16px; }
+}

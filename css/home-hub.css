@@ -109,3 +109,35 @@
 }
 
 .home-module-status { display:block; color:var(--muted); font-size:11px; line-height:1.4; }
+
+/* Daily decisions first; supporting monthly numbers stay behind clear links. */
+.home-integration-note { display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-height:44px; margin-top:8px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+.home-integration-note small { color:var(--muted); font-size:12px; }
+.home-integration-note svg.i { width:16px; height:16px; }
+.home-integration-note svg.i:last-child { margin-left:auto; }
+.page .budget-glance { justify-content:flex-start; gap:10px; min-width:0; }
+.budget-glance a.glance-title { min-height:44px; color:var(--text); font-weight:700; margin-top:-6px; }
+.budget-glance .glance-warning { margin-top:0; }
+.budget-glance .glance-setup { align-self:flex-start; }
+.glance-over-list { padding:0; margin:0; list-style:none; display:grid; gap:4px; }
+.glance-over-list a { min-height:44px; display:grid; grid-template-columns:minmax(0,1fr) auto 20px; align-items:center; gap:8px; border-radius:10px; padding:6px 9px; background:var(--surface-2); font-size:13px; }
+.glance-over-list a:hover,.glance-over-list a:focus-visible { color:var(--primary); }
+.glance-over-list a b { color:var(--expense); font-variant-numeric:tabular-nums; }
+.glance-over-list a small { display:block; font-size:11px; color:var(--muted); }
+.glance-over-list a svg.i { width:18px; height:18px; color:var(--muted); }
+.glance-over-list a span { min-width:0; overflow-wrap:anywhere; }
+.glance-more summary { min-height:44px; align-content:center; cursor:pointer; font-size:13px; color:var(--primary); }
+.safe-spend-detail .safe-spend-stats { margin-top:4px; }
+.page .safe-spend-result strong { font-size:clamp(36px,4.8vw,52px); }
+.page .family-snapshot a[href="#budgets"] b { font-size:clamp(13px,1.4vw,17px); color:var(--primary); letter-spacing:0; }
+@media(max-width:600px){
+  .page .safe-spend-result strong { font-size:clamp(32px,9.6vw,44px); }
+  .safe-spend-bill-hint { gap:4px 10px; padding:8px 10px; }
+  .safe-spend-bill-hint button { min-height:44px; }
+}
+
+.safe-spend-disclosures { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:start; }
+.safe-spend-disclosures :is(.safe-spend-cycle,.safe-spend-detail)[open] { grid-column:1/-1; }
+.safe-spend-disclosures:has(> details[open]) { grid-template-columns:minmax(0,1fr); }
+.safe-spend-disclosures summary { line-height:1.35; padding-block:5px; }
+@media(max-width:360px){ .safe-spend-disclosures {grid-template-columns:1fr;} }

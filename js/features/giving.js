@@ -90,13 +90,12 @@ export function incomeResult(sheet, open, before, wallet) {
 export function familySnapshot(ym, stats) {
   const groups = groupRows(ym);
   const spending=groups.filter(g=>!g.reserved&&!g.saving);
-  const left=spending.reduce((total,g)=>total+g.amount-g.spent,0);
   const lock = !demo && requiredPlan('zakat',state.startedFree);
   const given = stats.items.reduce((n,t) => t.type === 'expense' && t.date <= today() &&
     Object.hasOwn(Z.kategori,t.zis) ? n+t.amount : n,0);
   const en = lang === 'en';
   const tiles = [
-    ['budgets', en?'Budgeted spending left':'Sisa pos belanja', spending.length ? money(left) : (en?'Set budget':'Atur anggaran')],
+    ['budgets', en?'Monthly budget':'Anggaran bulanan', spending.length ? (en?'Review budget':'Tinjau anggaran') : (en?'Set budget':'Atur anggaran')],
     ['goals', en?'Saved this month':'Ditabung bulan ini', money(stats.saved)],
     ['zakat', en?'Given this month':'Berbagi bulan ini',lock ? 'Premium' : money(given)]
   ];

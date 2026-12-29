@@ -52,11 +52,11 @@ export function renderSummary(page) {
   page.innerHTML = `<section class="summary-controls">
     ${bar.html}
     <button class="btn primary" id="summary-add" type="button">${ic('plus')} ${uiText("Catat")}</button></section>
-    <div class="summary-layout"><aside class="wallet-stack"><header><h2>${uiText("Dompet")}</h2><a href="#assets">${uiText("Kelola →")}</a></header>
+    <div class="summary-layout"><aside class="wallet-stack"><header><h2>${uiLocale()==='en-GB'?'Wallet balances':'Saldo dompet'}</h2><a href="#assets">${uiText("Kelola →")}</a></header>
     ${wallet(uiText("Semua dompet"), -1)}${names.map(wallet).join('')}
     <small>${uiText("Pilih satu atau beberapa dompet untuk menyaring kalender.")}</small></aside>
     <div class="calendar-column"><section class="card cash-calendar ${kind}">
-    <header><h2>${uiText("Kalender transaksi")}</h2><div class="flow-switch">${['expense', 'income'].map((k, i) => `<button data-kind="${k}" aria-pressed="${kind === k}">${uiText(i ? 'Pemasukan' : 'Pengeluaran')}</button>`).join('')}</div></header>
+    <header><h2>${uiLocale()==='en-GB'?'Daily transaction calendar':'Kalender transaksi harian'}</h2><div class="flow-switch">${['expense', 'income'].map((k, i) => `<button data-kind="${k}" aria-pressed="${kind === k}">${uiText(i ? 'Pemasukan' : 'Pengeluaran')}</button>`).join('')}</div></header>
     <div class="cal-stats"><div>${uiText("Total")}<b>${money(amount)}</b></div><div>${uiText("Rata-rata / hari")}<b>${money(Math.round(amount / elapsed))}</b></div>
     <div>${uiText("Tertinggi")}<b>${peak ? money(peak) : '—'}</b>${peak && !isHidden() ? uiText("Tgl ") + peakDay : ''}</div></div>
     <div class="days-grid">${(uiLocale()==='en-GB'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']).map((d) => `<small>${d}</small>`).join('')}

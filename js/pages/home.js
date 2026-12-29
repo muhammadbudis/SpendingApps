@@ -21,7 +21,7 @@ import { walletIcon, shiftDay, daysInMonth, money, monthName, shiftMonth, today,
 import { periodFor } from '../core/periods.js';
 import { allWallets, isExpense, monthStats, saveSettings, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
-import { alertMonth, alertRows } from '../features/budget-alerts.js';
+import { alertMonth, alertRows, rowName } from '../features/budget-alerts.js';
 import { budgetRowHtml, budgetRows, groupRows, groupType } from '../features/budget-model.js';
 import { healthCard, emergencyWallets } from '../features/health.js';
 import { habitCard, quickTemplates } from '../features/habit.js';
@@ -37,7 +37,6 @@ const HOME_MODULES = [
   ['wallets', 'wallet', 'Dompet', 'gold'],
   ['budgets', 'target', 'Anggaran', 'orange'],
   ['summary', 'chart', 'Ringkasan', 'blue'],
-  ['integrations', 'telegram', 'Integrasi', 'blue'],
   ['zakat', 'gift', 'Zakat & Kebaikan', 'gold'],
   ['advisor', 'bot', 'AI Ragad', 'teal'],
   ['calendar', 'calendar', 'Agenda', 'green'],
@@ -49,13 +48,12 @@ function moduleLauncher() {
     <div class="card-head"><h2>${tr('Akses cepat')}</h2><a class="link" href="#more">${tr('Lainnya')} →</a></div>
     <div class="home-modules-grid">${HOME_MODULES.map(([route, icon, label, tone]) => {
       const need = demo ? routePlan(route,'free') : requiredPlan(route, state.startedFree);
-      const status=route==='integrations'&&telegramAvailabilityText();
-      const comingSoon=status&&status.includes(local('Segera hadir','Coming soon'));
-      const badge = comingSoon ? `<span class="mod-lock" title="${esc(status)}" aria-label="${esc(status)}">${ic('clock')}</span>` : need ? `<span class="mod-lock" title="${esc(need)}" aria-label="${esc(need)}">${ic('lock')}</span>` : '';
+      const badge = need ? `<span class="mod-lock" title="${esc(need)}" aria-label="${esc(need)}">${ic('lock')}</span>` : '';
       return `<a class="home-module tone-${tone}" href="#${route}">
-        <span class="home-module-icon">${ic(icon)}${badge}</span><span>${tr(label)}${comingSoon?`<small class="home-module-status">${local('Segera hadir','Coming soon')}</small>`:''}</span>
+        <span class="home-module-icon">${ic(icon)}${badge}</span><span>${tr(label)}</span>
       </a>`;
     }).join('')}</div>
+    <a class="home-integration-note" href="#integrations">${ic('telegram')} Telegram <small>${esc(telegramAvailabilityText())}</small>${ic('right')}</a>
   </section>`;
 }
 
@@ -65,20 +63,21 @@ function overview(ym) {
   const limit = groups.reduce((total, group) => total + group.amount, 0);
   const percent = limit ? Math.round((limit - remaining) / limit * 100) : 0;
   const alerts = state.settings.budgetAlerts ? alertRows(ym).filter(row => row.pct * 100 >= state.settings.alertAt) : [];
-  const over = alerts.filter(row => row.pct > 1).length;
+  const overRows = alerts.filter(row => row.pct > 1).sort((a,b)=>b.pct-a.pct);
   const warning = [
-    over && tr('{n} lewat batas', { n: over }),
-    alerts.length > over && tr('{n} hampir habis', { n: alerts.length - over })
-  ].filter(Boolean).join(' · ');
-  return `<a href="#budgets" class="card budget-glance">
-    <div class="glance-title">${ic('target')}${isHidden() ? tr('Anggaran') : tr(remaining < 0 ? 'Anggaran terlampaui' : 'Sisa anggaran')}${ic('right')}</div>
-    <strong class="${remaining < 0 && !isHidden() ? 'neg' : ''}">${limit ? money(Math.abs(remaining)) : tr('Atur anggaran')}</strong>
+    overRows.length && tr('{n} lewat batas', { n: overRows.length }),
+    alerts.length > overRows.length && tr('{n} hampir habis', { n: alerts.length - overRows.length })
+  ].filter(Boolean).join(' &middot; ');
+  const overLink = row => `<li><a href="#tx" data-home-budget-cat="${esc(row.cat)}" data-home-budget-sub="${esc(row.sub||'')}" data-home-budget-month="${esc(ym)}"><span>${esc(rowName(row))}${row.sub?`<small>${esc(tr(row.cat))}</small>`:''}</span><b>${Math.round(row.pct*100)}%</b>${ic('right')}</a></li>`;
+  return `<section class="card budget-glance">
+    <a href="#budgets" class="glance-title">${ic('target')}${local('Anggaran bulan ini','Monthly budget')}${ic('right')}</a>
     ${limit && !isHidden() ? `<div class="glance-track">
-      <div class="glance-label"><span>${monthName(ym)}</span><b>${tr('{n}% terpakai', { n: percent })}</b></div>
+      <div class="glance-label"><span>${monthName(ym)}</span><b class="${percent>100?'neg':''}">${tr('{n}% terpakai', { n: percent })}</b></div>
       <progress class="${percent >= 100 ? 'full' : ''}" max="${limit}" value="${Math.max(0, limit - remaining)}" aria-label="${tr('Anggaran')}"></progress>
-    </div>` : ''}
+    </div>` : !limit ? `<a class="btn soft glance-setup" href="#budgets">${tr('Atur anggaran')}</a>` : ''}
     ${warning && !isHidden() ? `<div class="glance-warning">${ic('alert')}${warning}</div>` : ''}
-  </a>`;
+    ${overRows.length&&!isHidden()?`<ul class="glance-over-list">${overRows.slice(0,3).map(overLink).join('')}</ul>${overRows.length>3?`<details class="glance-more"><summary>${local('Lihat kategori lain','See more categories')} (${overRows.length-3})</summary><ul class="glance-over-list">${overRows.slice(3).map(overLink).join('')}</ul></details>`:''}`:''}
+  </section>`;
 }
 
 const local = (id,en)=>lang==='en'?en:id;
@@ -175,14 +174,14 @@ async function mountSafeSpend(page){
   body.innerHTML=`${period}
     <div class="safe-spend-result-panel"><span class="safe-spend-status">${ic(plan.daily>0?'calc':'alert')}${badge}</span>
     <div class="safe-spend-result"><strong id="safe-spend-amount">${money(plan.daily)}</strong><span>/ ${local('hari','day')}</span></div></div>
-    ${cycleControl}
+    ${billNotice}
+    ${plan.daily===0?`<p class="safe-spend-caption">${local('Tidak ada ruang belanja harian dari saldo dan rencana tercatat. Tinjau kebutuhan serta komitmen dahulu.','Recorded balances and plans leave no daily spending room. Review essentials and commitments first.')}</p>`:''}
+    <div class="safe-spend-disclosures"><details class="safe-spend-detail"><summary>${local('Dari mana angka ini?','How is this calculated?')}</summary>
     <div class="safe-spend-stats">
       ${stat('calc',local('Dasar hitungan','Calculation basis'),plan.available,basis)}
       ${stat('shield',local('Cadangan tercatat','Recorded reserves'),plan.reserves,plan.reserves===0?local('Belum ada komitmen tercatat untuk dicadangkan','No recorded commitments to reserve'):'')}
     </div>
-    ${billNotice}
-    <p class="safe-spend-caption">${plan.daily>0?local('Perkiraan batas belanja harian setelah menyisihkan komitmen yang tercatat.','Estimated daily spending limit after recorded commitments are set aside.'):local('Tidak ada ruang belanja harian dari saldo dan rencana tercatat. Tinjau kebutuhan serta komitmen dahulu.','Recorded balances and plans leave no daily spending room. Review essentials and commitments first.')}</p>
-    <details class="safe-spend-detail"><summary>${local('Dari mana angka ini?','How is this calculated?')}</summary><dl>
+      <dl>
       ${line(local('Saldo dompet yang dipakai','Eligible recorded wallet balance'),plan.cash)}
       ${line(local('Tagihan / belanja terjadwal','Scheduled bills / spending'),plan.bills)}
       ${line(local('Cadangan cicilan','Debt repayment reserve'),plan.debtReserve)}
@@ -193,7 +192,7 @@ async function mountSafeSpend(page){
         line(local('Saldo setelah komitmen','Balance after commitments'),cashLeft)+line(local('Sisa batas anggaran belanja','Remaining spending budget ceiling'),budgetLeft)}
       </dl><small>${local('Mengambil batas terendah antara sisa saldo dan anggaran, lalu dibagi jumlah hari. Dompet dana darurat serta tujuan transfer tabungan yang dianggarkan tidak dihitung. Komitmen sejenis yang mungkin tumpang tindih memakai nilai terbesar.', 'Uses the lower of remaining cash and budget, divided by days. Emergency wallets and destinations of budgeted savings transfers are excluded. Potentially overlapping commitments of the same kind use the larger amount.')}</small>
       ${plan.crossMonth?`<small>${local('Jadwal melewati akhir bulan. Tidak menambahkan dana atau anggaran bulan depan; memakai sisa anggaran bulan ini sebagai batas konservatif.', "The cycle crosses month end. No next-month funds or budget are added; the current month's remaining budget acts as a conservative ceiling.")}</small>`:''}
-    </details>${links()}${disclaimer}`;
+    </details>${cycleControl}</div>${links()}${disclaimer}`;
   const addBill=card.querySelector('#safe-spend-add-bill');
   if(addBill)addBill.onclick=()=>{
     if(!card.isConnected||workspaceKey()!==workspace)return;
@@ -311,6 +310,11 @@ export function renderHome(page) {
   if (hasAdvisor && !demo && !requiredPlan('advisor',state.startedFree)) bindAdvisor(page, s, ym);
   bindTxRows($('.overview-body', page));
   $$('[data-wallet]', page).forEach((a) => a.addEventListener('click', () => { resetFilter(); state.filter.wallet = a.dataset.wallet; }));
+  $$('[data-home-budget-cat]', page).forEach(link => link.addEventListener('click', () => {
+    resetFilter();
+    Object.assign(state.filter,{month:link.dataset.homeBudgetMonth,cat:link.dataset.homeBudgetCat,sub:link.dataset.homeBudgetSub,type:'expense'});
+    state.txView='list';
+  }));
   $$('[data-budget]', page).forEach((b) => b.addEventListener('click', () => (location.hash = 'budgets')));
   $$('[data-alert]', page).forEach((b) => b.addEventListener('click', () => (location.hash = 'budgets')));
   $('#week-review',page)?.addEventListener('toggle', e => {

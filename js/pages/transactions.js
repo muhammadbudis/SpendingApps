@@ -4,7 +4,7 @@ import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { lang, t as tr } from '../core/i18n.js';
 import { openQuickTxSheet, openTxSheet } from './transaction-form.js';
-import { telegramEntryHtml } from '../features/telegram.js';
+import { telegramEntryHtml, telegramAvailabilityText } from '../features/telegram.js';
 import { demo } from '../config/demo.js';
 import { requiredPlan } from '../config/edition.js';
 import { money, num, today } from '../core/format.js';
@@ -45,8 +45,11 @@ export function filtered() {
 }
 const quickEntry = () => `<button type="button" id="tx-quick" class="card quick-tx-trigger"><span class="quick-tx-mark">${ic("edit")}</span><span class="quick-tx-copy"><b>${lang === "en" ? "Quick entry" : "Catat cepat"}</b><small>${lang === "en" ? "Type groceries 50k, for example" : "Ketik belanja 50rb, misalnya"}</small></span>${ic("right")}</button>`;
 const captureEntries = () => {
-  const telegram=demo||requiredPlan('integrations',state.startedFree)?`<a id="tx-telegram-link" class="card quick-tx-trigger telegram-entry" href="#integrations"><span class="quick-tx-mark telegram-mark">${ic('telegram')}</span><span class="quick-tx-copy"><b>${tr('Catat lewat Telegram')}</b><small> ${lang==='en'?'Coming soon':'Segera hadir'} &middot; ${tr('Belum aktif')}${demo?(lang==='en'?' &middot; Demo preview':' &middot; Pratinjau demo'):''}</small></span>${ic('right')}</a>`:telegramEntryHtml();
-  return telegram ? `<div class="capture-entries">${quickEntry()}${telegram}</div>` : quickEntry();
+  // Staging retains its existing action; public/demo integration is only a small roadmap note.
+  const active = !demo && !requiredPlan('integrations',state.startedFree) && telegramAvailabilityText()===tr('Uji coba');
+  const roadmap=lang==='en'?'Coming soon - Not active':'Segera hadir - Belum aktif';
+  const telegram=active?telegramEntryHtml():`<a id="tx-telegram-link" class="tx-telegram-note" href="#integrations">${ic('telegram')}<span>Telegram &middot; ${esc(roadmap)}</span>${ic('right')}</a>`;
+  return `<div class="capture-entries capture-primary">${quickEntry()}${telegram}</div>`;
 };
 const bindQuickEntry = page => $('#tx-quick', page).addEventListener('click', openQuickTxSheet);
 
@@ -103,7 +106,7 @@ export function renderTx(page) {
     const inc = sum(list.filter(isIncome)), exp = sum(list.filter(isExpense));
     body.innerHTML = list.length
       ? `<div class="sumline"><div><span>${tr('Pengeluaran')}</span><b class="neg">${money(exp)}</b></div><div><span>${tr('Pemasukan')}</span><b class="pos">${money(inc)}</b></div><div><span>${tr('Transaksi')}</span><b>${num(list.length)}</b></div></div>
-         ${allocation(list)}
+         ${allocation(list,{explain:true})}
     ${grp ? txGroupView(list) : groupedList(list.slice(0, state.shown)) + (list.length > state.shown ? `<button class="btn ghost block" id="more">${tr('Tampilkan lebih banyak')}</button>` : '')}`
       : `<div class="card empty"><div class="art">${ic('search')}</div><h3>${tr('Tidak ada hasil')}</h3><p class="small">${tr('Coba ubah kata kunci atau filter.')}</p></div>`;
     $('#more', body)?.addEventListener('click', () => { state.shown += 120; draw(); });
