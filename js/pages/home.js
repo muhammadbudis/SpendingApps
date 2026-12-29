@@ -26,6 +26,7 @@ import { budgetRowHtml, budgetRows, groupRows, groupType, groupItems } from '../
 import { healthCard, emergencyWallets } from '../features/health.js';
 import { habitCard, quickTemplates } from '../features/habit.js';
 import { recordedDailyExpenses } from '../features/weekly-review.js';
+import { dailyReviewCard, mountDailyReview } from '../features/daily-review-ui.js';
 import { tracking, zakatCard } from '../features/zakat.js';
 import { homeGiving } from '../features/giving.js';
 import { openTxSheet } from './transaction-form.js';
@@ -366,7 +367,7 @@ function bindQuick(page) {
 export function renderHome(page) {
   if (!state.items.length) {
     const month = alertMonth();
-    page.innerHTML = `${safeSpendCard()}<section class="card first-entry">
+    page.innerHTML = `${safeSpendCard()}${dailyReviewCard()}<section class="card first-entry">
       <div class="start-logo"><img src="assets/icons/icon-192.png" alt="" width="34" height="34">Ragad</div>
       <h2>${tr('Catat transaksi pertama')}</h2>
       <p class="muted">${lang === 'en' ? 'Choose income or an expense, then enter the amount. You can set a budget later.' : 'Pilih pemasukan atau pengeluaran, lalu isi nominalnya. Anggaran bisa diatur nanti.'}</p>
@@ -379,6 +380,7 @@ export function renderHome(page) {
     $('#first-wallet', page).onclick = () => import('./assets-sheets.js').then(m => m.openWalletSheet());
     bindQuick(page);
     mountSafeSpend(page);
+    mountDailyReview(page,{viewDay:date=>{resetFilter();Object.assign(state.filter,{from:date,to:date});state.txView="list";location.hash="tx";},addDay:date=>openTxSheet(null,{date})});
     firstBudget(page, month);
     mountPurchase(page, month, openTxSheet);
     return;
@@ -398,6 +400,7 @@ export function renderHome(page) {
 
   page.innerHTML = `
     <div class="home-decision-grid">${safeSpendCard()}${decisionPanels()}</div>
+    ${dailyReviewCard()}
     ${supportingDecisions()}
     <p class="decision-context-note">${!isHidden()&&decisionLedger().some(t=>t.date>today())?local('Ringkasan buku di bawah mencakup transaksi bertanggal mendatang, berbeda dari arus kas tercatat s.d. hari ini.','The ledger summary below includes future-dated transactions, unlike recorded cash flow through today.'):local('Ringkasan saldo buku dan anggaran tersimpan.','Ledger balance and saved budget summary.')}</p>
     <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
@@ -446,6 +449,7 @@ export function renderHome(page) {
     resetFilter(); const now = today(); Object.assign(state.filter, {from:shiftDay(now,-6), to:now});
   }));
   mountSafeSpend(page);
+  mountDailyReview(page,{viewDay:date=>{resetFilter();Object.assign(state.filter,{from:date,to:date});state.txView="list";location.hash="tx";},addDay:date=>openTxSheet(null,{date})});
   firstBudget(page, ym);
   mountPurchase(page, ym, openTxSheet);
   bindDecisions(page);

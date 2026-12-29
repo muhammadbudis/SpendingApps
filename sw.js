@@ -18,6 +18,8 @@ const SHELL = [
   'js/features/encrypted-backup.js',
   'js/features/import-review.js',
   'js/features/weekly-review.js',
+  'js/features/daily-review-model.js',
+  'js/features/daily-review-ui.js',
   'js/features/safe-spend.js',
   'js/services/shared-wallet.js',
   'js/features/shared-wallet-panel.js',
