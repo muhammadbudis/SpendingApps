@@ -1,6 +1,27 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.11',
+    id: {
+      features: [
+        'Video pengenalan Ragad dengan narasi, musik dan caption ID/EN; diputar hanya saat diminta.',
+        'Beranda menjadi pusat keputusan harian: jatah aman, tagihan mendatang, progres anggaran dan review berdasarkan transaksi tercatat.',
+        'Catat Cepat mendukung beberapa transaksi; Kotak Masuk dan impor mutasi lokal menampilkan draf untuk ditinjau sebelum disimpan.',
+        'Navigasi mobile, tampilan masuk, grafik, rencana keluarga dan informasi zakat lebih konsisten; ekspor backup dapat dienkripsi dengan kata sandi.'
+      ],
+      fixes: ['Demo menggunakan data contoh; pembelian, Telegram publik dan sinkronisasi keluarga tetap belum aktif. Tidak ada perubahan hak akses produksi.']
+    },
+    en: {
+      features: [
+        'Ragad product film with bilingual narration, music and captions; plays only on request.',
+        'Home becomes a daily decision hub: safe spending, upcoming bills, budget progress and reviews based on recorded transactions.',
+        'Quick Entry supports multiple transactions; the Inbox and local statement imports show drafts for review before saving.',
+        'More consistent mobile navigation, sign-in, charts, family planning and zakat information; optional password-encrypted backup export.'
+      ],
+      fixes: ['Demo uses sample data; purchases, public Telegram and family sync remain inactive. No changes to production access rights.']
+    }
+  },
+  {
     version: '6.12.10',
     id: { fixes: ['Verifikasi keamanan login menyesuaikan ukuran layar kecil; tata letak asli tetap dipertahankan.', 'Pengujian ukuran layar menunggu layout stabil pada berbagai OS.'] },
     en: { fixes: ['Sign-in security verification adjusts to smaller screens while retaining the existing design.', 'Responsive tests wait for layout stability across operating systems.'] }
