@@ -275,3 +275,58 @@ if (inputs.length) {
   document.addEventListener('landing-language-change', paintBudget);
   paintBudget();
 }
+
+ // Interactive product tour, entirely illustrative and volatile. The sample
+ // uses the salary simulator's defaults, but never touches that form or storage.
+ const story = document.getElementById('story');
+ if (story) {
+   const example = Object.freeze({ income:6000000, days:30, bills:1800000, debt:600000, savings:1200000, giving:300000, groceries:50000, people:4, fitrahRate:45000 });
+   let stage = 0, spent = false;
+   const buttons = [...story.querySelectorAll('[data-story-step]')];
+   const panels = [...story.querySelectorAll('[data-story-panel]')];
+   const record = document.getElementById('story-record');
+   const remainingBefore = example.income-example.bills-example.debt-example.savings-example.giving;
+   const renderStory=(animate=false)=>{
+     const en = document.documentElement.lang === 'en';
+     const left = remainingBefore-(spent?example.groceries:0);
+     const day = Math.floor(left/example.days);
+     const delta = Math.floor(remainingBefore/example.days)-day;
+     const deltaLabel = document.getElementById('story-delta');
+     textAt('story-daily',rupiah(day));
+     textAt('story-remaining',(en?'Remaining ':'Sisa ')+rupiah(left));
+     deltaLabel.hidden = !spent;
+     deltaLabel.textContent = spent ? '−'+rupiah(delta)+(en?'/day':'/hari') : '';
+     textAt('story-expense','−'+rupiah(example.groceries));
+     textAt('story-entry-status',landingText(spent?'Tercatat di contoh':'Draf contoh'));
+     record.firstChild.nodeValue = landingText(spent?'Lihat rencana gaji':'Catat belanja contoh')+' ';
+     story.querySelectorAll('[data-story-money]').forEach(node=>node.textContent=rupiah(Number(node.dataset.storyMoney)));
+     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===stage)));
+     panels.forEach((panel,i)=>panel.hidden=i!==stage);
+     if(animate&&!prefersReducedMotion.matches) {
+       [panels[stage],document.getElementById('story-balance')].forEach(el=>{
+         el.classList.remove('story-arrive');
+         void el.offsetWidth;
+         el.classList.add('story-arrive');
+       });
+     }
+   };
+   const go=(next, moveFocus=false)=>{
+     stage=next;
+     if(stage>0) spent=true;
+     renderStory(true);
+     if(moveFocus) {
+       const heading=panels[stage].querySelector('h3');
+       heading.tabIndex=-1;
+       heading.focus({preventScroll:true});
+     }
+   };
+   buttons.forEach((button,i)=>button.addEventListener('click',()=>go(i)));
+   record.addEventListener('click',()=>{
+     if(spent) go(1,true);
+     else { spent=true; renderStory(true); }
+   });
+   document.getElementById('story-next').addEventListener('click',()=>go(2,true));
+   document.getElementById('story-reset').addEventListener('click',()=>{stage=0;spent=false;renderStory(true)});
+   document.addEventListener('landing-language-change',()=>renderStory());
+   renderStory();
+ }
