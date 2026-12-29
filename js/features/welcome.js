@@ -20,6 +20,7 @@ let mode = start === '1' ? 'signup' : 'signin';
 let turnstileToken = '';
 let turnstileWidgetId = null;
 let turnstileLoading = null;
+let turnstileResizeObserver = null;
 let cooldownTimer = null;
 
 function workerOrigin() {
@@ -49,24 +50,41 @@ function loadTurnstileScript() {
 }
 
 async function mountTurnstile(root) {
+  turnstileResizeObserver?.disconnect();
+  turnstileResizeObserver = null;
   const box = $('#wl-turnstile', root);
   const key = turnstileKey();
   if (!box || !key) return;
   turnstileToken = '';
   const ok = await loadTurnstileScript();
   if (!ok || !box.isConnected) return;
-  const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
-  try {
-    if (turnstileWidgetId !== null && window.turnstile?.remove) window.turnstile.remove(turnstileWidgetId);
-    turnstileWidgetId = window.turnstile.render(box, {
-      sitekey: key,
-      action: 'login',
-      theme: dark ? 'dark' : 'light',
-      callback: (token) => { turnstileToken = String(token || ''); },
-      'expired-callback': () => { turnstileToken = ''; },
-      'error-callback': () => { turnstileToken = ''; },
-    });
-  } catch { turnstileToken = ''; }
+  let renderedSize = null, widgetGeneration = 0;
+  const draw = () => {
+    if (!box.isConnected || box.clientWidth === 0) return;
+    const size = box.clientWidth < 300 ? 'compact' : 'normal';
+    if (size === renderedSize) return;
+    turnstileToken = '';
+    const dark = getComputedStyle(document.documentElement).colorScheme === 'dark';
+    try {
+      if (turnstileWidgetId !== null && window.turnstile?.remove) window.turnstile.remove(turnstileWidgetId);
+      renderedSize = size;
+      const currentGeneration = ++widgetGeneration;
+      turnstileWidgetId = window.turnstile.render(box, {
+        sitekey: key,
+        action: 'login',
+        theme: dark ? 'dark' : 'light',
+        size,
+        callback: (token) => { if(box.isConnected && widgetGeneration===currentGeneration)turnstileToken = String(token || ''); },
+        'expired-callback': () => { if(box.isConnected && widgetGeneration===currentGeneration)turnstileToken = ''; },
+        'error-callback': () => { if(box.isConnected && widgetGeneration===currentGeneration)turnstileToken = ''; },
+      });
+    } catch { renderedSize=null;turnstileToken = ''; }
+  };
+  draw();
+  if ('ResizeObserver' in window) {
+    turnstileResizeObserver = new ResizeObserver(draw);
+    turnstileResizeObserver.observe(box);
+  }
 }
 
 function resetTurnstile() {
@@ -160,6 +178,8 @@ function stopCooldown() {
 function hide() {
   requested = false;
   stopCooldown();
+  turnstileResizeObserver?.disconnect();
+  turnstileResizeObserver = null;
   turnstileToken = '';
   turnstileWidgetId = null;
   if (!el) return;

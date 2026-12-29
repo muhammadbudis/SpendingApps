@@ -153,3 +153,15 @@
   .wl-card { padding: 28px 20px 20px; border-radius: 20px; }
   .wl-card h1 { font-size: 24px; }
 }
+
+/* Keep the original sign-in layout usable on narrow screens with visible scrollbars. */
+.welcome { grid-template-columns:minmax(0,1fr); }
+.wl-card { min-width:0; }
+.wl-head,.wl-form,.wl-field,.wl-input-wrap,.wl-security,.wl-local-box,.wl-links,.wl-trust { min-width:0;max-width:100%; }
+.wl-head,.wl-form,.wl-field,.wl-security,.wl-local-box { grid-template-columns:minmax(0,1fr); }
+.wl-trust span,.wl-lead,.wl-note { overflow-wrap:anywhere; }
+#wl-turnstile { min-width:0;max-width:100%; }
+@media(max-width:380px){
+  .welcome { padding-inline:12px; }
+  .wl-card { padding-inline:16px; }
+}

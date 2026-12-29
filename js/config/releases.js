@@ -1,6 +1,11 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.10',
+    id: { fixes: ['Verifikasi keamanan login menyesuaikan ukuran layar kecil; tata letak asli tetap dipertahankan.', 'Pengujian ukuran layar menunggu layout stabil pada berbagai OS.'] },
+    en: { fixes: ['Sign-in security verification adjusts to smaller screens while retaining the existing design.', 'Responsive tests wait for layout stability across operating systems.'] }
+  },
+  {
     version: '6.12.9',
     id: {
       features: [
