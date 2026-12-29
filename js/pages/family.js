@@ -5,6 +5,7 @@ import { familyData } from '../features/family-data.js';
 import * as cloud from '../services/cloud.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
+import { planningJourney } from '../ui/planning-journey.js';
 import { mountSharedWalletPanel } from '../features/shared-wallet-panel.js';
 
 const l=(id,en)=>lang==='en'?en:id;
@@ -29,6 +30,7 @@ export function renderFamily(page) {
 
     <section class="card family-workspace-role"><span class="family-role-icon">${ic('shield')}</span><div><small>${l('Ruang saat ini','Current workspace')}</small><b>${roleText}</b><p>${roleHint}</p></div></section>
     <section id="shared-wallet-panel"></section>
+    ${planningJourney('family')}
     <div class="family-overview">
     <section class="card family-section">
       <div class="card-head"><h2>${tr('Agenda berikutnya')}</h2><a class="link" href="#calendar">${tr('Lihat kalender')}</a></div>

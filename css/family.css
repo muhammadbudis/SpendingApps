@@ -124,3 +124,38 @@
 .shared-wallet-roles dt { font-size:12px; font-weight:700; margin-bottom:4px; }
 .shared-wallet-roles dd,.shared-role-detail { font-size:12px; line-height:1.5; color:var(--muted); margin:0; overflow-wrap:anywhere; }
 @media(max-width:420px){.shared-wallet-roles dl{grid-template-columns:1fr;}}
+
+/* Household planning path shared across planning and family pages. */
+.journey-card{margin:0 0 14px;padding:18px;border:1px solid var(--line);border-radius:var(--r-lg);background:linear-gradient(140deg,var(--surface),var(--primary-soft));color:var(--text)}
+.journey-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.journey-head small{font-size:10px;font-weight:750;letter-spacing:.1em;color:var(--primary)}
+.journey-head h2{font-size:clamp(19px,2.2vw,26px);line-height:1.25;margin:4px 0 0}
+.journey-card p{margin:8px 0 14px;font-size:13px;color:var(--muted);line-height:1.5}
+.journey-advisor{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:100px;font-weight:700;font-size:12px;white-space:nowrap;color:var(--primary)}
+.journey-advisor svg{width:16px;height:16px}
+.journey-steps{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0;padding:0}
+.journey-steps li{min-width:0}
+.journey-step{display:flex;align-items:flex-start;gap:8px;min-height:100%;padding:12px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none}
+.journey-step.is-current{border-color:var(--primary);background:var(--primary-soft)}
+.journey-step>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.journey-step small{font-weight:650;font-size:10px;color:var(--primary)}
+.journey-step b{font-size:13px;line-height:1.3}
+.journey-step>span:nth-child(2)>span{font-size:11px;line-height:1.4;color:var(--muted)}
+.journey-icon,.journey-arrow{width:29px;height:29px;display:grid;place-items:center;border-radius:10px;flex:none;background:var(--primary-soft);color:var(--primary)}
+.journey-icon svg{width:17px;height:17px}.journey-arrow{width:22px;height:22px;border-radius:50%;background:var(--surface-2)}
+.journey-arrow svg{width:13px;height:13px;transition:transform 180ms ease-out}
+.journey-step:hover .journey-arrow svg{transform:translateX(2px)}
+.journey-card .journey-note{margin:10px 0 0;display:flex;align-items:flex-start;gap:6px;font-size:11px}
+.journey-note svg{width:14px;height:14px;flex:none;margin-top:2px}
+.journey-practice{margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--text)}
+.journey-practice h3{font-size:15px;line-height:1.3;margin:0 0 4px}
+.journey-practice p{font-size:12px;line-height:1.5;margin:0 0 12px;color:var(--muted)}
+.journey-examples{display:flex;gap:8px;flex-wrap:wrap}
+.journey-examples a,.journey-examples button{display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--text);font-weight:650;font-size:12px;text-align:left;text-decoration:none}
+.journey-examples svg{width:16px;height:16px;flex:none;color:var(--primary)}
+.journey-practice.journey-compact{padding:13px;margin-top:8px}
+@media(max-width:1100px){.journey-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.journey-card{padding:14px}.journey-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.journey-step{padding:9px;gap:6px}.journey-icon{width:25px;height:25px}.journey-icon svg{width:15px;height:15px}.journey-arrow{display:none}.journey-steps li:last-child{grid-column:1/-1}.journey-card p{font-size:12px}.journey-examples a,.journey-examples button{flex:1 1 135px}}
+@media(prefers-reduced-motion:reduce){.journey-arrow svg{transition:none}}
+
+.journey-disclosure{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);margin:0 0 12px}.journey-disclosure>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;min-height:55px}.journey-disclosure>summary::-webkit-details-marker{display:none}.journey-disclosure>summary>span:nth-child(2){display:grid;gap:3px;flex:1}.journey-disclosure>summary b{font-size:14px;color:var(--text)}.journey-disclosure>summary small{font-size:11px;color:var(--muted)}.journey-disclosure>summary .journey-arrow{display:grid}.journey-disclosure[open]>summary .journey-arrow svg{transform:rotate(180deg)}.journey-disclosure>.journey-card{margin:0;border:0;border-top:1px solid var(--line);border-radius:0 0 var(--r) var(--r)}

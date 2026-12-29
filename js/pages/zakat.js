@@ -117,7 +117,7 @@ export function renderZakat(page) {
   const subtitle = z.due
     ? new Date(z.due + 'T12:00:00').toLocaleDateString(locale(), {dateStyle:'long'}) + ' · ' + hijriLabel(z.due)
     : z.fresh ? tr("Haul dimulai saat harta tercatat mencapai nisab.") : tr("Masukkan harga hari ini atau perbarui saat online.");
-  page.innerHTML = `${nisabSnapshot(z)}<div class="giving-head">
+  page.innerHTML = `${nisabSnapshot(z)}<section class="journey-practice journey-compact"><h3>${l('Rencanakan zakat dalam anggaran keluarga','Plan zakat in the household budget')}</h3><p>${l('Nisab dan haul untuk zakat mal; fitrah dihitung terpisah. Alokasi bulanan bukan bukti penunaian atau penetapan kewajiban.','Nisab and haul relate to zakat mal; fitrah is calculated separately. A monthly allocation is not proof of payment or a determination of obligation.')}</p><div class="journey-examples"><button type="button" id="journey-fitrah">${ic('gift')}${l('Lihat kalkulator fitrah','Open fitrah calculator')}</button><a href="#budgets">${ic('wallet')}${l('Atur pos berbagi','Plan giving allocation')}</a></div></section><div class="giving-head">
     <section class="card zakat-intro"><div class="haul-cover"><div class="haul-kicker">${ic("gift")} Zakat mal</div><h2>${headline}</h2><p class="muted small">${esc(subtitle)}</p>
       ${haulSteps(z,day)}
       <p class="small">${haulLesson(z)}</p>
@@ -211,9 +211,17 @@ export function renderZakat(page) {
         </div>
     <button class="btn soft">${tr("Simpan pengaturan fitrah")}</button></form></details>
     <a href="privasi.html">${tr("Privasi dan syarat penggunaan")}</a>`;
+  $('#journey-fitrah',page).onclick=()=>{
+    const target=page.querySelector('#fitrah')?.closest('details');
+    if(!target)return;
+    target.open=true;
+    target.querySelector('summary')?.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  };
   const locked = !demo && requiredPlan('fitrah', state.startedFree);
   if (locked) {
     const details = page.querySelector('#fitrah').closest('details');
+    $('#journey-fitrah',page).onclick=()=>{details.open=true;details.querySelector('summary')?.focus({preventScroll:true});details.scrollIntoView({block:'start'});};
     details.innerHTML = `<summary>Zakat fitrah · Premium</summary><a class="btn soft" href="landing.html#paket">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a>`;
   }
   const val = (id) => $('#' + id, page).value;

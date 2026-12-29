@@ -8,6 +8,7 @@ import { LIMITS, safeKey } from '../core/sanitize.js';
 import { esc } from '../core/utils.js';
 import * as db from '../core/db.js';
 import { ic } from '../ui/icons.js';
+import { planningJourney } from '../ui/planning-journey.js';
 import { render, toast } from '../ui/shell.js';
 import { catSubs } from './categories.js';
 import { monthBudget, prevBudgetMonth, isSavingGroup, allocatedTo } from './budget-model.js';
@@ -76,7 +77,7 @@ export function renderBudgetPlanner(page) {
   // This is the saved-month alert view, not the draft plan or a new calculation.
   const attention = alertRows(ym).filter(row => row.pct > 1 || row.pct * 100 >= state.settings.alertAt).sort((a,b) => b.pct-a.pct);
   page.innerHTML = `<section class="bp-workspace">
-    <p class="bp-intro">${l('Rencanakan gaji keluarga: belanja, tabungan, cicilan utang dan berbagi dalam satu anggaran.', 'Plan household income: spending, savings, debt repayment and giving in one budget.')}</p>
+    ${planningJourney('budgets',true)}
     <div class="bp-toolbar">${nav.html}<div class="bp-toolbar-actions">
       ${previous ? `<button type="button" class="btn ghost" data-source="copy">${ic('copy')}${l('Salin anggaran sebelumnya', 'Copy previous budget')}</button>` : ''}
       <button type="button" class="btn ghost" id="bp-review">${ic('chart')}${l('Lihat pemakaian', 'View spending')}</button>
@@ -112,6 +113,7 @@ export function renderBudgetPlanner(page) {
           </div>
           <small ${starter.length ? '' : 'hidden'}>${esc(starter.map(([group,pct]) => group + ' ' + pct + '%').join(' · '))}</small>
         </div>
+        <div class="journey-practice journey-compact"><h3>${l('Pisahkan tagihan dan biaya masa depan','Separate bills from future costs')}</h3><p>${l('Tagihan bulanan dapat dijadwalkan. Biaya tidak bulanan seperti pajak kendaraan, servis, sekolah, atau mudik cocok dijadikan target tabungan. Jangan menghitung alokasi yang sama dua kali.','Schedule monthly bills. Non-monthly costs such as vehicle tax, servicing, school and holiday travel can be savings goals. Avoid counting the same allocation twice.')}</p><div class="journey-examples"><a href="#automation">${ic('calendar')}${l('Jadwalkan tagihan','Schedule bills')}</a><a href="#goals">${ic('flag')}${l('Rencanakan biaya besar','Plan future costs')}</a></div></div>
         <div class="bp-payday-giving"><div><b>${l('Zakat & berbagi', 'Zakat & giving')}</b><p class="bp-help">${l('Sisihkan sesuai kemampuan atau hasil pemeriksaan zakat. Ini rencana, bukan pembayaran atau penetapan kewajiban.', 'Allocate according to your means or a verified zakat assessment. This is a plan, not a payment or obligation calculation.')}</p></div><div class="bp-payday-actions"><button type="button" id="bp-add-giving" class="btn ghost">${l('Tambah pos berbagi', 'Add giving item')}</button><a class="link" href="#zakat">${l('Cek zakat & haul', 'Check zakat & haul')}</a></div></div>
         <div class="bp-columns" aria-hidden="true"><span>${l('Pos anggaran', 'Budget item')}</span><span>${l('Anggaran bulanan', 'Monthly budget')}</span></div>
         <div id="bp-rows"></div>

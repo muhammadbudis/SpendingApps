@@ -1,6 +1,8 @@
 // Target Tabungan (savings goals) page: summary, "dorong tabungan" boosts, goal cards.
 // The numbers (plan, streak, boosts) live in js/features/goals-model.js.
 import { openTxSheet } from './transaction-form.js';
+import { demo } from '../config/demo.js';
+import { requiredPlan } from '../config/edition.js';
 import { catGroups, catSubs } from '../features/categories.js';
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
@@ -89,6 +91,18 @@ export function renderGoals(page) {
       <div class="gdone-list">${done.map((g) => `<button class="gdone" data-edit="${esc(g.id)}"><span class="dot" style="background:${colorOf(g.name)}"></span><span class="nm">${esc(g.name)}</span><b>${money(g.target)}</b></button>`).join('')}</div></details>` : ''}
   ` : `<div class="card empty"><div class="art">${ic('flag')}</div><h3>${tr('Belum ada target')}</h3><p class="small">${tr('Buat target tabungan, misalnya dana darurat, kurban, atau sekolah anak, lalu pantau progresnya.')}</p>
       <button class="btn primary" id="add-goal" style="margin-top:12px">${ic('plus')}${tr('Buat target')}</button></div>`;
+  const examples = [
+    ['emergency','shield',l('Dana darurat','Emergency fund')],
+    ['vehicle','calendar',l('Pajak & servis kendaraan','Vehicle tax & servicing')],
+    ['school','flag',l('Biaya sekolah','School expenses')],
+    ['travel','home',l('Mudik & liburan','Holiday travel')]
+  ];
+  page.insertAdjacentHTML('beforeend', `<section class="journey-practice" aria-labelledby="goal-idea-title"><h3 id="goal-idea-title">${l('Siapkan biaya sebelum waktunya','Save for costs before they arrive')}</h3><p>${demo?l('Contoh target yang bisa dibuat di ruang pribadi. Penyimpanan target terkunci dalam demo.','Example goals to create in your personal workspace. Saving goals is locked in the demo.'):l('Pilih contoh untuk mengisi nama saja. Kamu menentukan target, tenggat, dan setoran sendiri.','Choose an example to fill only its name. You set the target, deadline and contribution.')}</p><div class="journey-examples">${examples.map(([key,icon,name])=>`<button type="button" data-goal-example="${key}" ${demo?'disabled':''}>${ic(icon)}${name}</button>`).join('')}</div><p style="margin:12px 0 0">${l('Target membantu merencanakan dana; tidak otomatis menambah saldo atau anggaran.','A goal plans your funds; it does not automatically add a balance or budget.')}</p><div class="journey-examples" style="margin-top:8px"><a href="#budgets">${ic('wallet')}${l('Hubungkan dengan anggaran','Review the budget')}</a><a href="#zakat">${ic('gift')}${l('Cek zakat & berbagi','Review zakat & giving')}</a></div></section>`);
+  if(!demo) $$('[data-goal-example]',page).forEach(btn=>btn.onclick=()=>{
+    if(requiredPlan('goals',state.startedFree))return;
+    const example=examples.find(x=>x[0]===btn.dataset.goalExample);
+    if(example)openGoalSheet(undefined,{name:example[2]});
+  });
   $('#add-goal', page)?.addEventListener('click', () => openGoalSheet());
   $('#boost-set', page)?.addEventListener('click', openBoostSettings);
   $$('[data-edit]', page).forEach((b) => b.onclick = () => openGoalSheet(state.goals.find((g) => g.id === b.dataset.edit)));
@@ -102,12 +116,12 @@ export const saveGoals = async () => { await db.setKV('goals', state.goals); clo
 export function moneyInput(el) { el.oninput = (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? num(Number(d)) : ''; }; }
 export const readMoney = (el) => Number(el.value.replace(/\D/g, '')) || 0;
 
-export function openGoalSheet(g) {
+export function openGoalSheet(g, preset = {}) {
   const sheet = $('#sheet');
   const days = [0, 1, 5, 10, 15, 20, 25, 28];
   sheet.innerHTML = `<form class="sheet-in" id="gf"><div class="grab"></div>
     <div class="sheet-head"><h2>${tr(g ? 'Ubah target' : 'Buat target')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
-    <label class="field"><span>${tr('Nama target')}</span><input id="gname" value="${esc(g?.name || '')}" placeholder="${tr('mis. Dana darurat, Kurban 2027')}" autocomplete="off"></label>
+    <label class="field"><span>${tr('Nama target')}</span><input id="gname" value="${esc(g?.name || preset.name || '')}" placeholder="${tr('mis. Dana darurat, Kurban 2027')}" autocomplete="off"></label>
     <div class="row"><label class="field"><span>${tr('Target (Rp)')}</span><input id="gtarget" inputmode="numeric" value="${g ? num(g.target) : ''}" placeholder="0"></label>
       <label class="field"><span>${tr('Sudah terkumpul')}</span><input id="gsaved" inputmode="numeric" value="${g ? num(g.saved) : ''}" placeholder="0"></label></div>
     <label class="field"><span>${tr('Tenggat (opsional)')}</span><input id="gdead" type="month" value="${g?.deadline || ''}"></label>

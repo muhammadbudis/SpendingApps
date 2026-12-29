@@ -86,12 +86,16 @@ export async function renderAdvisor(page) {
         ['chart', 'Monthly check-up', 'See income vs spending and where to tighten gently', 'Give me a concise check-up of this month’s income, spending, and daily pace.'],
         ['clock', payday ? 'Stretch until payday' : 'Stretch until month end', 'Practical small steps to keep daily spending comfortable', 'Give 3 practical ways to stretch my remaining budget until the end of this cycle.'],
         ['gift', 'Split surplus & giving', 'Balance savings goals and voluntary charity calmly', 'If I have money left this month, how should I calmly split it between savings and voluntary giving?'],
+        ['flag', 'Prepare future expenses', 'Plan school, vehicle and holiday expenses', 'Help me plan separate savings goals for school, vehicle tax and servicing, and holiday travel. Ask what amounts and dates are missing before suggesting anything.'],
+        ['target', 'Plan debt & emergency savings', 'Explore repayment priorities without new debt', 'Help me review recorded debt, essential bills and emergency savings. Ask for any missing information; do not assume balances or repayment rates.'],
       ]
     : [
         ['target', 'Sebelum checkout', 'Timbang kebutuhanmu dan dampaknya ke sisa anggaran.', 'Berdasarkan ringkasan anggaranku, aman nggak kalau belanja Rp100.000 hari ini? Bagaimana pengaruhnya ke patokan harian?'],
         ['chart', 'Baca arah keuanganmu', 'Pahami pemasukan, pengeluaran, dan ritme belanja.', 'Tolong evaluasi singkat pemasukan, pengeluaran, dan ritme belanjaku bulan ini.'],
         ['clock', payday ? 'Jaga bekal sampai gajian' : 'Jaga bekal sampai akhir bulan', 'Cari penyesuaian kecil yang bisa kamu jalani.', 'Beri 3 langkah praktis supaya sisa anggaranku cukup nyaman sampai akhir siklus.'],
         ['gift', 'Sisihkan untuk yang berarti', 'Beri ruang untuk tabungan dan rencana berbagi.', 'Kalau bulan ini ada sisa, bagaimana pembagian sederhana yang bijak antara tabungan dan sedekah sukarela?'],
+        ['flag', 'Siapkan biaya masa depan', 'Rencanakan sekolah, kendaraan dan mudik.', 'Bantu aku merencanakan target tabungan terpisah untuk sekolah, pajak dan servis kendaraan, serta mudik. Tanyakan dulu nominal dan tanggal yang belum tersedia.'],
+        ['target', 'Atur utang & dana darurat', 'Tinjau prioritas cicilan tanpa utang baru.', 'Bantu aku meninjau utang tercatat, tagihan pokok dan dana darurat. Tanyakan informasi yang belum ada; jangan mengasumsikan saldo atau nominal cicilan.'],
       ];
 
   const cycleLabel = payday
@@ -243,6 +247,7 @@ export async function renderAdvisor(page) {
             <small>${esc(desc)}</small>
           </button>`).join('')}
         </div>
+        <section class="journey-practice journey-compact"><h3>${l('Lanjutkan di rencana keluarga','Continue in your household plan')}</h3><p>${l('Pertanyaan hanya draf; saran tidak mengubah anggaran atau mencatat transaksi.','Questions are drafts; suggestions do not change budgets or record transactions.')}</p><div class="journey-examples"><a href="#budgets">${ic('wallet')}${l('Atur gaji','Plan income')}</a><a href="#goals">${ic('flag')}${l('Target tabungan','Savings goals')}</a><a href="#zakat">${ic('gift')}${l('Cek zakat','Review zakat')}</a></div></section>
         ${demo ? `<a class="btn primary ta-login-cta" href="${planPageLink('premium')}">${l('Lihat paket Premium','See Premium plans')}</a>` : user ? '' : `<a class="btn primary ta-login-cta" href="index.html?start=login">${l('Masuk dengan Google untuk koin awal','Sign in with Google for starter coins')}</a>`}`;
       hero.querySelectorAll('.ta-card').forEach((card) => {
         card.onclick = () => {
@@ -252,7 +257,9 @@ export async function renderAdvisor(page) {
               l('Periksa apakah belanja contoh Rp100.000 masih sesuai sisa anggaran dan patokan harian; sisihkan dulu tagihan.','Check whether the sample Rp100,000 purchase fits the budget and daily guide; reserve bills first.'),
               l('Bandingkan pemasukan dan pengeluaran pada kartu laporan. Tinjau kategori dengan pengeluaran terbesar.','Compare income and spending in the report cards. Review the largest spending category.'),
               l('Tiga langkah: sisihkan tagihan, lihat patokan belanja harian, dan tinjau ulang pengeluaran yang bisa ditunda.','Three steps: reserve bills, review daily spending, and identify purchases that can wait.'),
-              l('Pastikan kebutuhan dan kewajiban tercukupi sebelum menambah tabungan dan sedekah sukarela.','Cover essential costs and commitments before adding savings and voluntary giving.')
+              l('Pastikan kebutuhan dan kewajiban tercukupi sebelum menambah tabungan dan sedekah sukarela.','Cover essential costs and commitments before adding savings and voluntary giving.'),
+              l('Buat satu target untuk setiap biaya besar. Tentukan nominal dan tenggat sebelum menyusun setoran.','Create a goal for each larger expense. Set amounts and deadlines before planning contributions.'),
+              l('Cek saldo utang, cicilan, tagihan pokok, serta dana darurat yang ada. Jangan mengasumsikan angka yang belum dicatat.','Check debt balances, repayments, essential bills and existing emergency savings. Do not assume unrecorded amounts.')
             ];
             const response=l('Ini contoh, bukan jawaban AI asli: ','This is an example, not a real AI answer: ')+(guide[topic]||guide[0]);
             let sample=feedEl.querySelector('.ta-demo-response');

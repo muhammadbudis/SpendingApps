@@ -50,6 +50,15 @@ const baseline=process.env.STAGE4_BASELINE==='1', shots=process.env.STAGE4_SHOTS
    await p.waitForFunction(async()=> (await import('/js/config/edition.js')).hasAutomation);
    await check(p,'budgets',width,lang);
    if(!baseline){
+    assert.equal(await p.locator('.journey-disclosure').count(),1);
+    assert.equal(await p.locator('.journey-disclosure').getAttribute('open'),null);
+    await p.locator('.journey-disclosure summary').click();
+    assert.equal(await p.locator('.journey-steps li:visible').count(),5);
+    assert.equal(await p.locator('.journey-steps [aria-current=step]').count(),1);
+    assert.equal(await p.locator('.journey-steps a[href="#goals"]').count(),1);
+    assert.equal(await p.locator('.journey-steps a[href="#zakat"]').count(),1);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.locator('.journey-disclosure summary').click();
     assert.equal(await p.locator('.bp-attention').count(),1);
     assert.match(await p.locator('.bp-attention').innerText(),/Tagihan/);
     await p.locator('.bp-attention-review').click();
@@ -63,6 +72,13 @@ const baseline=process.env.STAGE4_BASELINE==='1', shots=process.env.STAGE4_SHOTS
     assert.match(await p.locator('.goal-grid .goal').first().innerText(),/Overdue goal/);
     assert.match(await p.locator('.goal-grid .goal').nth(1).innerText(),/Behind on savings/);
     assert.equal(await p.locator('.goal .goal-reminder').count(),3);
+    const before=await p.evaluate(()=>app.state.goals.length);
+    await p.locator('[data-goal-example=vehicle]').click();
+    assert.equal(await p.locator('#gname').inputValue(),lang==='id'?'Pajak & servis kendaraan':'Vehicle tax & servicing');
+    assert.equal(await p.locator('#gtarget').inputValue(),'');
+    assert.equal(await p.locator('#gsaved').inputValue(),'');
+    await p.locator('#gf [data-close]').click();
+    assert.equal(await p.evaluate(()=>app.state.goals.length),before);
    }
    await p.evaluate(()=>location.hash='automation');await p.waitForSelector('.rule-list .card');
    await check(p,'automation',width,lang);
@@ -73,6 +89,12 @@ const baseline=process.env.STAGE4_BASELINE==='1', shots=process.env.STAGE4_SHOTS
     await p.locator('.rule-list .card').first().locator('[data-edit]').click();
     assert.equal(await p.locator('.rule-dialog input[name=title]').inputValue(),'Overdue bill');
     await p.locator('.rule-dialog button').first().click();
+    const before=await p.evaluate(async()=> (await (await import('/js/core/db.js')).getKV('automation')).length);
+    await p.locator('[data-rule-example=internet]').click();
+    assert.equal(await p.locator('.rule-dialog input[name=title]').inputValue(),'Internet');
+    assert.equal(await p.locator('.rule-dialog input[name=amount]').inputValue(),'');
+    await p.locator('.rule-dialog button').first().click();
+    assert.equal(await p.evaluate(async()=> (await (await import('/js/core/db.js')).getKV('automation')).length),before);
    }
    await c.close();
   }
@@ -82,9 +104,14 @@ const baseline=process.env.STAGE4_BASELINE==='1', shots=process.env.STAGE4_SHOTS
   await p.goto(origin+'/index.html?demo=1#automation');
   await p.waitForSelector('.auto-sample input');
   assert.equal(await p.locator('#new-rule').count(),0);
+  assert.equal(await p.locator('[data-rule-example]:disabled').count(),3);
   await p.locator('.auto-sample input').fill('2027-01-01');
   assert((await p.locator('.auto-sample output').innerText()).length>0);
-  await check(p,'automation-demo',390,'id');await c.close();
+  await check(p,'automation-demo',390,'id');
+  await p.evaluate(()=>location.hash='goals');await p.waitForSelector('[data-goal-example]');
+  assert.equal(await p.locator('[data-goal-example]:disabled').count(),4);
+  assert.equal(await p.locator('.journey-examples a[href="#budgets"]').count(),1);
+  await c.close();
   assert.deepEqual(errors,[]);
   console.log('PASS stage 4: 390/1440 ID/EN, local fixture, saved budget priorities, goals ordering, actual entitled automation schedules, edit mapping, demo locked preview, no overflow / page errors.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}

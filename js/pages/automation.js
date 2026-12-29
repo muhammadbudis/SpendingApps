@@ -181,6 +181,7 @@ export async function renderAutomation(page) {
     };
     first.oninput = sample;
     sample();
+    root.insertAdjacentHTML('beforeend', recurringIdeas(true));
     return;
   }
   const workspace = workspaceKey();
@@ -207,8 +208,15 @@ export async function renderAutomation(page) {
       <div class="rule-actions"><button class="btn soft" data-edit="${i}">${tr('Ubah')}</button>
       ${r.end && r.next > r.end ? '' : `<button class="btn soft" data-toggle="${i}">${r.active ? tr('Jeda') : tr('Lanjutkan')}</button>`}
       <button class="btn soft" data-remove="${i}">${tr('Hapus aturan')}</button></div></section>`).join('')}</div>`;
+  root.insertAdjacentHTML('beforeend', recurringIdeas(false));
   root.onclick = e => {
     if (workspace !== workspaceKey()) return;
+    const idea=e.target.closest('[data-rule-example]');
+    if(idea && hasAutomation && !demo) {
+      const item=recurringTemplates().find(x=>x[0]===idea.dataset.ruleExample);
+      if(item)createRule(workspace,undefined,{name:item[2]});
+      return;
+    }
     if (e.target.id === 'new-rule') return createRule(workspace);
     const { toggle, remove, edit } = e.target.dataset;
     if (edit != null) return createRule(workspace, rules[edit]);
@@ -226,7 +234,16 @@ export async function renderAutomation(page) {
   };
 }
 
-function createRule(workspace, existing) {
+const recurringTemplates=()=>[
+  ['electricity','pulse',l('Listrik & air','Electricity & water')],
+  ['internet','globe',l('Internet','Internet')],
+  ['school','calendar',l('Iuran sekolah','School fees')]
+];
+function recurringIdeas(locked){
+  return `<section class="journey-practice" aria-labelledby="bill-ideas-title"><h3 id="bill-ideas-title">${l('Tagihan yang berulang','Recurring bills')}</h3><p>${locked?l('Pratinjau contoh nama tagihan. Aturan otomatis hanya tersedia jika akses Premium aktif.','Examples of bill names. Automatic rules require active Premium access.'):l('Mulai dari nama tagihan. Tentukan nominal, dompet, kategori, frekuensi dan tanggal sebelum menyimpan.','Start with a bill name. Set its amount, wallet, category, frequency and date before saving.')}</p><div class="journey-examples">${recurringTemplates().map(([key,icon,title])=>`<button type="button" data-rule-example="${key}" ${locked?'disabled':''}>${ic(icon)}${title}</button>`).join('')}</div><p style="margin:12px 0 0">${l('Pajak kendaraan, servis dan mudik yang tidak bulanan lebih cocok direncanakan sebagai target; aturan ini tidak menghitung jatuh tempo tahunan otomatis.','Non-monthly vehicle taxes, servicing and holiday travel are better planned as goals; these rules do not calculate annual due dates automatically.')}</p><div class="journey-examples" style="margin-top:8px"><a href="#goals">${ic('flag')}${l('Buat target biaya besar','Plan larger expenses')}</a><a href="#budgets">${ic('wallet')}${l('Tinjau anggaran','Review budget')}</a></div></section>`;
+}
+
+function createRule(workspace, existing, preset = {}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'rule-dialog';
   const wallets = allWallets().filter(([w]) => !state.sharedWorkspace || !state.privateWallets.includes(w));
@@ -255,6 +272,7 @@ function createRule(workspace, existing) {
   form.querySelector('a')?.addEventListener('click', () => dialog.close());
   form.querySelector('button').onclick = () => dialog.close();
   const fields = form.elements;
+  if (!existing && preset.name) fields.title.value = preset.name;
   if (existing) {
     fields.title.value = existing.name;
     fields.amount.value = num(existing.amount);
