@@ -73,6 +73,8 @@ const SHELL = [
   'index.html',
   'landing.html',
   'assets/ragad-3d.jpg',
+  'assets/ragad-intro-id.jpg',
+  'assets/ragad-intro-en.jpg',
   'js/app.js',
   'js/boot.js',
   'js/config/auth-config.js',

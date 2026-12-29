@@ -57,6 +57,7 @@
           </div>
           <p class="pay-trust"><span>Tanpa akun</span><span>Tidak disimpan</span><span>Di perangkat</span></p>
           <a class="story-simulator-link" href="#hitung">Hitung dengan angkamu sendiri <span aria-hidden="true"> ↓</span></a>
+          <a class="intro-film-link" href="#kenalan"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 8 16 12 10 16z" fill="currentColor"/></svg><span>Kenalan 44 detik</span></a>
         </div>
         <section class="story-card" id="story" aria-labelledby="story-heading">
           <header class="story-head">
@@ -214,23 +215,25 @@
           </div>
           <p class="flow-foot"><span class="flow-dot"></span><span>Simulasi, bukan data rekening.</span></p>
         </section>
-        <figure class="lp-film">
-          <video controls muted playsinline preload="none" width="1280" height="800"
-            poster="./assets/ragad-3d.jpg" src="./assets/ragad-3d.mp4"
-            aria-label="Video 3D Ragad dalam bahasa Indonesia">
-            <a href="./assets/ragad-3d.mp4">Video 3D Ragad dalam bahasa Indonesia</a>
-          </video>
+        <figure class="lp-film" id="kenalan" aria-labelledby="intro-film-label">
+          <h3 id="intro-film-label">Kenalan dengan Ragad</h3>
+          <div class="intro-film-stage">
+            <video muted playsinline preload="none" width="1280" height="720" poster="./assets/ragad-intro-id.jpg" aria-label="Video pengenalan Ragad"></video>
+            <button type="button" class="intro-film-play" id="intro-film-play" aria-label="Putar video pengenalan Ragad"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M9 5.5 20 12 9 18.5z" fill="currentColor"/></svg><span>Putar video 44 detik</span></button>
+          </div>
+          <p id="intro-film-status" role="status" hidden></p>
           <figcaption>
             <details><summary>Fitur dalam video</summary>
               <ol>
-                <li>Sisa Rp450.000 untuk 7 hari memberi patokan belanja Rp64.285 per hari.</li>
-                <li>Di web, tempel transaksi dari Excel atau CSV dan periksa total sebelum menyimpan.</li>
-                <li>Otomasi tagihan ditampilkan sebagai pratinjau Premium.</li>
-                <li>Coba simulasi zakat fitrah keluarga di halaman ini.</li>
+                <li>Tinjau beberapa draf transaksi dari satu kalimat sebelum menyimpan.</li>
+                <li>Lihat patokan harian, komitmen tercatat, dan rencana anggaran.</li>
+                <li>Pelajari nisab, haul dan fitrah dalam pratinjau Premium.</li>
+                <li>Lindungi file cadangan dengan frasa sandi. Enkripsi file, bukan penyimpanan browser.</li>
               </ol>
             </details>
-            <span>Video 3D · 20 detik</span>
+            <span>44 detik · Tanpa audio</span>
           </figcaption>
+          <noscript><a href="./assets/ragad-intro-id.mp4">Unduh video pengenalan</a></noscript>
         </figure>
       </div>
     </section>

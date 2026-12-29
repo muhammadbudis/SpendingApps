@@ -330,3 +330,24 @@ if (inputs.length) {
    document.addEventListener('landing-language-change',()=>renderStory());
    renderStory();
  }
+
+// Product film is fetched only when the visitor explicitly presses play. A
+// language change clears the previous source, so no English/ID preload occurs.
+{
+  const film=document.querySelector("#kenalan video"),play=document.getElementById("intro-film-play");
+  if(film&&play){
+    const status=document.getElementById("intro-film-status");
+    const locale=()=>document.documentElement.lang==="en"?"en":"id";
+    const error=()=>{film.controls=false;play.hidden=false;status.hidden=false;status.textContent=locale()==="en"?"Video could not load. Reconnect or read the highlights below.":"Video gagal dimuat. Periksa koneksi atau baca ringkasan di bawah.";};
+    const reset=()=>{film.controls=false;film.pause();film.removeAttribute("src");film.load();film.poster="./assets/ragad-intro-"+locale()+".jpg";play.hidden=false;status.hidden=true;status.textContent="";};
+    const start=async()=>{
+      const requested="./assets/ragad-intro-"+locale()+".mp4";
+      status.hidden=true;status.textContent="";
+      if(film.getAttribute("src")!==requested||film.error){film.src=requested;film.load();}
+      if(film.ended)film.currentTime=0;
+      try{film.controls=true;await film.play();play.hidden=true;film.focus({preventScroll:true});}catch{error();}
+    };
+    play.addEventListener("click",start);film.addEventListener("play",()=>play.hidden=true);film.addEventListener("ended",()=>{film.controls=false;play.hidden=false;});film.addEventListener("error",error);
+    document.addEventListener("landing-language-change",reset);reset();
+  }
+}

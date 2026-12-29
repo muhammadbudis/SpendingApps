@@ -52,6 +52,9 @@ jobs:
       - name: scripts/test-safe-spend.cjs
         if: success() || failure()
         run: node scripts/test-safe-spend.cjs
+      - name: Product film playback and lazy loading
+        if: success() || failure()
+        run: node scripts/test-motion-intro.cjs
       - name: scripts/test-landing-simulator.cjs
         if: success() || failure()
         run: node scripts/test-landing-simulator.cjs

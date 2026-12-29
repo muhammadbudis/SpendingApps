@@ -1020,3 +1020,8 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 @media(max-width:680px){.story-hero .pay-trust{gap:4px 8px;font-size:11px}.story-hero .pay-trust span::before{margin-right:3px}}
+
+/* User-initiated product film. No autoplay or preloaded video bytes. */
+.lp-film{scroll-margin-top:90px}.lp-film h3{font-size:clamp(19px,2vw,25px);color:#fff9ec;margin:0 0 12px}.intro-film-stage{position:relative;isolation:isolate}.lp-film video{aspect-ratio:16/9;object-fit:contain}.intro-film-play{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;max-width:90%;white-space:nowrap;padding:10px 18px;border:1px solid #fff4ce;background:#f3d68d;color:#173b30;border-radius:30px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 22px #0004}.intro-film-play[hidden]{display:none}.intro-film-play:focus-visible{outline:3px solid #e8c36f;outline-offset:4px}.intro-film-play:hover{background:#ffebaf}.intro-film-link{display:inline-flex;align-items:center;gap:6px;color:var(--lp-forest,#155747);font-weight:700;font-size:14px;text-underline-offset:3px;margin:8px 0 0 16px}.intro-film-link svg{flex:none}.lp-film figcaption span{white-space:nowrap}@media(max-width:600px){.intro-film-link{display:inline-flex;margin:6px 0 0 0}.intro-film-play{bottom:10px;font-size:12px;min-height:44px;padding:8px 13px}.lp-film figcaption{grid-template-columns:1fr;gap:6px}.lp-film figcaption span{white-space:normal}}
+
+#intro-film-status{font-size:14px;color:#fff7e0;margin:12px 2px 0}
