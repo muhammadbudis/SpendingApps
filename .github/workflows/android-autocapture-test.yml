@@ -3,7 +3,7 @@ name: Android Auto-Capture K1 test
 on:
   workflow_dispatch:
   push:
-    branches: [ragad-android-k1-20261229]
+    branches: [ragad-android-k1-20261229, ragad-android-k3-20261229]
     paths:
       - 'android/autocapture/**'
       - '.github/workflows/android-autocapture-test.yml'
@@ -28,7 +28,14 @@ jobs:
           test -n "${ANDROID_HOME:-}"
           test -d "$ANDROID_HOME/platforms/android-35" || sdkmanager "platforms;android-35"
       - name: Unit tests and offline fixture APK
-        run: gradle -p android/autocapture --no-daemon --console=plain :app:testDebugUnitTest :app:assembleDebug
+        run: |
+          args=()
+          if [ "$GITHUB_REF_NAME" = "ragad-android-k3-20261229" ]; then
+            args+=("-PragadCaptureTestOrigin=https://ragad-autocapture-stage.pages.dev")
+          elif [ "$GITHUB_REF_NAME" != "ragad-android-k1-20261229" ]; then
+            echo "Only isolated test branches are supported"; exit 1
+          fi
+          gradle -p android/autocapture --no-daemon --console=plain "${args[@]}" :app:testDebugUnitTest :app:assembleDebug
       - name: Assert APK artifact size
         run: test $(stat -c%s android/autocapture/app/build/outputs/apk/debug/app-debug.apk) -le 20971520
       - name: Check merged APK has no unwanted data permissions
@@ -47,10 +54,27 @@ jobs:
           "$apksigner" verify --print-certs "$apk"
           sha256sum "$apk"
           "$(dirname "$apksigner")/aapt" dump badging "$apk" | grep '^package:'
+      - name: Export public APK verification evidence
+        run: |
+          out=android/autocapture/app/build/outputs/apk/debug
+          apk="$out/app-debug.apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -1)"
+          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort | tail -1)"
+          expected=id.ragad.autocapture.k1
+          if [ "$GITHUB_REF_NAME" = "ragad-android-k3-20261229" ]; then expected=id.ragad.autocapture.k3; fi
+          badging="$("$aapt" dump badging "$apk" | head -1)"
+          [[ "$badging" == "package: name='$expected'"* ]]
+          {
+            printf '%s\n' "$badging"
+            sha256sum "$apk"
+            "$apksigner" verify --print-certs "$apk"
+          } > "$out/build-evidence.txt"
       - name: Upload debug APK (test only)
         uses: actions/upload-artifact@v4
         with:
-          name: ragad-autocapture-k1-debug
-          path: android/autocapture/app/build/outputs/apk/debug/app-debug.apk
+          name: ragad-autocapture-${{ github.ref_name == 'ragad-android-k3-20261229' && 'k3' || 'k1' }}-debug
+          path: |
+            android/autocapture/app/build/outputs/apk/debug/app-debug.apk
+            android/autocapture/app/build/outputs/apk/debug/build-evidence.txt
           if-no-files-found: error
           retention-days: 1
