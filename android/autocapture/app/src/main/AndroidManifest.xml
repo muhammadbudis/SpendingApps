@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- No SMS, Accessibility, contacts, bank login or INTERNET permissions. -->
+    <queries>
+        <package android:name="com.android.chrome" />
+    </queries>
+    <application
+        android:allowBackup="false"
+        android:label="Ragad Capture K1 - TEST"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".OwnFixtureListener"
+            android:label="Ragad Capture K1 TEST (synthetic only)"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <service android:name="androidx.browser.customtabs.PostMessageService"
+            android:enabled="${captureBridgeEnabled}"
+            android:exported="true" />
+    </application>
+</manifest>
