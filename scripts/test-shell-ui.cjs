@@ -114,7 +114,7 @@ async function run(){
     await click('#menu-btn');
     await visible('#drawer.open .panel');
     await p.locator('.dw-search input').fill('telegram');
-    await visible('.dw-list a[href="#integrations"]');
+    await visible('.dw-bottom a.nav-roadmap[href="#integrations"]');
     assert.equal(await p.locator('#drawer .dw-list a:visible,#drawer .dw-bottom a:visible').count(),1);
     await screenshot('mobile-dark-search');
     const duration=await p.locator('.drawer .panel').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration));
@@ -140,7 +140,7 @@ async function run(){
     const realSearch=p.locator('#nav .side-search input');
     assert.equal(await realSearch.getAttribute('placeholder'),'Search menu');
     for (const route of ['zakat','advisor']) assert.equal(await p.locator('#nav a[href="#'+route+'"] .nav-tier').innerText(),'Premium');
-    assert.equal(await p.locator('#nav a[href="#integrations"] .nav-tier').innerText(),'Coming soon');
+    assert.equal(await p.locator('#nav a.nav-roadmap[href="#integrations"] .nav-tier').innerText(),'Coming soon');
     await realSearch.fill('telegram');
     assert.equal(await p.locator('#nav .rag-nav-scroll a:visible').count(),1);
     assert.equal(await realSearch.evaluate(el=>getComputedStyle(el).outlineStyle),'none');

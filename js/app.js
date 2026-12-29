@@ -23,6 +23,8 @@ import { initTitleCase } from './ui/titlecase.js';
 import { goldPrice } from './services/gold.js';
 import { initSwipe } from './ui/navigation.js';
 import { go, render, renderNav, route } from './ui/shell.js';
+import { emptyCard, actionLink } from './ui/components.js';
+import { lang } from './core/i18n.js';
 
 // ---------- start ----------
 export async function main() {
@@ -43,7 +45,10 @@ export async function main() {
       go();
     } catch (error) {
       console.error(error);
-      $('#page').innerHTML = '<section class="card">Demo belum bisa dibuka. Izinkan penyimpanan lokal atau <a href="landing.html">kembali ke Ragad</a>.</section>';
+      const page=$('#page');
+      page.removeAttribute('aria-busy');
+      const en=lang==='en';
+      page.innerHTML=emptyCard({title:en?'Demo could not start':'Demo belum bisa dibuka',text:en?'Allow local browser storage and try again.':'Izinkan penyimpanan lokal browser dan coba lagi.',icon:'info',action:actionLink({href:'landing.html',label:en?'Back to Ragad':'Kembali ke Ragad'})});
     }
     return;
   }

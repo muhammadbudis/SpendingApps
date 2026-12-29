@@ -36,6 +36,7 @@ import { renderTx } from '../pages/transactions.js';
 import { ic } from './icons.js';
 import { openDrawer, pagerDots } from './navigation.js';
 import { titleCase } from './titlecase.js';
+import { pageHeader, emptyCard, actionLink, showToast } from './components.js';
 
 // ---------- shell ----------
 export const ROUTES = {
@@ -82,7 +83,6 @@ export function renderNav() {
     ${item('home', 'home', 'Beranda')}
     ${item('summary','calendar','Ringkasan','side-only')}
     ${item('tx', 'list', 'Transaksi')}
-    ${item('integrations', 'telegram', 'Integrasi Telegram', 'side-only')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span></button></div>
     ${item('reports', 'chart', 'Laporan')}
     ${item('assets', 'wallet', 'Aset', 'side-only')}
@@ -98,6 +98,7 @@ export function renderNav() {
       ${item('categories', 'grid', 'Kelola kategori')}
       ${item('data', 'data', 'Impor & Ekspor')}
       ${item('settings', 'settings', 'Pengaturan')}
+      ${item('integrations', 'telegram', 'Integrasi Telegram', 'side-only nav-roadmap')}
     </div>
     </div>
     ${accountChip()}
@@ -187,22 +188,20 @@ export function renderTop(extra = '') {
   if (route === 'tx') extra = `<details class="tb-add-menu" id="tb-add-menu">
       <summary class="tb-btn tb-more" aria-label="${tr('Tambah lainnya')}" title="${tr('Tambah lainnya')}">${ic('grid')}<span>${tr('Tambah lainnya')}</span>${ic('chev', 'i tb-chevron')}</summary>
       <div class="tb-add-menu-panel">
-        <button type="button" class="tb-menu-item" id="tb-bulk">${ic('grid')}<span><b>${tr('Banyak sekaligus')}</b><small>${tr('Input beberapa transaksi dalam satu tabel')}</small></span></button>
+        <button type="button" class="tb-menu-item" id="tb-bulk">${ic('grid')}<span><b>${locale()==='en-GB'?'Add multiple / paste table':'Tambah banyak / tempel tabel'}</b><small>${tr('Input beberapa transaksi dalam satu tabel')}</small></span></button>
         <button type="button" class="tb-menu-item" id="tb-scan">${ic('camera')}<span><b>${tr('Pindai struk')}</b><small>${tr('Isi transaksi dari foto struk')}</small></span></button>
         <a class="tb-menu-item" href="#data">${ic('upload')}<span><b>${tr('Impor berkas (Excel / CSV)')}</b><small>${tr('Tambah transaksi dari file')}</small></span></a>
       </div>
     </details>
     <button class="tb-btn tb-add" id="tb-add" aria-label="${tr('Transaksi baru')}">${ic('plus')}<span>${tr('Transaksi baru')}</span></button>` + extra;
-  if (route === 'tx') extra = `<button class="tb-btn direct-bulk" id="paste-grid">${ic('grid')}<span>${tr('Tempel tabel')}</span></button>` + extra;
   if (route === 'goals') extra = `<button class="tb-btn tb-scan" id="tb-goal" aria-label="${tr('Buat target')}" title="${tr('Buat target')}">${ic('plus')}<span>${tr('Buat target')}</span></button>` + extra;
-  $('#topbar').innerHTML = `${back}<h1>${esc(title)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</h1>${extra}${eye}`;
+  $('#topbar').innerHTML = pageHeader({title, subtitle:sub, leading:back, actions:extra+eye});
   if(demo){const scan=$('#tb-scan');if(scan){scan.disabled=true;scan.title=locale()==='en-GB'?'Locked in demo':'Terkunci di demo';}}
   $('#hide-btn').onclick = toggleHidden;
   $('#menu-btn').onclick = openDrawer;
   if(demo && $('#export-btn')){$('#export-btn').disabled=true;$('#export-btn').title=locale()==='en-GB'?'Locked in demo':'Terkunci di demo';}
   else $('#export-btn')?.addEventListener('click', exportPeriod);
   $('#tb-add')?.addEventListener('click', () => openTxSheet());
-  $('#paste-grid')?.addEventListener('click', () => $('#tb-bulk').click());
   $('#tb-bulk')?.addEventListener('click', () => {
     $('#tb-add-menu')?.removeAttribute('open');
     import('../pages/transaction-form.js').then((m) => m.openBulkTxSheet());
@@ -221,6 +220,7 @@ export function render() {
   renderNav();
   renderTop();
   const pg = $('#page');
+  pg.removeAttribute('aria-busy');
   document.documentElement.dataset.route = route;
   if (!demo && !requiredPlan('zakat', state.startedFree)) observe(route === 'zakat' && !state.zakat.tracker)?.catch(() => toast('Gagal menyimpan riwayat haul.'));
   const plan = !demo && requiredPlan(route, state.startedFree);
@@ -283,13 +283,12 @@ export function go() {
 export let toastTimer;
 export function toast(msg) {
   const el = $('#toast');
-  el.textContent = msg;
-  el.hidden = false;
+  showToast(el, msg);
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (el.hidden = true), 2400);
 }
 
 export function emptyState(title, text, action = '') {
-  return `<div class="card empty"><div class="art">${ic('wallet')}</div><h3>${tr(title)}</h3><p class="small">${tr(text)}</p>${action}</div>`;
+  return emptyCard({title:tr(title), text:tr(text), action});
 }
-export const importBtn = () => `<a class="btn primary" href="#data">${ic('upload')}${tr('Impor Excel / CSV')}</a>`;
+export const importBtn = () => actionLink({href:'#data', label:tr('Impor Excel / CSV'), icon:'upload'});

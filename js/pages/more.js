@@ -10,12 +10,12 @@ import { netWorth } from './assets.js';
 import { ic } from '../ui/icons.js';
 import { telegramAvailabilityText } from '../features/telegram.js';
 import { requiredPlan } from '../config/edition.js';
+import { listRow } from '../ui/components.js';
 
 // ---------- more ----------
 export function renderMore(page) {
   const items = [
     ['advisor', 'spark', 'Saran AI', 'Premium'],
-    ['integrations','telegram','Integrasi Telegram', telegramAvailabilityText()],
     ['assets', 'wallet', 'Aset', tr('Kekayaan bersih {x}', { x: money(netWorth().total) })],
     ['automation', 'clock', 'Otomasi', 'Premium'],
     ['budgets', 'target', 'Anggaran', overBudgetCount() ? `<span class="neg">${tr('{n} anggaran lewat batas', { n: overBudgetCount() })}</span>` : (hasBudget(alertMonth()) ? tr('{n} pos anggaran bulan ini', { n: Object.keys(monthBudget(alertMonth())).length }) : `<span class="neg">${tr('Anggaran bulan ini belum dibuat')}</span>`)],
@@ -27,17 +27,18 @@ export function renderMore(page) {
     ['settings', 'settings', 'Pengaturan', tr('Bahasa, tema, privasi')],
   ];
   const sections = [
-    ['Keuangan', ['integrations','budgets','automation','assets','goals','advisor']],
+    ['Keuangan', ['budgets','automation','assets','goals','advisor']],
     ['Keluarga', ['family','zakat']],
     ['Pengaturan', ['categories','data','settings']]
   ];
-  const mi = ([href, icon, label, small]) => `<a href="#${href}"><span class="mi">${ic(icon)}</span><span class="txt">${tr(label)}<small>${small}</small></span><span class="chev">${ic('right')}</span></a>`;
+  const mi = ([href, icon, label, small]) => listRow({href:'#'+href, icon, label:tr(label), detail:small});
   page.innerHTML = `
     ${sections.map(([title, keys]) => {
       const links = keys.map(key => items.find(item => item[0] === key));
       return `<section><h2 class="section-title">${tr(title)}</h2><div class="menu">${links.map(mi).join('')}</div></section>`;
     }).join('')}
     ${accountCard()}
+    <a class="roadmap-info" href="#integrations">${ic('telegram')} <span>${tr('Integrasi Telegram')} · ${telegramAvailabilityText()}</span>${ic('right')}</a>
     <p class="muted small" style="text-align:center">${APP_NAME} v${VERSION}</p>`;
   bindAccount(page);
 }

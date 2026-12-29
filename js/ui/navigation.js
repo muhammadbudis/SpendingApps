@@ -40,10 +40,10 @@ export function openDrawer() {
   drawerTrigger = document.activeElement;
   clearTimeout(drawerTimer);
   const cur = ROUTES[route].nav;
-  const a = ([r, i, l], extra = '') => `<a href="#${r}" ${cur === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${tr(l)}</span>${demoBadge(r)}${extra}</a>`;
+  const a = ([r, i, l], extra = '') => `<a href="#${r}" ${r==='integrations'?'class="nav-roadmap"':''} ${cur === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${tr(l)}</span>${demoBadge(r)}${extra}</a>`;
   const over = overBudgetCount();
-  // Keep integrations discoverable in the drawer without changing the swipe/pager sequence.
-  const drawerItems = MENU.filter(([key]) => key !== 'zakat').flatMap(m => m[0] === 'tx' ? [m,['integrations','telegram','Integrasi Telegram']] : [m]);
+  // Inactive integrations sit with settings, not the primary finance menu.
+  const drawerItems = MENU.filter(([key]) => key !== 'zakat');
   d.innerHTML = `<div class="scrim" data-x></div><aside class="panel" role="dialog" aria-modal="true" aria-label="${tr('Menu')}">
     <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${APP_NAME}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <label class="dw-search">${ic('search')}<input type="search" placeholder="${tr('Cari menu')}" aria-label="${tr('Cari menu')}"></label>
@@ -57,7 +57,7 @@ export function openDrawer() {
       ${a(['family', 'home', 'Family Hub'])}${a(['zakat', 'gift', 'Zakat & Kebaikan'])}
       ${demo ? a(['calendar','calendar','Kalender & Agenda'])+a(['maintenance','refresh','Perawatan Rumah'])+a(['couple','heart','Berdua & Jurnal']) : ''}
       <div class="side-label">${tr('Pengaturan')}</div>
-      ${a(['categories', 'grid', 'Kelola kategori'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}
+      ${a(['categories', 'grid', 'Kelola kategori'])}${a(['data', 'data', 'Impor & Ekspor'])}${a(['settings', 'settings', 'Pengaturan'])}${a(['integrations','telegram','Integrasi Telegram'])}
       <p class="muted small dw-tip">${tr('Tips: geser layar ke kiri/kanan untuk pindah menu.')}</p></div><p class="dw-empty muted" role="status" hidden>${tr('Tidak ada hasil')}</p></div></aside>`;
 
   bindProfile(d,closeDrawer);

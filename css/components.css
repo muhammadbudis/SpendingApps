@@ -1,0 +1,85 @@
+/* Shared interface foundation: presentation only. Native links, buttons, summaries
+   and modal dialogs keep their existing semantics and handlers. */
+:root {
+  --ui-motion: 200ms;
+  --ui-ease: ease-out;
+  --ui-panel-radius: 20px;
+  --ui-control-radius: 14px;
+  --ui-gutter: 16px;
+}
+#page { gap:var(--ui-gutter); }
+#topbar.page-header { align-items:center; }
+#topbar.page-header h1 { font-weight:750; line-height:1.16; }
+#topbar.page-header .sub { line-height:1.35; }
+@media(min-width:900px) {
+  :root[data-route] :is(#page,#topbar) {max-width:1180px;padding-inline:clamp(28px,3.4vw,52px);}
+}
+@media(max-width:899px) {
+  #page,#topbar {padding-inline:var(--ui-gutter);}
+  #topbar.page-header h1 {font-size:clamp(18px,5vw,23px);}
+}
+#page .card {border-radius:var(--ui-panel-radius);}
+#page .card-head {gap:12px;}
+#page .card-head h2 {min-width:0;overflow-wrap:anywhere;}
+:where(#page,#topbar,#sheet) :is(.btn,.icon-btn,.tb-btn) {
+  transition:transform var(--ui-motion) var(--ui-ease),opacity var(--ui-motion) var(--ui-ease);
+}
+:where(#page,#topbar,#sheet) :is(.btn,.icon-btn,.tb-btn):not(:disabled):active {transform:scale(.97);}
+#page .btn {border-radius:var(--ui-control-radius);}
+#page .menu {border:1px solid var(--line);border-radius:var(--ui-panel-radius);}
+#page .menu :is(a,button,label.item) {min-height:52px;}
+#page .menu :is(a,button):focus-visible {outline-offset:-3px;}
+#page .ui-list-row .txt {min-width:0;overflow-wrap:anywhere;}
+/* Shape only disclosure/navigation right chevrons, not download, edit, collapse or period arrows. */
+#page :is(.menu .chev,.alert .chev,.ui-chevron):has(>svg path[d="m9 18 6-6-6-6"]) {
+  width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:50%;
+  background:var(--primary-soft);color:var(--primary);
+}
+#page :is(.menu .chev,.alert .chev,.ui-chevron):has(>svg path[d="m9 18 6-6-6-6"]) > svg {
+  width:16px;height:16px;transition:transform var(--ui-motion) var(--ui-ease);
+}
+#page :is(a.demo-row,a.review-link,button.review-link,a.week-action,.glance-title):has(svg path[d="m9 18 6-6-6-6"]) > svg:last-child {
+  width:30px;height:30px;padding:7px;border-radius:50%;background:var(--primary-soft);color:var(--primary);
+  transition:transform var(--ui-motion) var(--ui-ease);
+}
+@media(hover:hover) {
+  #page :is(a,button):not(:disabled):hover > .chev:has(svg path[d="m9 18 6-6-6-6"]) > svg,
+  #page :is(a.demo-row,a.review-link,button.review-link,a.week-action):hover > svg:last-child:has(path[d="m9 18 6-6-6-6"]) {transform:translateX(3px);}
+}
+#page :is(.seg,.report-switch) button {transition:transform var(--ui-motion) var(--ui-ease),opacity var(--ui-motion) var(--ui-ease);}
+#page :is(.seg,.report-switch) button:active:not(:disabled) {transform:scale(.98);}
+dialog.sheet.ui-sheet {border:1px solid var(--line);border-radius:24px 24px 0 0;}
+dialog.sheet.ui-sheet[open] {animation-duration:var(--ui-motion);animation-timing-function:var(--ui-ease);}
+@media(min-width:700px){dialog.sheet.ui-sheet{border-radius:24px;}}
+#sheet .sheet-head {gap:12px;}
+#sheet .sheet-head h2 {line-height:1.25;}
+#page .empty:not(.premium-lock) {padding:28px 18px;}
+#page .empty:not(.premium-lock) .art {width:56px;height:56px;border-radius:18px;}
+#page .empty:not(.premium-lock) .art svg {width:27px;height:27px;}
+#page .empty:not(.premium-lock) h3 {font-size:18px;}
+#page .empty:not(.premium-lock) p {max-width:52ch;margin-inline:auto;}
+#page .ui-skeleton {display:grid;gap:12px;min-height:160px;}
+#page .ui-skeleton > span,#page .ui-skeleton > div > span {display:block;border-radius:9px;background:var(--surface-2);height:18px;}
+#page .ui-skeleton > span:first-child {width:38%;}
+#page .ui-skeleton > span:nth-child(2) {height:40px;width:65%;}
+#page .ui-skeleton > div {display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+#page .ui-skeleton > div > span {height:42px;}
+#toast.ui-toast {border-radius:var(--ui-control-radius);max-width:min(420px,calc(100vw - 32px));line-height:1.4;}
+#toast.ui-toast:not([hidden]) {animation:ui-toast-enter var(--ui-motion) var(--ui-ease);}
+@keyframes ui-toast-enter{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+#page .roadmap-info {display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--muted);min-height:44px;}
+#page .roadmap-info span {flex:1;}
+#page .roadmap-info svg.i {width:17px;height:17px;}
+@media(min-width:900px) {
+  #nav.nav .rag-nav-scroll a.nav-roadmap {font-size:11px;min-height:44px;opacity:.82;}
+  #nav.nav .rag-nav-scroll a.nav-roadmap svg.i {width:18px;height:18px;}
+}
+#drawer .panel a.nav-roadmap {font-size:12px;min-height:44px;color:var(--muted);padding-block:8px;}
+#drawer .panel a.nav-roadmap svg.i {width:18px;height:18px;}
+@media(prefers-reduced-motion:reduce) {
+  #page :is(.btn,.icon-btn,.ui-chevron > svg,.menu .chev > svg,a.demo-row > svg,a.review-link > svg,button.review-link > svg,a.week-action > svg,.seg button,.report-switch button),
+  #topbar :is(.btn,.icon-btn,.tb-btn),#sheet :is(.btn,.icon-btn),#toast.ui-toast {transition:none!important;animation:none!important;transform:none;}
+  #page :is(.ui-chevron,.menu .chev,.alert .chev) > svg, #page :is(a.demo-row,a.review-link,button.review-link,a.week-action) > svg:last-child {transform:none!important;}
+  #toast.ui-toast {transform:translateX(-50%);}
+  dialog.sheet.ui-sheet[open] {animation:none!important;}
+}
