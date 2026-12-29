@@ -49,9 +49,27 @@ const captureEntries = () => {
   const active = !demo && !requiredPlan('integrations',state.startedFree) && telegramAvailabilityText()===tr('Uji coba');
   const roadmap=lang==='en'?'Coming soon - Not active':'Segera hadir - Belum aktif';
   const telegram=active?telegramEntryHtml():`<a id="tx-telegram-link" class="tx-telegram-note" href="#integrations">${ic('telegram')}<span>Telegram &middot; ${esc(roadmap)}</span>${ic('right')}</a>`;
-  return `<div class="capture-entries capture-primary">${quickEntry()}${telegram}</div>`;
+  const l=(id,en)=>lang==='en'?en:id;
+  return `<section class="card tx-inbox" aria-labelledby="tx-inbox-heading">
+    <div class="tx-inbox-head"><div><h2 id="tx-inbox-heading">${l('Kotak masuk','Capture inbox')}</h2><p class="small muted">${l('Tinjau draf sebelum menjadi transaksi.','Review drafts before they become transactions.')}</p></div><span class="inbox-pill">${ic('lock')}${l('Tinjau dulu','Review first')}</span></div>
+    <div class="capture-entries tx-inbox-methods">${quickEntry()}
+      <button type="button" id="tx-inbox-scan" class="card quick-tx-trigger" ${demo?'disabled aria-disabled="true"':''}><span class="quick-tx-mark">${ic('camera')}</span><span class="quick-tx-copy"><b>${l('Foto struk','Receipt photo')}</b><small>${demo?l('Terkunci di demo','Locked in demo'):l('Pindai, periksa, simpan','Scan, review, save')}</small></span>${ic('right')}</button>
+      <a id="tx-inbox-import" class="card quick-tx-trigger" href="#data"><span class="quick-tx-mark">${ic('upload')}</span><span class="quick-tx-copy"><b>${l('Impor catatan','Import records')}</b><small>${l('Excel / CSV atau mutasi sederhana','Excel / CSV or simple statement')}</small></span>${ic('right')}</a>
+    </div>
+    <p class="small muted tx-inbox-note">${l('Draf sementara, tanpa sambungan bank.','Temporary drafts, no bank connection.')}</p>
+    ${telegram}
+  </section>`;
 };
-const bindQuickEntry = page => $('#tx-quick', page).addEventListener('click', openQuickTxSheet);
+const bindQuickEntry = page => {
+  $('#tx-quick',page).addEventListener('click',()=>openQuickTxSheet());
+  const button=$('#tx-inbox-scan',page);
+  button?.addEventListener('click',async()=>{
+    if(demo||button.disabled)return;
+    const workspace=db.workspaceKey(),session=cloud.sessionId();
+    const mod=await import('../features/receipt/scan.js');
+    if(button.isConnected&&route==='tx'&&workspace===db.workspaceKey()&&session===cloud.sessionId())mod.openScanSheet();
+  });
+};
 
 export function renderTx(page) {
   if (!state.items.length) {

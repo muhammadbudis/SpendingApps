@@ -1,4 +1,6 @@
 import { demo } from '../../config/demo.js';
+import * as db from '../../core/db.js';
+import * as cloud from '../../services/cloud.js';
 // "Scan struk": photo -> on-device OCR -> parse ->
 // match to the month's budget and a wallet -> open the transaction form already filled in.
 // Saving the transaction from the chosen wallet is what lowers that bank / cash balance.
@@ -59,6 +61,8 @@ export function openScanSheet() {
         <li>${tr('Dibaca langsung di perangkat ini. Pertama kali butuh internet untuk mengunduh pembaca struk (±6 MB).')}</li>
       </ul>
     </div></div>`;
+  const scanRoot=$('#rscan',sheet), workspace=db.workspaceKey(), session=cloud.sessionId(), startHash=location.hash;
+  const current=()=>scanRoot.isConnected && $('#rscan',sheet)===scanRoot && sheet.open && db.workspaceKey()===workspace && cloud.sessionId()===session && location.hash===startHash;
   $('[data-close]', sheet).onclick = () => sheet.close();
   for (const id of ['#rs-cam', '#rs-file']) $(id, sheet).addEventListener('change', (e) => { const f = e.target.files[0]; if (f) run(f); });
   sheet.showModal();
@@ -69,6 +73,7 @@ export function openScanSheet() {
     body.innerHTML = `<div class="rs-run"><div class="rs-thumb" id="rs-thumb"></div>
       <div class="rs-bar"><i id="rs-bar"></i></div><p class="small muted" id="rs-status">${tr(STEP.prep)}</p></div>`;
     const progress = (p, step) => {
+      if(!current())return;
       const bar = $('#rs-bar', sheet), st = $('#rs-status', sheet);
       if (bar) bar.style.width = `${Math.round(Math.max(0.05, p) * 100)}%`;
       if (st) st.textContent = tr(STEP[step] || STEP.read) + (step === 'read' ? ` ${Math.round(((p - 0.3) / 0.7) * 100)}%` : '');
@@ -77,16 +82,18 @@ export function openScanSheet() {
       if (!/^image\//.test(file.type || 'image/')) throw new Error('NOT_IMAGE');
       checkFile(file, 'image');
       image = await prepareImage(file);
+      if(!current())return;
       $('#rs-thumb', sheet).innerHTML = `<img src="${image.jpeg}" alt="">`;
       const r = await read(image, progress);
-      if (!sheet.open) return; // closed while reading
-      sheet.close();
+      if(!current())return; // cancelled, routed away, or workspace changed while reading
       const { openTxSheet } = await import('../../pages/transaction-form.js');
+      if(!current())return;
+      sheet.close();
       openTxSheet(null, toPreset(r, image.jpeg));
       if (!r.total) toast(tr('Total belum terbaca, isi jumlahnya ya.'));
     } catch (e) {
       console.warn('receipt scan', e);
-      if (!sheet.open) return;
+      if(!current())return;
       body.innerHTML = `<div class="rs-run"><p class="error">${esc(tr(e.message === 'NOT_RECEIPT' || e.message === 'NOT_IMAGE' ? 'Foto ini sepertinya bukan struk.' : /terlalu besar/.test(e.message) ? e.message : navigator.onLine ? 'Struk gagal dibaca. Coba foto ulang yang lebih terang.' : 'Butuh internet untuk memuat pembaca struk pertama kali.'))}</p>
         <button type="button" class="btn primary block" id="rs-again">${ic('camera')}${tr('Coba lagi')}</button></div>`;
       $('#rs-again', sheet).onclick = openScanSheet;

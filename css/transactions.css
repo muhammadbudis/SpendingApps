@@ -119,3 +119,53 @@
 #page .tx-day { margin:0; font-weight:650; gap:8px; align-items:baseline; }
 .tx-day time { min-width:0; }
 .tx-day > span { font-weight:500; white-space:nowrap; }
+
+/* G: capture inbox and file review stay compact; the supplied records never auto-save. */
+.tx-inbox { padding:14px; display:grid; gap:10px; min-width:0; }
+.tx-inbox-head { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.tx-inbox-head > div { flex:1 1 180px; min-width:0; }
+.tx-inbox-head h2 { font-size:17px; margin:0 0 3px; }
+.tx-inbox-head p,.tx-inbox-note { margin:0; line-height:1.5; }
+.inbox-pill { display:inline-flex; align-items:center; gap:5px; padding:5px 9px; background:var(--primary-soft); color:var(--primary); font-weight:650; font-size:11px; border-radius:999px; flex:none; }
+.inbox-pill svg.i { width:14px; height:14px; }
+.tx-inbox-methods { grid-template-columns:1fr; gap:8px; }
+.tx-inbox-methods .quick-tx-trigger { border:1px solid var(--line); box-shadow:none; border-radius:12px; text-decoration:none; padding:8px 10px; min-height:51px; }
+.tx-inbox-methods .quick-tx-mark { width:33px; height:33px; border-radius:10px; }
+.tx-inbox-methods .quick-tx-trigger:disabled { opacity:.6; cursor:not-allowed; }
+@media(min-width:720px) { .tx-inbox-methods { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+.import-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.import-steps span { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+.import-steps b { display:grid; place-items:center; flex:none; width:23px; height:23px; border-radius:50%; color:var(--primary); background:var(--primary-soft); }
+#bank-format-box:not([hidden]) { display:grid; gap:9px; padding:12px; border-radius:12px; background:var(--surface-2); min-width:0; }
+#bank-format-box p { margin:0; line-height:1.5; }
+.import-review:not([hidden]) { border:1px solid var(--line); border-radius:14px; background:var(--surface-2); padding:12px; display:grid; gap:12px; min-width:0; }
+.import-review-heading { min-width:0; display:grid; justify-items:start; gap:5px; }
+.import-review-heading h3,.import-review-heading p { margin:0; overflow-wrap:anywhere; }
+.import-review-heading h3 { font-size:17px; }
+.import-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.import-summary > div { display:grid; justify-items:center; gap:4px; padding:10px 6px; background:var(--surface); min-width:0; text-align:center; }
+.import-summary > div+div { border-left:1px solid var(--line); }
+.import-summary b { color:var(--primary); font-size:20px; }
+.import-summary small { color:var(--muted); line-height:1.3; font-size:11px; overflow-wrap:anywhere; }
+.import-rows { list-style:none; margin:0; padding:0; min-width:0; border-radius:12px; background:var(--surface); overflow:hidden; }
+.import-rows li { padding:10px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px; }
+.import-rows li+li { border-top:1px solid var(--line); }
+.import-rows li > div:first-child { flex:1 1 135px; min-width:0; }
+.import-rows li > div:last-child { flex:0 1 auto; text-align:right; min-width:0; max-width:100%; }
+.import-rows b,.import-rows small { display:block; overflow-wrap:anywhere; }
+.import-rows b { font-size:14px; }
+.import-rows small { color:var(--muted); font-size:11px; margin-top:2px; }
+.import-rows strong { font-size:14px; overflow-wrap:anywhere; }
+.import-pagination { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.import-pagination .btn { min-width:0; font-size:12px; padding:8px; }
+.import-ack { display:flex; align-items:flex-start; gap:9px; font-size:13px; line-height:1.45; color:var(--text); }
+.import-ack input { width:20px; height:20px; flex:none; accent-color:var(--primary); }
+
+@media(max-width:719px) {
+  .tx-inbox-methods { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tx-inbox-methods #tx-quick { grid-column:1/-1; }
+  .tx-inbox-methods :is(#tx-inbox-scan,#tx-inbox-import) { gap:7px; padding:8px; }
+  .tx-inbox-methods :is(#tx-inbox-scan,#tx-inbox-import) .quick-tx-copy small,.tx-inbox-methods :is(#tx-inbox-scan,#tx-inbox-import) > svg.i { display:none; }
+  .tx-inbox-methods :is(#tx-inbox-scan,#tx-inbox-import) .quick-tx-copy b { font-size:13px; }
+}
+#import-review-title { scroll-margin-top:84px; }
