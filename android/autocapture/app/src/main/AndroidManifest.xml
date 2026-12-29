@@ -7,7 +7,7 @@
     </queries>
     <application
         android:allowBackup="false"
-        android:label="Ragad Capture K1 - TEST"
+        android:label="${captureAppLabel}"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">
@@ -17,7 +17,7 @@
             </intent-filter>
         </activity>
         <service android:name=".OwnFixtureListener"
-            android:label="Ragad Capture K1 TEST (synthetic only)"
+            android:label="${captureListenerLabel}"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>

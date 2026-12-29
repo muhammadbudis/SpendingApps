@@ -11,7 +11,7 @@ import { ic } from '../ui/icons.js';
 import { toast } from '../ui/shell.js';
 import { openTxSheet } from '../pages/transaction-form.js';
 import { suggestQuickTransaction } from './quick-transaction.js';
-import { captureNonce,captureRequest,captureAck,captureLedgerId,captureDateTime,parseCaptureHello,parseCaptureBatch,CAPTURE_SESSION,CAPTURE_AGE } from './capture-protocol.js';
+import { captureNonce,captureRequest,captureAck,captureLedgerId,captureDateTime,parseCaptureHello,parseCaptureBatch,captureSender,CAPTURE_SESSION,CAPTURE_AGE } from './capture-protocol.js';
 const l=(id,en)=>lang==='en'?en:id;
 let port=null,helloExpiry=0,session=null,timer=null,ready=false;
 const activeRoute=()=>location.hash==='#tx';
@@ -40,11 +40,12 @@ export function initCaptureInbox(){
   ready=true;
   // The local browser fixture must use a trusted browser MessageEvent and
   // transfer an actual port from this exact window/origin, not a wildcard.
-  // Genuine TWA MessageEvent source/origin semantics require device testing.
+  // HTTPS staging expects a native event with null WindowProxy. Genuine TWA
+  // source/origin semantics still require device testing.
   window.addEventListener('message',e=>{
     if(!captureLocalEnabled()||!e.ports?.length)return;
     const p=e.ports[0];
-    if(e.origin!==location.origin||e.source!==window||!e.isTrusted||e.ports.length!==1||!parseCaptureHello(e.data)){
+    if(!captureSender({origin:e.origin,expectedOrigin:location.origin,sourceIsWindow:e.source===window,sourceIsNull:e.source===null,trusted:e.isTrusted,portCount:e.ports.length})||!parseCaptureHello(e.data)){
       for(const candidate of e.ports)closePort(candidate);return;
     }
     if(session&&current(session)||port&&helloExpiry>Date.now()){closePort(p);return;}

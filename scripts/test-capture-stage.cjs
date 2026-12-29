@@ -12,7 +12,7 @@ try{
  assert.doesNotMatch(read('index.html'),/googleapis|firebaseio/);
  assert.equal(read('js/config/firebase-config.js'),'export const firebaseConfig=null,vapidKey="";\n');
  assert.match(read('js/config/capture.js'),/captureStageOrigin = "https:\/\/ragad-capture-fixture\.pages\.dev"/);
- assert.deepEqual(JSON.parse(read('.well-known/assetlinks.json'))[0].target,{namespace:'android_app',package_name:'id.ragad.autocapture.k1',sha256_cert_fingerprints:[fingerprint]});
+ assert.deepEqual(JSON.parse(read('.well-known/assetlinks.json'))[0].target,{namespace:'android_app',package_name:'id.ragad.autocapture.k3',sha256_cert_fingerprints:[fingerprint]});
  assert.equal(JSON.parse(read('manifest.webmanifest')).share_target,undefined);
  for(const forbidden of ['sw.js','.git','billing','functions','_worker.js','firebase','ai-gateway','waitlist-worker'])assert.ok(!fs.existsSync(path.join(dir,forbidden)));
  assert.match(read('_headers'),/frame-ancestors 'none'/);

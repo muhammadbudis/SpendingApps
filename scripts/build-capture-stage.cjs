@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..');
 const stageOriginPattern=/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.pages\.dev$/;
 const certPattern=/^(?:[A-F0-9]{2}:){31}[A-F0-9]{2}$/;
-const packageName='id.ragad.autocapture.k1';
+const packageName='id.ragad.autocapture.k3';
 const csp="default-src 'self'; script-src 'self'; worker-src 'none'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'";
 function build({origin,fingerprint,out}){
  assert(stageOriginPattern.test(origin),'Exact dedicated HTTPS project.pages.dev origin required');

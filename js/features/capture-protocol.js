@@ -37,6 +37,13 @@ export function captureDateTime(timestamp){const d=new Date(timestamp),pad=n=>St
 
 // Pure gate: loopback fixture or separate explicitly configured HTTPS Pages stage.
 // Neither URL parameters nor a marker alone may enable an HTTPS origin.
+// Browser loopback uses a same-window fixture; actual HTTPS staging expects a native-origin event with no WindowProxy.
+export function captureSender({origin,expectedOrigin,sourceIsWindow,sourceIsNull,trusted,portCount}){
+  if(!trusted||origin!==expectedOrigin||portCount!==1)return false;
+  if(/^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/.test(expectedOrigin))return sourceIsWindow===true;
+  if(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.pages\.dev$/.test(expectedOrigin))return sourceIsNull===true;
+  return false;
+}
 export function captureGate({origin,marker,configuredOrigin='',cloudEnabled,isDemo}){
   if(typeof origin!=='string'||marker!==origin||cloudEnabled!==false||isDemo!==false)return false;
   if(/^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/.test(origin))return true;

@@ -55,7 +55,7 @@ class MainActivity : Activity() {
             "disabled"->l("Bridge belum aktif.","Bridge disabled.")
             else->l("Bridge tidak tersedia; draf tetap lokal.","Bridge unavailable; drafts remain local.")
         }}
-        body.addView(text("Ragad Auto-Capture K1",25,true))
+        body.addView(text(if(TestOriginBridge.configured) "Ragad Auto-Capture K3" else "Ragad Auto-Capture K1",25,true))
         body.addView(text(l("APK UJI • Bukan aplikasi produksi","TEST APK • Not a production app"),16,true))
         body.addView(text(l(
             "Hanya notifikasi contoh yang dibuat aplikasi ini sendiri. BSI, ShopeePay, Mandiri dan BCA belum diverifikasi dan tidak didukung pada uji ini.",

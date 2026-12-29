@@ -12,7 +12,7 @@ if (testOrigin.isNotEmpty()) {
     require(u.scheme == "https" && u.rawUserInfo == null && u.port == -1 &&
             u.rawPath.isEmpty() && u.rawQuery == null && u.rawFragment == null &&
             u.rawAuthority == host && testOrigin == "https://" + host &&
-            host.matches(Regex("[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\\.[a-z]{2,63}")) &&
+            host.matches(Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.pages\\.dev")) &&
             host.endsWith(".pages.dev") && host != "pages.dev" && host != "ragad.id" && !host.endsWith(".ragad.id")) {
         "Exact non-production HTTPS *.pages.dev staging origin required; no Ragad production domains"
     }
@@ -23,13 +23,15 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "id.ragad.autocapture.k1"
+        applicationId = if (testOrigin.isEmpty()) "id.ragad.autocapture.k1" else "id.ragad.autocapture.k3"
         minSdk = 29
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-k1-test"
+        versionName = if (testOrigin.isEmpty()) "0.1.0-k1-test" else "0.1.0-k3-test"
         buildConfigField("String", "CAPTURE_TEST_ORIGIN", "\""+testOrigin+"\"")
         manifestPlaceholders["captureBridgeEnabled"] = testOrigin.isNotEmpty().toString()
+        manifestPlaceholders["captureAppLabel"] = if(testOrigin.isEmpty()) "Ragad Capture K1 - TEST" else "Ragad Capture K3 - TEST"
+        manifestPlaceholders["captureListenerLabel"] = if(testOrigin.isEmpty()) "Ragad Capture K1 TEST (synthetic only)" else "Ragad Capture K3 TEST (synthetic only)"
     }
 
     buildFeatures { buildConfig = true }

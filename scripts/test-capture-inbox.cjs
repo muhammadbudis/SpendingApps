@@ -25,7 +25,9 @@ const raw=(nonce,drafts)=>JSON.stringify({type:'ragad.capture.batch',v:1,nonce,d
  assert.equal(gate(stageOrigin,stageOrigin),false);assert.equal(gate(stageOrigin,stageOrigin,stageOrigin),true);
  assert.equal(gate('https://ragad.id','https://ragad.id','https://ragad.id'),false);assert.equal(gate(stageOrigin,stageOrigin,stageOrigin,true),false);assert.equal(gate(stageOrigin,stageOrigin,stageOrigin,false,true),false);
  assert.equal(gate('https://branch.ragad-capture-test.pages.dev','https://branch.ragad-capture-test.pages.dev','https://branch.ragad-capture-test.pages.dev'),false);assert.equal(gate(stageOrigin,'off',stageOrigin),false);
- assert.equal(gate('http://127.0.0.1:4188','http://127.0.0.1:4188'),true);assert.equal(gate('http://localhost:4188','http://localhost:4188'),false);
+ assert.equal(gate('http://127.0.0.1:4188','http://127.0.0.1:4188'),true);
+ const sender=(origin,expectedOrigin,sourceIsWindow,sourceIsNull,trusted=true,portCount=1)=>proto.captureSender({origin,expectedOrigin,sourceIsWindow,sourceIsNull,trusted,portCount});
+ assert.equal(sender(stageOrigin,stageOrigin,false,true),true);assert.equal(sender(stageOrigin,stageOrigin,true,false),false);assert.equal(sender(stageOrigin,stageOrigin,false,true,false),false);assert.equal(sender('https://ragad.id',stageOrigin,false,true),false);assert.equal(sender(stageOrigin,stageOrigin,false,true,true,2),false);assert.equal(sender('http://127.0.0.1:4188','http://127.0.0.1:4188',true,false),true);assert.equal(sender('http://127.0.0.1:4188','http://127.0.0.1:4188',false,true),false);assert.equal(gate('http://localhost:4188','http://localhost:4188'),false);
  assert.match(proto.captureNonce(),/^[0-9a-f]{32}$/);
  assert.equal(proto.captureLedgerId(uuidA),'capture-test-'+uuidA);
  await listen(stage);await listen(normal);const origin='http://127.0.0.1:'+stage.address().port, ordinary='http://127.0.0.1:'+normal.address().port;

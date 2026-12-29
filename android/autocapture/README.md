@@ -54,7 +54,7 @@ network navigation). A later separately approved staging build can opt in:
 gradle -p android/autocapture -PragadCaptureTestOrigin=https://your-approved-staging.pages.dev :app:assembleDebug
 ```
 
-The example host is not a real deployment. Only an exact HTTPS *.pages.dev staging origin is
+The example host is not a real deployment. With a configured staging origin this builds the separate package id.ragad.autocapture.k3, preserving K1 and its local synthetic queue. The code namespace stays id.ragad.autocapture.k1; no production signing key is used. Only an exact HTTPS *.pages.dev staging origin is
 accepted, no query/path/fragment/userinfo/port, and `ragad.id` and all its
 subdomains are explicitly blocked. The build must be separately reviewed and
 the app's exact package + signer certificate fingerprint must be authorized
