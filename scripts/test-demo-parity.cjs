@@ -50,7 +50,7 @@ const server=http.createServer(preview);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   }
   await go('reports');await p.locator('.report-switch button:last-child').click();await p.locator('#save-good:disabled').waitFor();assert.equal(await p.locator('#share-good').isHidden(),true);
-  await go('tx');await p.locator('#tx-telegram-link').waitFor();assert.match(await p.locator('#tx-telegram-link').innerText(),/Belum aktif|Not active/);
+  await go('tx');await p.locator('#tx-inbox-open').click();await p.locator('#tx-telegram-link').waitFor();assert.match(await p.locator('#tx-telegram-link').innerText(),/Belum aktif|Not active/);await p.locator('[data-inbox-close]').click();
   await go('goals');assert.equal(await p.locator('[data-edit]').first().isDisabled(),true);
   await go('family');await p.waitForSelector('.shared-wallet-panel');assert.match(await p.locator('.shared-wallet-panel').innerText(),/Belum aktif|Not active/);
   await go('advisor');await p.locator('.ta-card').first().click();await p.locator('.ta-demo-response').waitFor();assert.match(await p.locator('.ta-demo-response').innerText(),/bukan jawaban AI asli|not a real AI answer/);assert.equal(await p.locator('#ta-coin-btn').isDisabled(),true);

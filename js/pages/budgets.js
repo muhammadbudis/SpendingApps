@@ -1,3 +1,4 @@
+import { allocation } from '../ui/allocation.js';
 import { dailyPlan, normalizePayday } from '../features/daily.js';
 import { renderBudgetPlanner } from '../features/budget-planner.js';
 // Anggaran (monthly budgets) page, the month editor, and the single-row sheet.
@@ -211,6 +212,7 @@ export function renderBudgetOverview(page) {
       ${gaps.map(b => `<button data-addbud="${esc(b.cat)}" data-sub="${esc(b.sub)}"><span>${esc(b.sub || b.cat)}<small>${b.sub ? esc(b.cat) : label('Lihat transaksi','View transactions')}</small></span><strong>${money(b.spent)}</strong>${ic(b.sub ? 'plus' : 'right')}</button>`).join('')}
     </section>
     <div class="budget-register" data-panel="all">
+    ${allocation(inMonth(ym),{explain:true,scope:monthName(ym)+' | '+label('Realisasi transaksi','Recorded transactions')})}
     <div class="bgrid overview-cards">${orderedGroups.map((g) => groupCard(ym, g.cat)).join('')}</div>
     ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
     </div></div>`;

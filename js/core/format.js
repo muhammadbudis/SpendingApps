@@ -6,6 +6,7 @@ import { saveSettings, state } from './state.js';
 import { $, esc } from './utils.js';
 import { armAutoHide, delayLabel, hideDelay } from '../features/autohide.js';
 import { ic } from '../ui/icons.js';
+import { financialLogo } from '../ui/financial-picker.js';
 import { render, toast } from '../ui/shell.js';
 
 // ---------- formatting ----------
@@ -106,7 +107,7 @@ export function iconOf(name) {
 }
 export const walletIcon = (name) => safeIcon((state.settings.walletIcons || {})[name]) || WALLET_ICONS.find(([rx]) => rx.test(name))[1];
 // what goes inside an avatar: the emoji, or initials when nothing fits
-export const avText = (name, wallet = false) => { const e = wallet ? walletIcon(name) : iconOf(name); return e ? `<b class="emo">${esc(e)}</b>` : esc(initials(name)); };
+export const avText = (name, wallet = false) => { const e = wallet ? walletIcon(name) : iconOf(name); const fallback = e ? `<b class="emo">${esc(e)}</b>` : esc(initials(name)); return wallet && !safeIcon((state.settings.walletIcons||{})[name]) ? financialLogo(name,fallback) : fallback; };
 export function avatar(t) {
   const saving = t.type === 'transfer' && (state.cats || []).find((g) => g.name === t.category)?.type === 'transfer';
   if (t.type === 'transfer' && !saving) return `<span class="av" style="background:var(--transfer-soft);color:var(--transfer)">${ic('swap')}</span>`;

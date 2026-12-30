@@ -60,7 +60,7 @@ const baseline=process.env.STAGE4_BASELINE==='1', shots=process.env.STAGE4_SHOTS
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await p.locator('.journey-disclosure summary').click();
     assert.equal(await p.locator('.bp-attention').count(),1);
-    assert.match(await p.locator('.bp-attention').innerText(),/Tagihan/);
+    assert.equal(await p.locator('.bp-attention').getAttribute('open'),null);await p.locator('.bp-attention>summary').click();assert.match(await p.locator('.bp-attention').innerText(),/Tagihan/);
     await p.locator('.bp-attention-review').click();
     await p.waitForSelector('[data-panel="alerts"]:visible');
     assert.equal(await p.locator('[data-plan="alerts"]').getAttribute('aria-pressed'),'true');

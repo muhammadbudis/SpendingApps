@@ -1,4 +1,6 @@
 import { periodBar } from '../ui/period-bar.js';
+import { healthCard } from '../features/health.js';
+import { periodFor } from '../core/periods.js';
 import { t as uiText, locale as uiLocale } from "../core/i18n.js";
 import { allWallets, state, isExpense, isIncome, sum } from '../core/state.js';
 import { daysInMonth, monthName, today, money, isHidden, compact } from '../core/format.js';
@@ -6,6 +8,7 @@ import { walletBalances } from '../core/model.js';
 import { workspaceKey } from '../core/db.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
+import { financialLogo } from '../ui/financial-picker.js';
 import { txRow, bindTxRows } from '../ui/widgets.js';
 import { openTxSheet } from './transaction-form.js';
 
@@ -15,6 +18,7 @@ let month,
   kind = 'expense';
 const selected = new Set();
 const pad = (n) => String(n).padStart(2, '0');
+const l = (id, en) => uiLocale() === 'en-GB' ? en : id;
 export function renderSummary(page) {
   if (account !== workspaceKey()) {
     account = workspaceKey();
@@ -46,19 +50,20 @@ export function renderSummary(page) {
     w,
     i,
   ) => `<button class="wallet-select" data-index="${i}" aria-pressed="${i < 0 ? !selected.size : selected.has(w)}">
-    <i>${ic(i === -1 ? 'grid' : 'wallet')}</i><span>${esc(w)}${i === -1 ? `<small>${selected.size || names.length} ${uiText("dompet terpilih")}</small>` : ''}</span>
-    <b>${money(i === -1 ? total : balances.get(w) || 0)}</b></button>`;
+    ${i === -1 ? `<span class="wallet-total-label"><i>${ic('wallet')}</i><span>${selected.size ? l('Saldo terpilih','Selected balance') : esc(w)}</span></span><b class="wallet-total-amount">${money(total)}</b><span class="wallet-total-foot"><small>${selected.size || names.length} ${uiText("dompet terpilih")}</small>${selected.size ? `<small class="wallet-reset">${l('Semua dompet','All wallets')} ${ic('right')}</small>` : ''}</span>`
+      : `<i>${financialLogo(w,ic('wallet'))}</i><span>${esc(w)}</span><b>${money(balances.get(w) || 0)}</b>`}</button>`;
   const bar = periodBar({ id: 'summary-period', month });
   page.innerHTML = `<section class="summary-controls">
     ${bar.html}
-    <button class="btn primary" id="summary-add" type="button">${ic('plus')} ${uiText("Catat")}</button></section>
+    <button class="btn primary" id="summary-add" type="button">${ic('plus')} <span>${uiText("Catat")}</span></button></section>
     <div class="summary-layout"><aside class="wallet-stack"><header><h2>${uiLocale()==='en-GB'?'Wallet balances':'Saldo dompet'}</h2><a href="#assets">${uiText("Kelola →")}</a></header>
-    ${wallet(uiText("Semua dompet"), -1)}${names.map(wallet).join('')}
-    <small>${uiText("Pilih satu atau beberapa dompet untuk menyaring kalender.")}</small></aside>
+    ${wallet(uiText("Semua dompet"), -1)}${names.length ? `<div class="wallet-filter-list" aria-label="${l('Filter dompet','Filter wallets')}">${names.map(wallet).join('')}</div>
+    <details class="summary-help"><summary>${ic('info')} ${l('Cara memilih dompet','Wallet filters')} ${ic('chev')}</summary><p>${uiText("Pilih satu atau beberapa dompet untuk menyaring kalender.")}</p></details>` : ''}
+    ${healthCard(periodFor('month',month),monthName(month)+' | '+uiText('Semua dompet'))}</aside>
     <div class="calendar-column"><section class="card cash-calendar ${kind}">
     <header><h2>${uiLocale()==='en-GB'?'Daily transaction calendar':'Kalender transaksi harian'}</h2><div class="flow-switch">${['expense', 'income'].map((k, i) => `<button data-kind="${k}" aria-pressed="${kind === k}">${uiText(i ? 'Pemasukan' : 'Pengeluaran')}</button>`).join('')}</div></header>
-    <div class="cal-stats"><div>${uiText("Total")}<b>${money(amount)}</b></div><div>${uiText("Rata-rata / hari")}<b>${money(Math.round(amount / elapsed))}</b></div>
-    <div>${uiText("Tertinggi")}<b>${peak ? money(peak) : '—'}</b>${peak && !isHidden() ? uiText("Tgl ") + peakDay : ''}</div></div>
+    <div class="cal-stats"><div class="cal-total"><span>${kind === 'expense' ? l('Total pengeluaran','Total expenses') : l('Total pemasukan','Total income')}</span><b>${money(amount)}</b></div><div><span>${uiText("Rata-rata / hari")}</span><b>${money(Math.round(amount / elapsed))}</b></div>
+    <div><span>${uiText("Tertinggi")}${peak && !isHidden() ? ' · ' + uiText("Tgl ") + peakDay : ''}</span><b>${peak ? money(peak) : '-'}</b></div></div>
     <div class="days-grid">${(uiLocale()==='en-GB'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']).map((d) => `<small>${d}</small>`).join('')}
     ${`<span></span>`.repeat(offset)}${amounts
       .map((n, i) => {
@@ -68,13 +73,14 @@ export function renderSummary(page) {
       })
       .join(
         '',
-      )}</div><p class="muted small">${uiText("Pilih tanggal untuk melihat rincian atau mencatat transaksi.")}</p></section>
-    <section class="card"><div class="card-head"><h2>${uiText(title)} · ${day ? Number(day.slice(-2)) + ' ' : ''}${monthName(month)}</h2>
+      )}</div><div class="calendar-footer">${peak && !isHidden() ? `<span class="calendar-scale" aria-label="${l('Intensitas nominal harian','Daily amount intensity')}"><small>${l('Rendah','Low')}</small>${[1,2,3,4].map(level=>`<i class="level-${level}" aria-hidden="true"></i>`).join('')}<small>${l('Tinggi','High')}</small></span>` : ''}<details class="summary-help"><summary>${ic('info')} ${l('Petunjuk kalender','Calendar guide')} ${ic('chev')}</summary><p>${uiText("Pilih tanggal untuk melihat rincian atau mencatat transaksi.")}</p></details></div></section>
+    <section class="card calendar-transactions"><div class="card-head"><h2>${uiText(title)} · ${day ? Number(day.slice(-2)) + ' ' : ''}${monthName(month)}</h2>
     ${day ? `<button class="link" id="clear-day">${uiText("Semua tanggal")}</button>` : ''}</div>
     ${day ? `<button class="btn soft" id="day-add">${uiText("+ Catat tanggal")} ${Number(day.slice(-2))}</button>` : ''}
     <div class="tx-list">${shown.slice(0, limit).map(txRow).join('') || `<p class="muted">${uiText("Belum ada transaksi untuk pilihan ini.")}</p>`}</div>
     ${shown.length > limit ? `<button class="btn soft" id="more-rows">${uiText("Tampilkan lagi")}</button>` : ''}
-    </section></div></div>`;
+    </section>
+</div></div>`;
   const more = page.querySelector('#more-rows');
   if (more) more.onclick = () => {
     const list = page.querySelector('.tx-list');

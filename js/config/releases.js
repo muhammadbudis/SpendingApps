@@ -1,6 +1,27 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.12',
+    id: {
+      features: [
+        'Beranda, Aset, Anggaran, Transaksi, Ringkasan dan Laporan mengutamakan angka, grafik dan tindakan yang relevan.',
+        'Kotak Masuk ringkas, Bagikan ke Ragad untuk bukti transaksi melalui PWA, serta Cek Hari Ini tanpa mencatat otomatis.',
+        'Tambah dompet dengan pencarian 12 bank dan 5 e-wallet, logo transparan dan nama bebas; dropdown memakai ikon daftar.',
+        'Kesehatan keuangan berada di Ringkasan dan alokasi tiga kategori di Anggaran. Edit anggaran lebih mudah di web dan mobile.'
+      ],
+      fixes: ['PWA offline dan tampilan ID/EN terang/gelap; hak akses, logika hitung dan pengaturan billing produksi tetap. Pembayaran, Telegram publik, sinkronisasi keluarga dan auto-capture Android belum aktif.']
+    },
+    en: {
+      features: [
+        'Home, Assets, Budgets, Transactions, Overview and Reports prioritize key figures, charts and relevant actions.',
+        'Compact Inbox, Share to Ragad for transaction evidence via the PWA, and a daily check without automatic ledger entries.',
+        'Add wallets using a searchable list of 12 banks and 5 e-wallets, transparent logos and custom names; list-style dropdown indicators.',
+        'Financial health is in Overview and three-category allocation is in Budgets. Budget editing is simpler on web and mobile.'
+      ],
+      fixes: ['Offline PWA, bilingual light and dark modes; existing access rights, calculations and production billing remain unchanged. Payments, public Telegram, family sync and Android auto-capture remain inactive.']
+    }
+  },
+  {
     version: '6.12.11',
     id: {
       features: [

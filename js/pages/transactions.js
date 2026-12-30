@@ -1,9 +1,9 @@
-import { allocation } from '../ui/allocation.js';
 // Transaksi page: list, per-category view, filter sheet.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { lang, t as tr } from '../core/i18n.js';
 import { openQuickTxSheet, openTxSheet } from './transaction-form.js';
+import { openShareInbox } from '../features/share-inbox.js';
 import { telegramEntryHtml, telegramAvailabilityText } from '../features/telegram.js';
 import { demo } from '../config/demo.js';
 import { requiredPlan } from '../config/edition.js';
@@ -50,31 +50,47 @@ const captureEntries = () => {
   const roadmap=lang==='en'?'Coming soon - Not active':'Segera hadir - Belum aktif';
   const telegram=active?telegramEntryHtml():`<a id="tx-telegram-link" class="tx-telegram-note" href="#integrations">${ic('telegram')}<span>Telegram &middot; ${esc(roadmap)}</span>${ic('right')}</a>`;
   const l=(id,en)=>lang==='en'?en:id;
-  return `<section class="card tx-inbox" aria-labelledby="tx-inbox-heading">
-    <div class="tx-inbox-head"><div><h2 id="tx-inbox-heading">${l('Kotak masuk','Capture inbox')}</h2><p class="small muted">${l('Tinjau draf sebelum menjadi transaksi.','Review drafts before they become transactions.')}</p></div><span class="inbox-pill">${ic('lock')}${l('Tinjau dulu','Review first')}</span></div>
+  return `<dialog class="sheet tx-inbox-dialog" id="tx-capture-dialog" aria-labelledby="tx-inbox-heading"><div class="sheet-in tx-inbox-content"><div class="grab"></div><div class="sheet-head"><h2 id="tx-inbox-heading">${l('Kotak Masuk','Capture inbox')}</h2><button type="button" class="icon-btn flat" data-inbox-close aria-label="${tr('Tutup')}">${ic('close')}</button></div><p class="small muted tx-inbox-note">${l('Tinjau draf sebelum menjadi transaksi.','Review drafts before they become transactions.')}</p>
     <div class="capture-entries tx-inbox-methods">${quickEntry()}
+      <button type="button" id="tx-inbox-share" class="card quick-tx-trigger" ${demo||state.sharedWorkspace?'disabled aria-disabled="true"':''}><span class="quick-tx-mark">${ic('receipt')}</span><span class="quick-tx-copy"><b>${l('Bagikan ke Ragad','Share to Ragad')}</b><small>${l('Tempel atau bagikan bukti','Paste or share proof')}</small></span>${ic('right')}</button>
       <button type="button" id="tx-inbox-scan" class="card quick-tx-trigger" ${demo?'disabled aria-disabled="true"':''}><span class="quick-tx-mark">${ic('camera')}</span><span class="quick-tx-copy"><b>${l('Foto struk','Receipt photo')}</b><small>${demo?l('Terkunci di demo','Locked in demo'):l('Pindai, periksa, simpan','Scan, review, save')}</small></span>${ic('right')}</button>
       <a id="tx-inbox-import" class="card quick-tx-trigger" href="#data"><span class="quick-tx-mark">${ic('upload')}</span><span class="quick-tx-copy"><b>${l('Impor catatan','Import records')}</b><small>${l('Excel / CSV atau mutasi sederhana','Excel / CSV or simple statement')}</small></span>${ic('right')}</a>
     </div>
-    <p class="small muted tx-inbox-note">${l('Draf sementara, tanpa sambungan bank.','Temporary drafts, no bank connection.')}</p>
+    <p class="small muted tx-inbox-note">${l('Tanpa sambungan bank.','No bank connection.')}</p>
     ${telegram}
-  </section>`;
+  </div></dialog>`;
 };
+const inboxButton=()=>`<button type="button" id="tx-inbox-open" class="icon-btn tx-inbox-trigger" aria-label="${lang==='en'?'Capture inbox':'Kotak Masuk'}" title="${lang==='en'?'Capture inbox':'Kotak Masuk'}" aria-haspopup="dialog" aria-controls="tx-capture-dialog" aria-expanded="false">${ic('inbox')}<span>${lang==='en'?'Inbox':'Kotak Masuk'}</span></button>`;
 const bindQuickEntry = page => {
-  $('#tx-quick',page).addEventListener('click',()=>openQuickTxSheet());
-  const button=$('#tx-inbox-scan',page);
+  const dialog=$('#tx-capture-dialog',page),trigger=$('#tx-inbox-open',page);
+  if(!dialog||!trigger)return;
+  let generation=0;
+  const close=()=>{generation++;if(dialog.open)dialog.close();};
+  trigger.onclick=()=>{
+    if(dialog.open||$('#sheet').open||$('#quick-tx-sheet'))return;
+    generation++;dialog.showModal();trigger.setAttribute('aria-expanded','true');
+  };
+  dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');});
+  dialog.addEventListener('click',e=>{if(e.target===dialog)close();});
+  $('[data-inbox-close]',dialog).onclick=close;
+  $('#tx-quick',dialog).onclick=()=>{close();openQuickTxSheet();};
+  $('#tx-inbox-share',dialog)?.addEventListener('click',()=>{close();openShareInbox();});
+  $('#tx-inbox-import',dialog)?.addEventListener('click',close);
+  $$('a',dialog).forEach(a=>{if(a.id!=='tx-inbox-import')a.addEventListener('click',close);});
+  const button=$('#tx-inbox-scan',dialog);
   button?.addEventListener('click',async()=>{
     if(demo||button.disabled)return;
-    const workspace=db.workspaceKey(),session=cloud.sessionId();
+    close();
+    const workspace=db.workspaceKey(),session=cloud.sessionId(),request= generation;
     const mod=await import('../features/receipt/scan.js');
-    if(button.isConnected&&route==='tx'&&workspace===db.workspaceKey()&&session===cloud.sessionId())mod.openScanSheet();
+    if(button.isConnected&&!dialog.open&&request===generation&&!$('#sheet').open&&!$('#quick-tx-sheet')&&route==='tx'&&workspace===db.workspaceKey()&&session===cloud.sessionId())mod.openScanSheet();
   });
 };
 
 export function renderTx(page) {
   if (!state.items.length) {
     const l = (id,en) => lang === 'en' ? en : id;
-    page.innerHTML = `${captureEntries()}<section class="card empty tx-first"><div class="art">${ic('wallet')}</div><h3>${l('Mulai catatan pertamamu','Make your first record')}</h3><p class="small">${l('Pilih uang masuk atau belanja hari ini. Kamu bisa mulai dari satu transaksi saja.', 'Choose income or spending today. Start with just one transaction.')}</p><div class="tx-first-actions"><button type="button" class="btn primary" data-first-tx="income">${ic('down')}${l('Pemasukan','Income')}</button><button type="button" class="btn soft" data-first-tx="expense">${ic('up')}${l('Pengeluaran','Expense')}</button></div><div class="tx-first-import">${importBtn()}</div></section>`;
+    page.innerHTML = `<div class="tx-inbox-empty">${inboxButton()}</div>${captureEntries()}<section class="card empty tx-first"><div class="art">${ic('wallet')}</div><h3>${l('Mulai catatan pertamamu','Make your first record')}</h3><p class="small">${l('Pilih pemasukan atau pengeluaran.', 'Choose income or expense.')}</p><div class="tx-first-actions"><button type="button" class="btn primary" data-first-tx="income">${ic('down')}${l('Pemasukan','Income')}</button><button type="button" class="btn soft" data-first-tx="expense">${ic('up')}${l('Pengeluaran','Expense')}</button></div><div class="tx-first-import">${importBtn()}</div></section>`;
     bindQuickEntry(page);
     $$('[data-first-tx]', page).forEach(button => button.onclick = () => openTxSheet(null, { mode: button.dataset.firstTx }));
     return;
@@ -108,6 +124,7 @@ export function renderTx(page) {
     <div class="transaction-controls">
       ${bar.html}
       <div class="txbar">
+        ${inboxButton()}
         <a class="icon-btn" href="#wallets" title="${tr('Dompet')}" aria-label="${tr('Dompet')}">${ic('wallet')}</a>
         <button class="icon-btn ${searching ? 'on' : ''}" id="search-btn" aria-label="${tr('Cari')}">${ic('search')}</button>
         <button class="icon-btn ${grp ? 'on' : ''}" id="view-btn" aria-label="${tr(grp ? 'Tampilan daftar' : 'Tampilan per kategori')}">${ic(grp ? 'list' : 'grid')}</button>
@@ -123,10 +140,10 @@ export function renderTx(page) {
     const list = filtered();
     const inc = sum(list.filter(isIncome)), exp = sum(list.filter(isExpense));
     body.innerHTML = list.length
-      ? `<div class="sumline"><div><span>${tr('Pengeluaran')}</span><b class="neg">${money(exp)}</b></div><div><span>${tr('Pemasukan')}</span><b class="pos">${money(inc)}</b></div><div><span>${tr('Transaksi')}</span><b>${num(list.length)}</b></div></div>
-         ${allocation(list,{explain:true})}
+      ? `<div class="sumline tx-summary"><button type="button" class="tx-summary-kpi" data-tx-type="expense" aria-pressed="${f.type==='expense'}"><span>${ic('up')}${tr('Pengeluaran')}${ic('right')}</span><b class="neg">${money(exp)}</b></button><button type="button" class="tx-summary-kpi" data-tx-type="income" aria-pressed="${f.type==='income'}"><span>${ic('down')}${tr('Pemasukan')}${ic('right')}</span><b class="pos">${money(inc)}</b></button><div class="tx-summary-count"><span>${tr('Transaksi')}</span><b>${num(list.length)}</b></div></div>
     ${grp ? txGroupView(list) : groupedList(list.slice(0, state.shown)) + (list.length > state.shown ? `<button class="btn ghost block" id="more">${tr('Tampilkan lebih banyak')}</button>` : '')}`
       : `<div class="card empty"><div class="art">${ic('search')}</div><h3>${tr('Tidak ada hasil')}</h3><p class="small">${tr('Coba ubah kata kunci atau filter.')}</p></div>`;
+    $$('[data-tx-type]', body).forEach(button=>button.onclick=()=>{f.type=f.type===button.dataset.txType?'':button.dataset.txType;state.shown=120;render();});
     $('#more', body)?.addEventListener('click', () => { state.shown += 120; draw(); });
     $$('[data-gcat]', body).forEach((b) => b.onclick = () => { f.cat = b.dataset.gcat; f.sub = b.dataset.gsub; state.txView = 'list'; state.shown = 120; render(); });
     $$('[data-bmonth]', body).forEach((a) => a.onclick = () => { state.bmonth = a.dataset.bmonth; });

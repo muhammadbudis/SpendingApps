@@ -20,7 +20,7 @@ const server=http.createServer(preview);
   await p.evaluate(async()=>{const a=await import('/js/features/advisor.js');a.openCoinModal(5);await (await import('/js/pages/advisor.js')).renderAdvisor(document.querySelector('#page'));});
   assert.equal(await p.locator('.coin-modal,.ta-wrap').count(),0);
   assert.equal(await p.evaluate(async()=>{const z=await import('/js/features/zakat.js');return z.observe(true)===undefined && app.state.zakat.tracker!==true;}),true);
-  await go('tx');assert.match(await p.locator('#tx-telegram-link').innerText(),/Segera hadir|Coming soon/);
+  await go('tx');await p.locator('#tx-inbox-open').click();assert.match(await p.locator('#tx-telegram-link').innerText(),/Segera hadir|Coming soon/);await p.locator('[data-inbox-close]').click();
   await p.evaluate(async()=>{(await import('/js/pages/transaction-form.js')).openTxSheet(null,{mode:'expense',wallet:'Tunai',category:'Berbagi',subcategory:'Infak',amount:15000});});
   await p.locator('#txf').waitFor();assert.equal(await p.locator('#zis-kind').count(),0);
   // Free plan still permits ordinary charity expense without any special ZIS metadata.

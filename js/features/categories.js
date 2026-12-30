@@ -386,7 +386,7 @@ export function txGroupView(list) {
     }).join('');
     return `<details class="card txg" data-g="${esc(g.name)}" ${state.txOpen[g.name] ? 'open' : ''}><summary><div class="bg-head"><span class="gi g-${esc(g.name.toLowerCase())}">${ic(icon)}</span>
       <div class="gt"><h2>${esc(tr(g.name))}</h2><small>${tr('{n} transaksi', { n: g.items.length })}</small></div>
-      <div class="gv"><b class="${cls}">${money(total)}</b>${hasBud ? `<small class="${gs.cls === 'over' ? 'neg' : ''}">${tr('{p}% dari anggaran', { p: Math.round(gs.pct * 100) })}</small>` : ''}</div><span class="chev">${ic('right')}</span></div>
+      <div class="gv"><b class="${cls}">${money(total)}</b>${hasBud ? `<small class="${gs.cls === 'over' ? 'neg' : ''}">${tr('{p}% dari anggaran', { p: Math.round(gs.pct * 100) })}</small>` : ''}</div><span class="chev">${ic('chev')}</span></div>
       ${hasBud ? `<span class="progress ${gs.cls}" style="display:block"><i style="width:${Math.min(100, gs.pct * 100)}%"></i></span>` : ''}</summary>
       <div class="bg-rows">${rows || `<p class="muted small" style="padding:0 6px">${tr('Belum ada transaksi bulan ini.')}</p>`}</div>
       ${ym && g.type !== 'income' && catOf(g.name) ? `<a class="link small txg-bud" href="#budgets" data-bmonth="${ym}">${ic('target')}${tr(hasBud ? 'Lihat anggaran {x}' : 'Atur anggaran {x}', { x: tr(g.name) })}</a>` : ''}</details>`;

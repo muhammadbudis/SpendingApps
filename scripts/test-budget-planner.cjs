@@ -36,7 +36,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await p.locator('.bp-empty').count(), 1);
     assert.equal(await p.locator('#bp-allocation').isVisible(),false);
     await p.locator('#bp-funds').fill('4000000');
-    await p.locator('#bp-starter').click();
+    if(!await p.locator('.bp-planning-tools').evaluate(e=>e.open))await p.locator('.bp-planning-tools>summary').click();await p.locator('#bp-starter').click();
     assert.equal(await p.locator('#bp-rows [data-row]').count(),3);
     assert.match(await p.locator('#bp-live-label').textContent(),/Belum dialokasikan/);
     assert.match(await p.locator('#bp-live-value').textContent(),/0$/);
@@ -59,7 +59,7 @@ const server = http.createServer((req, res) => {
       (await import('/js/ui/shell.js')).render();
     });
     const total = async () => (await p.locator('#bp-total').textContent()).replace(/\D/g,'');
-    assert.equal(await total(), '3000000');
+    assert.equal(await total(), '3000000');assert.equal(await p.locator('.bp-planning-tools').getAttribute('open'),null);assert.equal(await p.locator('.bp-advanced').getAttribute('open'),null);assert.ok(await p.locator('#bp-amount-0').isVisible());
     assert.match(await p.locator('#bp-allocation-note').innerText(),/Dana belum diisi/);
     assert.equal(await p.locator('[data-bp-segment=expense]').evaluate(e=>e.style.flexBasis),'100%');
     // Currency input focus uses the same single underline as transactions.
@@ -93,7 +93,7 @@ const server = http.createServer((req, res) => {
     await p.locator('#bp-amount-0').fill('-100');
     assert.equal(await p.locator('#bp-allocation').isVisible(),false);
     await p.locator('.bp-save').click();
-    assert.match(await p.locator('#bp-error').textContent(), /lebih dari 0/);
+    assert.match(await p.locator('#bp-error').textContent(), /lebih dari 0/);assert.match(await p.locator('#bp-live-error').textContent(), /lebih dari 0/);
     assert.equal(await p.evaluate(async () => (await import('/js/core/db.js')).getKV('mbudgets').then(v => v['2026-12']['Kebutuhan::Makan & minum'])),1500000);
     await p.locator('#bp-amount-0').fill('1500000');
     await p.locator('.bp-advanced summary').click();
@@ -157,7 +157,7 @@ const server = http.createServer((req, res) => {
     }
     await p.setViewportSize({width:1440,height:1000});
     p.once('dialog',dialog=>dialog.accept());
-    await p.locator('[data-source="copy"]').click();
+    if(!await p.locator('.bp-advanced').evaluate(e=>e.open))await p.locator('.bp-advanced>summary').click();await p.locator('[data-source="copy"]').click();
     assert.equal(await total(),'700000');
     await p.locator('.bp-save').click(); await p.waitForFunction(() => document.querySelector('#bp-reset').hidden);
     assert.equal(await p.evaluate(async () => (await import('/js/core/db.js')).getKV('budgetCaps').then(v=>v['2026-12'].Kebutuhan)),800000);
@@ -180,14 +180,14 @@ const server = http.createServer((req, res) => {
     });
     const beforePlanning=await p.evaluate(async()=>{const db=await import('/js/core/db.js');return {items:await db.getAll(),assets:await db.getKV('assets')}});
     p.once('dialog',d=>d.accept());
-    await p.locator('#bp-use-income').click();
+    if(!await p.locator('.bp-planning-tools').evaluate(e=>e.open))await p.locator('.bp-planning-tools>summary').click();await p.locator('#bp-use-income').click();
     assert.equal(await p.locator('#bp-funds').inputValue(),'10.000.000');
     await p.locator('#bp-debt').fill('2000000');
     assert.match(await p.locator('#bp-debt-hint').textContent(),/3 bulan/);
     p.once('dialog',d=>d.accept());
-    await p.locator('#bp-starter').click();
+    if(!await p.locator('.bp-planning-tools').evaluate(e=>e.open))await p.locator('.bp-planning-tools>summary').click();await p.locator('#bp-starter').click();
     assert.equal(await total(),'10000000');
-    await p.locator('#bp-add-giving').click();
+    if(!await p.locator('.bp-planning-tools').evaluate(e=>e.open))await p.locator('.bp-planning-tools>summary').click();await p.locator('#bp-add-giving').click();
     await p.locator('#bp-rows [data-row]').last().fill('500000');
     assert.match(await p.locator('#bp-live-label').textContent(),/Melebihi dana/);
     await p.locator('#bp-amount-0').fill('4300000');

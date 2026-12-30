@@ -244,3 +244,231 @@ dialog.sheet.ui-sheet[open] {animation-duration:var(--ui-motion);animation-timin
 @media(prefers-reduced-motion:reduce) {
   .section-nav a {transition:none;transform:none!important;}
 }
+
+/* Mobile-first typography and action hierarchy. Existing local DM Sans is used
+   throughout the app, and the native font preference remains available. */
+:root { --ragad-editorial: var(--ragad-body); }
+:root:not([data-typeface="native"]) #topbar.page-header h1 {
+  font-weight:700; letter-spacing:-.035em; line-height:1.18;
+}
+:root:not([data-typeface="native"]) #page :is(#safe-spend-amount,.hero .big,.demo-wealth strong) {
+  font-weight:700; letter-spacing:-.045em; font-variant-numeric:lining-nums tabular-nums;
+}
+/* Clear, chat-like capture: the label explains the next step, not an ambiguous chevron. */
+.home-capture { border-top:0; padding:10px 0 3px; }
+.home-capture form { grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+.home-capture form button { padding-inline:12px; font-size:13px; gap:4px; }
+.home-capture form button svg { width:17px; height:17px; }
+.home-capture input { background:var(--surface-2); border-radius:12px; }
+.home-capture input::placeholder { color:var(--muted); opacity:1; }
+.home-capture > label { font-weight:650; }
+#tx-body .sumline { border:1px solid var(--line); box-shadow:none; }
+#page .tx-list { border:1px solid var(--line); box-shadow:none; border-radius:var(--ui-panel-radius); }
+#page .tx .t1 { font-weight:600; }
+#page .tx .amt { font-weight:650; letter-spacing:-.02em; }
+#page .tx-day { font-weight:700; letter-spacing:-.01em; }
+@media(max-width:899px) {
+  :root { --ui-gutter:14px; --ui-panel-radius:18px; }
+  #page { gap:12px; }
+  #topbar.page-header h1 { font-size:22px; font-weight:700; line-height:1.2; }
+  #topbar.page-header h1 .sub { font-size:12px; font-weight:450; }
+  #topbar.page-header .icon-btn { width:44px; height:44px; border-radius:13px; box-shadow:none; }
+  #topbar.page-header { border-bottom:1px solid var(--line); }
+  #page .card-head h2 { font-size:17px; line-height:1.28; letter-spacing:-.02em; }
+  #page .safe-spend-result strong { font-size:clamp(30px,9.5vw,44px); line-height:1.12; }
+  .safe-spend-result-panel { border-radius:14px; padding:12px 14px; }
+  .safe-spend-heading h2 { font-size:17px; font-weight:650; }
+  .safe-spend-period { font-size:12px; }
+  .safe-spend-disclosures summary { font-weight:600; }
+  #nav.nav { border-radius:22px; box-shadow:0 4px 18px rgb(12 35 28 / .10); }
+  #nav.nav a:not(.side-only) { font-weight:550; }
+  #nav.nav a:not(.side-only)[aria-current="page"] { font-weight:750; }
+  #nav.nav .fab > svg.i { width:44px; height:36px; border-radius:12px; }
+  .section-nav:not([hidden]) { gap:4px; margin-block:7px 10px; }
+  .section-nav a { border:1px solid transparent; border-radius:10px; line-height:1.18; }
+  .section-nav a[aria-current="page"] { border:1px solid var(--line); background:var(--primary-soft); }
+  #page .tx { gap:10px; padding:10px 12px; min-height:56px; }
+  #page .tx .av { width:38px; height:38px; border-radius:12px; }
+  #page .tx .t1 { font-size:14px; }
+  #page .tx .t2 { font-size:12px; }
+  #page .tx .amt { font-size:14px; }
+  #page .tx-day { font-size:13px; padding-block:10px 6px; }
+  #sheet .sheet-head h2 { font-size:20px; font-weight:700; letter-spacing:-.025em; }
+  .bp-row-name label b { font-weight:650; }
+}
+@media(max-width:520px) {
+  #tx-body .sumline { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; padding:12px 14px; }
+  #tx-body .sumline > div { flex-direction:column; align-items:flex-start; gap:2px; }
+  #tx-body .sumline > div:nth-child(2) { border-inline-start:1px solid var(--line); padding-inline-start:12px; }
+  #tx-body .sumline > div:last-child { grid-column:1/-1; flex-direction:row; align-items:center; justify-content:space-between; padding-top:7px; border-top:1px solid var(--line); }
+  #tx-body .sumline b { font-size:15px; line-height:1.28; }
+  #tx-body .sumline > div:last-child b { font-size:13px; }
+  .home-capture form button { padding-inline:10px; }
+  .home-capture input { padding-inline:10px; }
+}
+@media(max-width:350px){ .home-capture form button svg {display:none;} }
+
+/* Tighten the date groups without squeezing transaction touch targets. */
+@media(max-width:899px){
+  #tx-body{gap:8px;}
+  #page .tx-group{margin-bottom:0;}
+  #page .tx-group + .tx-group{margin-top:0;}
+}
+/* Visual-first daily workspace: a single hero, concise actions, details on demand. */
+#page .safe-spend-card { padding:clamp(14px,2vw,22px); border-radius:var(--ui-panel-radius); }
+.safe-spend-heading { gap:10px; }
+.safe-spend-heading h2 { font-weight:680; letter-spacing:-.022em; }
+.safe-spend-body { margin-top:12px; gap:10px; }
+.safe-spend-card[data-state="ready"] .safe-spend-result-panel {
+ background:linear-gradient(145deg,var(--hero-1),var(--hero-2)); color:#fff;
+ border:1px solid color-mix(in srgb,#fff 15%,transparent); border-radius:18px;
+ padding:clamp(14px,2vw,24px);
+}
+.safe-spend-card[data-state="ready"] .safe-spend-result-panel :is(.safe-spend-status,.safe-spend-result,.safe-spend-period,.safe-spend-period span,.safe-spend-note,.decision-jump) { color:#fff; }
+.safe-spend-card[data-state="ready"] .safe-spend-result-panel :is(.safe-spend-period,.safe-spend-note) {color:#e1f1e7}
+.safe-spend-card[data-state="ready"] .safe-spend-result-panel .decision-jump:focus-visible {outline-color:#fff}
+.safe-spend-card .safe-spend-result-panel .safe-spend-result { margin-block:5px 8px; gap:6px 8px; }
+#page .safe-spend-card .safe-spend-result strong { font-size:clamp(35px,4.7vw,52px); letter-spacing:-.045em; font-weight:720; }
+.safe-spend-result-panel .safe-spend-period { display:flex; align-items:center; gap:4px 8px; line-height:1.4; }
+.safe-spend-result-panel .safe-spend-note { display:flex; align-items:center; gap:6px; font-size:11px; margin-top:6px; line-height:1.35; }
+.safe-spend-note svg { width:14px; height:14px; flex:none; }
+.safe-spend-card[data-state="limited"] .safe-spend-result-panel {border:1px solid var(--line); border-radius:18px;}
+.home-capture { padding:6px 0 0; }
+.home-capture-chips button { box-shadow:none; border:1px solid var(--line); background:var(--surface-2); }
+.safe-spend-bill-hint { background:transparent; border:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:9px 0; border-radius:0; }
+.safe-spend-bill-hint > div {flex:1 1 145px}
+.safe-spend-bill-hint b { font-weight:650; font-size:13px; }
+.safe-spend-bill-hint small { font-size:11px; }
+.safe-spend-bill-hint .btn { padding-inline:10px; font-size:12px; }
+.safe-spend-disclosures > details { border-color:transparent; border-radius:10px; background:var(--surface-2); }
+.safe-spend-disclosures > details[open] {background:var(--surface);border-color:var(--line)}
+.safe-spend-disclosures summary { font-size:12px; }
+.safe-spend-links .btn { font-size:13px; min-height:44px; padding-inline:12px; }
+.home-today .decision-panel { padding:16px; }
+.decision-panel .card-head { margin-bottom:6px; }
+.decision-empty {padding:10px; align-items:center}
+.decision-empty p{margin-top:2px}
+.visual-info {font-size:12px;color:var(--muted)}
+.visual-info summary {display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;min-height:36px;font-size:12px;color:var(--muted)}
+.visual-info summary::-webkit-details-marker {display:none}
+.visual-info summary svg {width:16px;height:16px}
+.visual-info[open] {padding-bottom:7px}
+.visual-info[open] small {display:block;padding:2px 0 4px}
+.home-support-grid .decision-panel {min-height:0}
+@media(max-width:899px){
+ #page .safe-spend-card {padding:12px}
+ .safe-spend-body{gap:9px;margin-top:10px}
+ #page .safe-spend-card .safe-spend-result strong{font-size:clamp(30px,10vw,44px)}
+ .safe-spend-card[data-state="ready"] .safe-spend-result-panel{padding:12px 14px}
+ .safe-spend-result-panel .safe-spend-status-line{min-height:25px}
+ .safe-spend-result-panel .decision-jump{min-height:32px}
+ .safe-spend-bill-hint{gap:4px 8px}
+ .safe-spend-bill-hint .btn{padding-inline:8px}
+ .safe-spend-bill-hint .btn svg{width:16px;height:16px}
+ .safe-spend-disclosures{gap:5px}
+ .safe-spend-disclosures summary{font-size:12px}
+ .home-capture-chips{gap:5px}
+ .home-today .decision-panel {padding:13px}
+}
+
+
+/* Direct filter from the numbers rather than opening a separate filter dialog. */
+#tx-body .tx-summary { padding:0; overflow:hidden; gap:0; }
+#tx-body .tx-summary .tx-summary-kpi { display:flex; flex-direction:column; align-items:stretch; text-align:start; padding:14px 16px; min-width:0; min-height:70px; gap:6px; border-inline-end:1px solid var(--line); }
+#tx-body .tx-summary .tx-summary-kpi span { display:flex; gap:5px; align-items:center; color:var(--muted); font-weight:600; white-space:normal; }
+#tx-body .tx-summary .tx-summary-kpi span svg { width:15px; height:15px; flex:none; }
+#tx-body .tx-summary .tx-summary-kpi span svg:last-child {margin-inline-start:auto;color:var(--muted)}
+#tx-body .tx-summary .tx-summary-kpi[aria-pressed="true"] {background:var(--primary-soft)}
+#tx-body .tx-summary .tx-summary-kpi:focus-visible {outline-offset:-3px}
+#tx-body .tx-summary .tx-summary-kpi b {font-size:clamp(17px,2vw,23px);letter-spacing:-.025em;font-weight:700}
+#tx-body .tx-summary .tx-summary-count {padding:14px 16px;align-items:flex-end;justify-content:center;min-width:0}
+#tx-body .tx-summary .tx-summary-count b {font-size:20px;letter-spacing:-.02em}
+@media(max-width:520px){
+ #tx-body .tx-summary {padding:0;gap:0}
+ #tx-body .tx-summary .tx-summary-kpi {padding:11px 13px;min-height:68px;border-inline-end:0}
+ #tx-body .tx-summary .tx-summary-kpi:nth-child(2){border-inline-start:1px solid var(--line)}
+ #tx-body .tx-summary .tx-summary-kpi b {font-size:16px}
+ #tx-body .tx-summary .tx-summary-count{padding:8px 13px;flex-direction:row;justify-content:space-between;align-items:center;border-top:1px solid var(--line)}
+ #tx-body .tx-summary .tx-summary-count b {font-size:13px}
+}
+
+/* Concise entitlement banner for daily analysis pages. Keep tier, sample status and upgrade path. */
+:root:is([data-route="assets"],[data-route="wallets"],[data-route="reports"]) .demo-route-note {margin:0;padding:10px 12px;box-shadow:none;gap:10px}
+:root:is([data-route="assets"],[data-route="wallets"],[data-route="reports"]) .demo-route-note .demo-route-icon{width:32px;height:32px;border-radius:10px}
+@media(max-width:640px){
+ :root:is([data-route="assets"],[data-route="wallets"],[data-route="reports"]) .demo-route-note {flex-wrap:nowrap;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:7px}
+ :root:is([data-route="assets"],[data-route="wallets"],[data-route="reports"]) .demo-route-note .demo-route-icon{width:30px;height:30px}
+ :root:is([data-route="assets"],[data-route="wallets"],[data-route="reports"]) .demo-route-note .btn {margin:0;padding:7px;min-height:44px;white-space:normal;font-size:11px;max-width:100px}
+ :root:is([data-route="assets"],[data-route="wallets"],[data-route="reports"]) .demo-route-note p {font-size:11px;line-height:1.35}
+ :root:is([data-route="assets"],[data-route="wallets"],[data-route="reports"]) .demo-route-note b {font-size:12px;line-height:1.2}
+}
+
+/* Daily activity beside the hero on wide screens; charts remain below. */
+#page #home-recent .tx-list {border:0;border-radius:0;background:transparent;box-shadow:none}
+#page #home-recent .tx {padding-inline:0;min-height:52px}
+#page #home-recent .tx .av {width:34px;height:34px;border-radius:10px}
+@media(min-width:900px){.home-support-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Local brand badges and consistent list-style dropdown controls. */
+.financial-logo { display:inline-grid; place-items:center; width:100%; height:100%; min-width:0; min-height:0; border-radius:0; background:transparent; overflow:visible; flex:none; vertical-align:middle; }
+.financial-logo img { display:block; width:100%; height:100%; max-width:48px; max-height:48px; object-fit:contain; }
+.wpill .financial-logo { width:25px; height:25px; }
+.financial-wallet-title { display:flex; align-items:center; gap:10px; }
+.financial-wallet-title .financial-logo { width:36px; height:36px; }
+.financial-picker { width:100%; border:1px solid var(--line); border-radius:13px; background:var(--surface); min-width:0; }
+.financial-picker>summary { display:flex; align-items:center; min-height:52px; gap:10px; padding:8px 12px; list-style:none; cursor:pointer; }
+.financial-picker>summary::-webkit-details-marker { display:none; }
+.financial-picker-preview { display:grid; place-items:center; width:34px; height:34px; flex:none; border-radius:9px; background:var(--surface-2); color:var(--primary); }
+.financial-picker-label { flex:1; font-weight:650; min-width:0; text-align:left; font-size:14px; }
+.financial-picker .picker-list-icon, .financial-direct-wallet>svg:last-child { width:20px; height:20px; color:var(--primary); flex:none; }
+.financial-picker[open]>summary { background:var(--primary-soft); border-radius:12px 12px 0 0; }
+.financial-picker-body { padding:8px 10px 10px; }
+.financial-search { display:flex; align-items:center; gap:8px; padding:0 10px; border:1px solid var(--line); border-radius:10px; color:var(--muted); }
+.financial-search input { min-width:0; height:44px; width:100%; border:0; background:transparent; font:inherit; color:var(--text); }
+.financial-search svg { width:18px; flex:none; }
+.financial-options { max-height:220px; overflow:auto; overscroll-behavior:contain; margin-top:6px; }
+.financial-group h3 { font:inherit; color:var(--muted); font-weight:650; font-size:12px; margin:10px 6px 4px; }
+.financial-option { display:flex; align-items:center; width:100%; min-height:48px; gap:10px; padding:5px 8px; background:transparent; border:0; border-radius:10px; font-size:14px; text-align:left; }
+.financial-option .financial-logo { width:48px; height:36px; border:0; }
+.financial-option>span:nth-child(2) { flex:1; min-width:0; }
+.financial-option:hover,.financial-option.is-selected { background:var(--primary-soft); }
+.financial-option-check { opacity:0; color:var(--primary); width:20px; }
+.financial-option.is-selected .financial-option-check { opacity:1; }
+.financial-picker [hidden] { display:none!important; }
+.financial-custom { display:flex; align-items:center; gap:8px; min-height:44px; width:100%; padding:7px 8px; color:var(--primary); background:none; border:0; text-align:left; font-weight:600; }
+.financial-inline { width:100%; display:grid; gap:6px; min-width:0; }
+.financial-inline .tinline { width:100%; min-height:44px; }
+.financial-direct-wallet { display:flex; gap:10px; align-items:center; padding:11px 12px; min-height:52px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); color:var(--text); text-align:left; }
+.financial-direct-wallet>svg:first-child { color:var(--primary); }
+.financial-direct-wallet>span { flex:1; font-weight:700; }
+.financial-direct-wallet small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+/* Keep native selection and accessibility; use one small list marker instead
+   of sideways/downward chevrons for all app select controls. */
+body select:not([multiple]):is(:not([size]),[size="1"]) { appearance:none!important; -webkit-appearance:none!important; padding-right:32px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8784' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11'/%3E%3Ccircle cx='4' cy='6' r='1'/%3E%3Ccircle cx='4' cy='12' r='1'/%3E%3Ccircle cx='4' cy='18' r='1'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important; background-size:17px!important; background-position:right 9px center!important;
+}
+body svg.dropdown-glyph { transform:none!important; }
+details[open]>summary .dropdown-glyph { color:var(--primary)!important; }
+@media(max-width:480px) { .financial-options { max-height:200px; } .financial-option { min-height:48px; } }
+
+/* Native details with no custom indicator retain an accessible list marker. */
+summary::marker { content:"☰  "; color:var(--muted); }
+details[open]>summary::marker { content:"−  "; color:var(--primary); }
+.financial-tabs { display:flex; gap:5px; margin-top:7px; }
+.financial-tabs button { flex:1; min-height:36px; background:var(--surface-2); border:1px solid transparent; border-radius:9px; color:var(--muted); font-size:12px; font-weight:650; }
+.financial-tabs button[aria-pressed="true"] { background:var(--primary-soft); color:var(--text); border-color:var(--line); }
+@media(max-width:480px) { .financial-tabs button { min-height:40px; } .financial-options { max-height:192px; } }
+/* More providers within the same compact menu, on both phone and desktop. */
+.financial-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 5px; }
+.financial-group h3 { grid-column:1/-1; }
+.financial-option { gap:7px; padding:5px 5px; min-width:0; }
+.financial-option>span:nth-child(2) { overflow-wrap:anywhere; line-height:1.2; }
+.financial-option .financial-logo { width:44px; height:34px; }
+.financial-option-check { width:15px; flex:none; }
+.financial-option-check svg { width:15px; height:15px; }
+.financial-tabs button[aria-pressed="true"] { box-shadow:inset 0 -2px var(--primary); }
+@media(max-width:480px) { .financial-option { font-size:12.5px; gap:5px; } .financial-option .financial-logo { width:39px; height:32px; } .financial-options { max-height:196px; } }
+
+/* Brand marks sit on the actual page surface, never on a white tile. */
+:is(.av,.wallet-badge,.asset-detail-icon,.mini,.wallet-select i,.financial-picker-preview):has(>.financial-logo) {background:transparent!important;border:0!important;box-shadow:none!important;}
+:root[data-theme="dark"] .financial-logo img:is([src$="/bri.png"],[src$="/mandiri.png"],[src$="/cimb.png"],[src$="/ovo.png"],[src$="/danamon.png"]) {filter:brightness(1.65) saturate(.92);}

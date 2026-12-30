@@ -1,8 +1,10 @@
-# Ragad (PWA) v6.12.11
+# Ragad (PWA) v6.12.12
 
 Ragad adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberian sosial. HTML, CSS, dan JavaScript biasa, **tanpa build step**: file yang ada di repo inilah yang langsung dijalankan browser.
 Live: https://ragad.id/
 Halaman produk: https://ragad.id/landing.html
+
+v6.12.12 memperbarui enam layar visual-first, Kotak Masuk, Bagikan ke Ragad, Cek Hari Ini, editor anggaran dan pilihan dompet bank/e-wallet dengan logo transparan. Lihat [catatan rilis v6.12.12](RILIS-6.12.12.md).
 
 v6.12.11 menyempurnakan pengalaman web dan PWA dengan pusat keputusan harian, Catat Cepat multi-transaksi, review impor, backup terenkripsi opsional, navigasi konsisten, dan video pengenalan bersuara ID/EN. Lihat [catatan rilis v6.12.11](RILIS-6.12.11.md).
 

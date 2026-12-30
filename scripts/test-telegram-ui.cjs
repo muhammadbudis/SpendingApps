@@ -42,7 +42,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jso
   const version=require('../version.json').version;
   await p.addInitScript(v=>{localStorage.setItem('welcomeSkip','1');localStorage.setItem('ragad:release:'+new URL('./',location.href).pathname,v)},version);
   await p.goto(origin+'/index.html#tx');
-  await p.waitForSelector('#tx-telegram-link',{state:'visible'});
+  await p.locator('#tx-inbox-open').click();await p.waitForSelector('#tx-telegram-link',{state:'visible'});
   assert.match(await p.locator('#tx-telegram-link').innerText(),/Telegram/);
   if(process.env.RAGAD_TELEGRAM_MENU_SHOTS)await p.screenshot({path:'artifacts/telegram-transaksi-mobile.png'});
   await p.locator('#tx-telegram-link').click();await p.waitForSelector('#telegram-settings',{state:'visible'});
@@ -56,7 +56,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jso
   assert.equal(await p.locator('#drawer a[href="#integrations"]').count(),1);
   assert.equal(await p.locator('#drawer a[href="#integrations"]').getAttribute('aria-current'),'page');
   if(process.env.RAGAD_TELEGRAM_MENU_SHOTS){await p.locator('#drawer .panel').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));await p.screenshot({path:'artifacts/telegram-menu-mobile.png'});}
-  await p.locator('#drawer a[href="#tx"]').click();await p.waitForSelector('#tx-telegram-link');
+  await p.locator('#drawer a[href="#tx"]').click();await p.waitForSelector('#tx-inbox-open');
   await p.waitForSelector('#drawer',{state:'hidden'});await p.locator('#menu-btn').click();
   await p.locator('#drawer a[href="#integrations"]').click();await p.waitForSelector('#telegram-settings');
   await p.waitForSelector('#drawer',{state:'hidden'});
@@ -67,7 +67,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jso
   assert.equal(calls.length,0);
   // Desktop sidebar includes a dedicated icon-only accessible link, independent of expand/collapse.
   await p.setViewportSize({width:1280,height:850});
-  await p.evaluate(()=>location.hash='#tx');await p.waitForSelector('#tx-telegram-link');
+  await p.evaluate(()=>location.hash='#tx');await p.waitForSelector('#tx-inbox-open');
   const navLink=p.locator('#nav a[href="#integrations"]');await navLink.waitFor({state:'visible'});
   assert.match(await navLink.getAttribute('aria-label'),/Integrasi Telegram/i);
   await navLink.click();await p.waitForSelector('#telegram-settings');

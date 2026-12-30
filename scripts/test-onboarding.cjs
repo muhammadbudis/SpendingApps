@@ -42,7 +42,7 @@ const version=require('../version.json').version;
       assert.equal(await p.evaluate(()=>app.db.getAll().then(a=>a.length)),0);
       await p.reload();await p.waitForSelector('#page');
       assert.equal(await p.locator('#welcome').count(),0);
-      await p.goto(origin+'/index.html?demo=1#tx');await p.waitForSelector('#tx-quick');
+      await p.goto(origin+'/index.html?demo=1#tx');await p.waitForSelector('#tx-inbox-open');
       assert.equal(await p.locator('#welcome').count(),0);
       assert.ok(await p.evaluate(()=>app.state.items.length)>0);
       await p.goto(origin+'/index.html#tx');await p.waitForSelector('[data-first-tx="income"]');

@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
 const PREFIX = 'ragad-shell:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v6.12.11';
+const CACHE = PREFIX + 'v6.12.12';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -17,7 +17,12 @@ const SHELL = [
   'js/features/quick-transaction.js',
   'js/features/encrypted-backup.js',
   'js/features/import-review.js',
+  'js/features/share-text.js',
+  'js/features/share-inbox.js',
+  'js/shared/share-target.js',
   'js/features/weekly-review.js',
+  'js/features/daily-review-model.js',
+  'js/features/daily-review-ui.js',
   'js/features/safe-spend.js',
   'js/services/shared-wallet.js',
   'js/features/shared-wallet-panel.js',
@@ -87,6 +92,24 @@ const SHELL = [
   'js/core/db.js',
   'js/core/dedupe.js',
   'js/core/format.js',
+  'js/ui/financial-picker.js',
+  'assets/financial/bca.png',
+  'assets/financial/blu.png',
+  'assets/financial/bni.png',
+  'assets/financial/bri.png',
+  'assets/financial/bsi.png',
+  'assets/financial/btn.png',
+  'assets/financial/cimb.png',
+  'assets/financial/dana.png',
+  'assets/financial/danamon.png',
+  'assets/financial/gopay.png',
+  'assets/financial/jago.png',
+  'assets/financial/linkaja.png',
+  'assets/financial/mandiri.png',
+  'assets/financial/ovo.png',
+  'assets/financial/permata.png',
+  'assets/financial/seabank.png',
+  'assets/financial/shopeepay.png',
   'js/core/i18n.js',
   'js/core/model.js',
   'js/core/periods.js',
@@ -200,6 +223,8 @@ self.addEventListener('fetch', (e) => {
     }),
   );
 });
+
+importScripts('js/shared/share-target.js');
 
 // ---------- notifications ----------
 importScripts('js/shared/notify-rules.js');

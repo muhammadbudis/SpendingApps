@@ -9,7 +9,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +27,7 @@ jobs:
           node scripts/test-release.mjs
           node scripts/test-support.mjs
           node scripts/test-encrypted-backup.mjs
+          node scripts/test-daily-review.mjs
           node scripts/audit-mvp.mjs --strict
           node --test billing/test.mjs billing/sumopod.test.mjs billing/telegram.test.mjs billing/telegram-local.test.mjs ai-gateway/budget.test.mjs ai-gateway/worker-budget.test.mjs waitlist-worker/worker.test.mjs
       - run: npm install --prefix "$RUNNER_TEMP/browser" --no-fund --no-audit playwright@1.66.1
@@ -85,6 +86,21 @@ jobs:
       - name: scripts/test-analysis-ui.cjs
         if: success() || failure()
         run: node scripts/test-analysis-ui.cjs
+      - name: scripts/test-financial-picker.cjs
+        if: success() || failure()
+        run: node scripts/test-financial-picker.cjs
+      - name: scripts/test-budget-visual-first.cjs
+        if: success() || failure()
+        run: node scripts/test-budget-visual-first.cjs
+      - name: scripts/test-visual-analysis.cjs
+        if: success() || failure()
+        run: node scripts/test-visual-analysis.cjs
+      - name: scripts/test-visual-assets.cjs
+        if: success() || failure()
+        run: node scripts/test-visual-assets.cjs
+      - name: scripts/test-visual-first-pwa.cjs
+        if: success() || failure()
+        run: node scripts/test-visual-first-pwa.cjs
       - name: scripts/test-signature-ui.cjs
         if: success() || failure()
         run: node scripts/test-signature-ui.cjs
@@ -109,6 +125,15 @@ jobs:
       - name: scripts/test-privacy-backup.cjs
         if: success() || failure()
         run: node scripts/test-privacy-backup.cjs
+      - name: PWA share target and daily review integration
+        if: success() || failure()
+        run: node scripts/test-share-inbox.cjs
+      - name: Daily review reconciliation UI
+        if: success() || failure()
+        run: node scripts/test-daily-review-ui.cjs
+      - name: Daily review offline PWA
+        if: success() || failure()
+        run: node scripts/test-daily-review-offline.cjs
       - name: FGH offline end-to-end journey
         if: success() || failure()
         run: node scripts/test-fgh-integration.cjs

@@ -4,7 +4,6 @@ import { firstBudget } from '../features/first-budget.js';
 import { mountPurchase } from '../features/purchase.js';
 import { balanceTrend } from '../ui/widgets.js';
 import { familySnapshot } from '../features/giving.js';
-import { allocation } from '../ui/allocation.js';
 import { validRule, calendarDate } from '../core/sanitize.js';
 import { getKV, workspaceKey } from '../core/db.js';
 import { hasAutomation, hasAdvisor, requiredPlan } from '../config/edition.js';
@@ -17,15 +16,16 @@ import { telegramAvailabilityText } from '../features/telegram.js';
 import { advisorCard, bindAdvisor } from '../features/advisor.js';
 // Beranda (home) page.
 import { lang, locale, t as tr } from '../core/i18n.js';
-import { walletIcon, shiftDay, daysInMonth, money, monthName, shiftMonth, today, isHidden, toggleHidden, compact } from '../core/format.js';
+import { avText, shiftDay, daysInMonth, money, monthName, shiftMonth, today, isHidden, toggleHidden, compact } from '../core/format.js';
 import { periodFor } from '../core/periods.js';
 import { allWallets, isExpense, isIncome, monthStats, privateEntry, saveSettings, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { alertMonth, alertRows, rowName } from '../features/budget-alerts.js';
 import { budgetRowHtml, budgetRows, groupRows, groupType, groupItems } from '../features/budget-model.js';
-import { healthCard, emergencyWallets } from '../features/health.js';
+import { emergencyWallets } from '../features/health.js';
 import { habitCard, quickTemplates } from '../features/habit.js';
 import { recordedDailyExpenses } from '../features/weekly-review.js';
+import { dailyReviewCard, mountDailyReview } from '../features/daily-review-ui.js';
 import { tracking, zakatCard } from '../features/zakat.js';
 import { homeGiving } from '../features/giving.js';
 import { openTxSheet } from './transaction-form.js';
@@ -85,8 +85,8 @@ const local = (id,en)=>lang==='en'?en:id;
 const spendDate = date=>new Date(date+'T12:00:00').toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'});
 function homeCapture(){
   const quick=(!isHidden()&&!state.sharedWorkspace&&!state.privateWallets.length&&!state.items.some(t=>t.privacy==='private'))?quickTemplates(2):[];
-  return `<section class="home-capture"><label for="home-capture-input">${local('Catat transaksi sekarang','Record a transaction now')}</label><form id="home-capture-form"><input id="home-capture-input" type="text" aria-label="${local('Catatan dan nominal','Note and amount')}" maxlength="500" autocomplete="off" enterkeyhint="go" placeholder="${local('Mis. kopi 25rb, roti 18rb','E.g. coffee 25k, bread 18k')}"><button type="submit" class="btn primary" aria-label="${local('Periksa transaksi','Review transactions')}">${ic('right')}</button></form>
-  <small>${local('Draf lokal, tanpa AI. Periksa sebelum disimpan.','Local drafts, no AI. Review before saving.')}</small>
+  return `<section class="home-capture"><label for="home-capture-input">${local('Catat cepat','Quick entry')}</label><form id="home-capture-form"><input id="home-capture-input" type="text" aria-label="${local('Catatan dan nominal','Note and amount')}" maxlength="500" autocomplete="off" enterkeyhint="go" placeholder="${local('Mis. kopi 25rb, roti 18rb','E.g. coffee 25k, bread 18k')}"><button type="submit" class="btn primary" aria-label="${local('Periksa transaksi','Review transactions')}"><span>${local('Periksa','Review')}</span>${ic('right')}</button></form>
+  <small>${local('Draf lokal · periksa sebelum simpan','Local draft · review before saving')}</small>
   ${quick.length?`<div class="home-capture-chips" aria-label="${local('Sering dicatat','Frequently recorded')}">${quick.map((q,i)=>`<button type="button" class="chip" data-home-template="${i}">${esc(tr(q.subcategory||q.category))} <b>${money(q.amount)}</b></button>`).join('')}</div>`:''}</section>`;
 }
 function bindCapture(card){
@@ -159,7 +159,8 @@ async function mountSafeSpend(page){
     debtPlan:state.budgetDebtPlans[month]||0,plannedFunds:state.budgetFunds[month]??null,goals:state.goals,
     protectedWallets:emergencyWallets(),privateWallets:state.privateWallets,sharedWorkspace:state.sharedWorkspace,rules});
   const priorityCount=mountDecisions(page,date,rules,plan)||0;
-  const disclaimer=`<p class="safe-spend-note">${local('Estimasi dari data tercatat, bukan jaminan. Cek saldo dan tagihan yang belum tercatat sebelum belanja. Pemasukan mendatang tidak diasumsikan tersedia.', 'An estimate from recorded data, not a guarantee. Check balances and unrecorded bills before spending. Future income is not assumed available.')}</p>`;
+  const disclaimerText=local('Cek saldo dan tagihan yang belum tercatat sebelum belanja. Pemasukan mendatang tidak diasumsikan tersedia.','Check balances and unrecorded bills before spending. Future income is not assumed available.');
+  const disclaimer=`<p class="safe-spend-note">${ic('info')}<span>${local('Estimasi dari data tercatat, bukan jaminan.','Estimate from recorded data, not a guarantee.')}</span></p>`;
   if(plan.status!=='ready'){
     const msg={
       budget:local('Buat anggaran belanja bulan ini dulu.',"Set this month's spending budget first."),
@@ -189,10 +190,10 @@ async function mountSafeSpend(page){
   const basis=equal?local('Saldo setelah komitmen dan sisa anggaran sama','Balance after commitments and budget remaining are equal')
     :budgetLeft<cashLeft?local('Sisa anggaran lebih kecil daripada saldo setelah komitmen','Budget remaining is lower than the balance after commitments')
     :local('Saldo setelah komitmen lebih kecil daripada sisa anggaran','Balance after commitments is lower than budget remaining');
-  const billNotice=plan.bills===0?`<div class="safe-spend-bill-hint"><div><b>${local('Belum ada tagihan tercatat untuk dicadangkan','No recorded upcoming bills to reserve')}</b><small>${local('Bukan berarti tidak ada tagihan. Catat tagihan sebelum mengandalkan estimasi.','This does not mean there are no bills. Record them before relying on this estimate.')}</small></div><button class="btn soft" type="button" id="safe-spend-add-bill">${ic('plus')}${local('Tambah tagihan','Add bill')}</button></div>`:'';
-  body.innerHTML=`${period}
+  const billNotice=plan.bills===0?`<div class="safe-spend-bill-hint"><div><b>${local('Belum ada tagihan tercatat','No upcoming bills recorded')}</b><small>${local('Bukan berarti tidak ada tagihan.','This does not mean there are no bills.')}</small></div><button class="btn soft" type="button" id="safe-spend-add-bill">${ic('plus')}${local('Tambah tagihan','Add bill')}</button></div>`:'';
+  body.innerHTML=`
     <div class="safe-spend-result-panel"><div class="safe-spend-status-line"><span class="safe-spend-status">${ic(plan.daily>0?'calc':'alert')}${badge}</span>${priorityCount?`<button class="decision-jump" type="button" data-decision-priority>${priorityCount} ${local('perlu ditinjau','to review')} ${ic('right')}</button>`:''}</div>
-    <div class="safe-spend-result"><strong id="safe-spend-amount">${money(plan.daily)}</strong><span>/ ${local('hari','day')}</span></div></div>
+    <div class="safe-spend-result"><strong id="safe-spend-amount">${money(plan.daily)}</strong><span>/ ${local('hari','day')}</span></div>${period}${disclaimer}</div>
     ${homeCapture()}
     ${plan.bills>0?`<a href="#automation" class="safe-spend-commitment">${ic('clock')} ${local('Tagihan tercatat','Recorded bills')} <b>${money(plan.bills)}</b>${ic('right')}</a>`:''}
     ${billNotice}
@@ -213,7 +214,7 @@ async function mountSafeSpend(page){
         line(local('Saldo setelah komitmen','Balance after commitments'),cashLeft)+line(local('Sisa batas anggaran belanja','Remaining spending budget ceiling'),budgetLeft)}
       </dl><small>${local('Mengambil batas terendah antara sisa saldo dan anggaran, lalu dibagi jumlah hari. Dompet dana darurat serta tujuan transfer tabungan yang dianggarkan tidak dihitung. Komitmen sejenis yang mungkin tumpang tindih memakai nilai terbesar.', 'Uses the lower of remaining cash and budget, divided by days. Emergency wallets and destinations of budgeted savings transfers are excluded. Potentially overlapping commitments of the same kind use the larger amount.')}</small>
       ${plan.crossMonth?`<small>${local('Jadwal melewati akhir bulan. Tidak menambahkan dana atau anggaran bulan depan; memakai sisa anggaran bulan ini sebagai batas konservatif.', "The cycle crosses month end. No next-month funds or budget are added; the current month's remaining budget acts as a conservative ceiling.")}</small>`:''}
-    </details>${cycleControl}</div>${links()}${disclaimer}`;
+    <small>${disclaimerText}</small></details>${cycleControl}</div>${links()}`;
   const addBill=card.querySelector('#safe-spend-add-bill');
   if(addBill)addBill.onclick=()=>{
     if(!card.isConnected||workspaceKey()!==workspace)return;
@@ -227,12 +228,13 @@ async function mountSafeSpend(page){
 // ---------- Decision centre: recorded activity, separate from future commitments ----------
 const decisionLedger=()=>state.items.filter(t=>!state.sharedWorkspace||!privateEntry(t));
 const shortDate=d=>new Date(d+'T12:00:00').toLocaleDateString(locale(),{day:'numeric',month:'short'});
-const maskedDecision=()=>`<p class="decision-note">${local('Nominal dan rincian disembunyikan. Gunakan tombol mata untuk melihat kembali.','Amounts and details are hidden. Use the eye button to reveal them.')}</p>`;
+const maskedDecision=()=>`<p class="decision-note">${local('Nominal dan rincian disembunyikan.','Amounts and details are hidden.')}</p>`;
 const decisionLink=(icon,title,detail,href,attrs='')=>`<a class="decision-row" href="${href}" ${attrs}><span class="decision-icon">${ic(icon)}</span><span><b>${title}</b><small>${detail}</small></span>${ic('right')}</a>`;
 const emptyDecision=(icon,title,description)=>`<div class="decision-empty">${ic(icon)}<div><b>${title}</b><p>${description}</p></div></div>`;
 function decisionPanels(){
   return `<aside class="home-today" aria-label="${local('Fokus keuangan','Financial focus')}">
     <section class="card decision-panel" id="home-priorities"><div class="card-head"><h2>${local('Perlu ditinjau','Needs attention')}</h2><span class="decision-count" aria-live="polite"></span></div><div class="decision-priority-body" aria-live="polite"><p class="decision-note">${local('Memeriksa catatanmu…','Checking your records…')}</p></div></section>
+    ${recentDecisionCard()}
     <section class="card decision-panel" id="home-timeline"><div class="card-head"><h2>${local('Komitmen terdekat','Upcoming commitments')}</h2><a class="link" href="#summary">${local('Kalender','Calendar')}</a></div><div class="decision-timeline-body"><p class="decision-note">${local('Memeriksa tanggal…','Checking dates…')}</p></div></section>
   </aside>`;
 }
@@ -292,12 +294,12 @@ function mountDecisions(page,date,rules,plan){
     const due=o.kind!=='future'&&o.date<=date?`<em class="decision-due">${local('Tenggat perlu ditinjau','Due date to review')}</em>`:'';
     return `<a class="timeline-row" href="${href}" ${attr}><time datetime="${o.date}">${esc(shortDate(o.date))}</time><span><b>${esc(o.name||kind[o.kind])}</b><small>${kind[o.kind]}${due}</small></span><strong>${money(o.amount)}</strong>${ic('right')}</a>`;
   });
-  timeline.innerHTML=`<p class="decision-note">${local('7 hari termasuk hari ini, serta tenggat lama yang masih tercatat.','7 days including today, plus older recorded due dates.')} · ${shortDate(date)}–${shortDate(through)}</p>
-    ${rows.length?`<div class="timeline-list">${rows.join('')}</div>`:emptyDecision('calendar',local('Belum ada komitmen tercatat','No commitments recorded'),local('Catat tagihan mendatang agar tanggalnya mudah ditinjau.','Record future-dated bills so they are easy to review.'))}
+  timeline.innerHTML=`<p class="decision-note">${local('7 hari ke depan + tenggat lama','Next 7 days + past due dates')} · ${shortDate(date)}–${shortDate(through)}</p>
+    ${rows.length?`<div class="timeline-list">${rows.join('')}</div>`:emptyDecision('calendar',local('Belum ada komitmen tercatat','No commitments recorded'),local('Tambahkan jadwal tagihan.','Add a bill schedule.'))}
     ${obligations.length>3?`<p class="decision-note">${obligations.length-3} ${local('catatan lainnya. Lihat transaksi, aset, atau otomasi.','more records. See transactions, assets or automation.')}</p>`:''}
     ${rules===null?`<p class="decision-note">${local('Jadwal berulang belum dapat dibaca.','Recurring schedules could not be read.')}</p>`:''}
     <div class="timeline-footer"><button class="btn soft" type="button" data-decision-add>${ic('plus')} ${local('Catat tagihan','Record a bill')}</button>${(demo||hasAutomation)?`<a href="#automation" class="link">${local('Otomasi','Automation')}</a>`:''}</div>
-    <small class="decision-note">${local('Rencana, bukan saldo pasti. Komitmen terkait bisa merujuk pada kewajiban yang sama.','Planned records, not a guaranteed balance. Related commitments can refer to the same obligation.')}</small>`;
+    <details class="visual-info"><summary>${ic('info')}${local('Tentang komitmen','About commitments')}</summary><small class="decision-note">${local('Rencana, bukan saldo pasti. Komitmen terkait bisa merujuk pada kewajiban yang sama.','Planned records, not a guaranteed balance. Related commitments can refer to the same obligation.')}</small></details>`;
   return attention.length;
 }
 function recordedHistory(date,ledger){
@@ -319,16 +321,19 @@ function recordedMonth(date,ledger){
   const previous=elapsed<=daysInMonth(prev)?ledger.filter(t=>t.date.startsWith(prev)&&t.date<=prevThrough&&isExpense(t)):[];
   const prevExpense=previous.reduce((sum,t)=>sum+t.amount,0);
   const comparison=current.some(isExpense)&&previous.length&&prevExpense>0
-    ?`<p class="month-comparison">${local('Pengeluaran s.d. hari yang sama bulan lalu','Expenses through the same day last month')}: <b>${money(prevExpense)}</b><br>${local('Selisih tercatat','Recorded difference')}: <b>${money(expense-prevExpense,{sign:true})}</b></p>`
-    :`<p class="decision-note">${local('Belum cukup catatan periode yang setara untuk membandingkan belanja.','Not enough records in equivalent periods to compare spending.')}</p>`;
+    ?`<p class="month-comparison">${local('Bulan lalu (hari setara)','Last month (same days)')}: <b>${money(prevExpense)}</b><br>${local('Selisih tercatat','Recorded difference')}: <b>${money(expense-prevExpense,{sign:true})}</b></p>`
+    :`<p class="decision-note">${local('Data pembanding belum cukup.','Not enough comparable data.')}</p>`;
   return `<p class="decision-note">${esc(monthName(ym))} · ${local('s.d.','through')} ${esc(shortDate(date))}</p><div class="month-recorded-list">${line(local('Pemasukan','Income'),income)}${line(local('Pengeluaran','Expenses'),expense)}${line(local('Arus kas bersih','Net cash flow'),income-expense)}</div>${comparison}`;
 }
+function recentDecisionCard(){
+  const date=today(),recent=decisionLedger().filter(t=>t.date<=date).slice(0,3);
+  return `<section class="card decision-panel" id="home-recent"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>${isHidden()?maskedDecision():recent.length?`<div class="tx-list">${recent.map(txRow).join('')}</div>`:`<p class="decision-note">${local('Belum ada transaksi yang tercatat s.d. hari ini.','No transactions recorded through today.')}</p>`}</section>`;
+}
 function supportingDecisions(){
-  const ledger=decisionLedger(),date=today(),recent=ledger.filter(t=>t.date<=date).slice(0,3);
+  const ledger=decisionLedger(),date=today();
   return `<div class="home-support-grid">
     <section class="card decision-panel" id="home-history"><div class="card-head"><h2>${local('Belanja 7 hari terakhir','Last 7 days of spending')}</h2><a href="#tx" data-decision-from="${shiftDay(date,-6)}" data-decision-date="${date}" data-decision-type="expense" class="link">${local('Detail','Details')}</a></div>${recordedHistory(date,ledger)}</section>
     <section class="card decision-panel" id="home-month-recorded"><div class="card-head"><h2>${local('Arus kas tercatat','Recorded cash flow')}</h2><a href="#reports" class="link">${tr('Laporan')}</a></div>${recordedMonth(date,ledger)}</section>
-    <section class="card decision-panel" id="home-recent"><div class="card-head"><h2>${tr('Transaksi terakhir')}</h2><a class="link" href="#tx">${tr('Lihat semua')}</a></div>${isHidden()?maskedDecision():recent.length?`<div class="tx-list">${recent.map(txRow).join('')}</div>`:`<p class="decision-note">${local('Belum ada transaksi yang tercatat s.d. hari ini.','No transactions recorded through today.')}</p>`}</section>
   </div>`;
 }
 const decisionBindings=new WeakMap();
@@ -366,7 +371,7 @@ function bindQuick(page) {
 export function renderHome(page) {
   if (!state.items.length) {
     const month = alertMonth();
-    page.innerHTML = `${safeSpendCard()}<section class="card first-entry">
+    page.innerHTML = `${safeSpendCard()}${dailyReviewCard()}<section class="card first-entry">
       <div class="start-logo"><img src="assets/icons/icon-192.png" alt="" width="34" height="34">Ragad</div>
       <h2>${tr('Catat transaksi pertama')}</h2>
       <p class="muted">${lang === 'en' ? 'Choose income or an expense, then enter the amount. You can set a budget later.' : 'Pilih pemasukan atau pengeluaran, lalu isi nominalnya. Anggaran bisa diatur nanti.'}</p>
@@ -379,6 +384,7 @@ export function renderHome(page) {
     $('#first-wallet', page).onclick = () => import('./assets-sheets.js').then(m => m.openWalletSheet());
     bindQuick(page);
     mountSafeSpend(page);
+    mountDailyReview(page,{viewDay:date=>{resetFilter();Object.assign(state.filter,{from:date,to:date});state.txView="list";location.hash="tx";},addDay:date=>openTxSheet(null,{date})});
     firstBudget(page, month);
     mountPurchase(page, month, openTxSheet);
     return;
@@ -398,6 +404,7 @@ export function renderHome(page) {
 
   page.innerHTML = `
     <div class="home-decision-grid">${safeSpendCard()}${decisionPanels()}</div>
+    ${dailyReviewCard()}
     ${supportingDecisions()}
     <p class="decision-context-note">${!isHidden()&&decisionLedger().some(t=>t.date>today())?local('Ringkasan buku di bawah mencakup transaksi bertanggal mendatang, berbeda dari arus kas tercatat s.d. hari ini.','The ledger summary below includes future-dated transactions, unlike recorded cash flow through today.'):local('Ringkasan saldo buku dan anggaran tersimpan.','Ledger balance and saved budget summary.')}</p>
     <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
@@ -405,14 +412,13 @@ export function renderHome(page) {
       <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>${tr('Zakat & Kebaikan')}</b><small>${status}</small></span>${ic("right")}</a></div>
       ${familySnapshot(ym, s)}
       <button type="button" id="week-review-open" class="card review-link week-review-link">${ic('calendar')}<span><b>${lang === 'en' ? 'Weekly financial review' : 'Review keuangan mingguan'}</b><small>${lang === 'en' ? 'See spending and your next steps' : 'Lihat belanja dan langkah berikutnya'}</small></span>${ic('right')}</button>
-      ${allocation(s.items)}
 
       ${moduleLauncher()}
     </div>
     <section class="card wallet-view view-content">
       <div class="card-head"><h2>${tr('Dompet')} · ${wallets.length}</h2><a class="link" href="#wallets">${tr('Kelola')} →</a></div>
       <div class="wallet-grid">${wallets.map(([w, v]) => `<a href="#tx" data-wallet="${esc(w)}">
-        <span class="wallet-badge">${walletIcon(w)}</span><span>${esc(w)}<b class="${v < 0 ? 'neg' : ''}">${money(v)}</b></span>${ic('right')}
+        <span class="wallet-badge">${avText(w,true)}</span><span>${esc(w)}<b class="${v < 0 ? 'neg' : ''}">${money(v)}</b></span>${ic('right')}
       </a>`).join('')}</div>
     </section>
     <div class="view-content analysis-view">
@@ -426,11 +432,10 @@ export function renderHome(page) {
       p: `<b>${Math.abs(Math.round(change * 100))}%</b>`, avg: `<b>${money(avg)}</b>`,
     })}</p></div>` : ''}
     ${(() => {
-      const health = healthCard(periodFor('month', ym), true);
       const donut = donutCard(s.items.filter(isExpense), 'Pengeluaran bulan ini', 'subcategory', periodFor('month', ym));
       const bud = `<div class="card"><div class="card-head"><h2>${tr('Anggaran')}</h2><a class="link" href="#budgets">${tr(budgets.length ? 'Kelola' : 'Atur')}</a></div>
         ${budgets.length ? budgets.map(budgetRowHtml).join('') : `<p class="muted small">${tr('Belum ada anggaran. Atur batas belanja bulanan per kategori supaya pengeluaran lebih terkendali.')}</p>`}</div>`;
-      return `<div class="chart-pair">${donut}${bud}</div>${health}`;
+      return `<div class="chart-pair">${donut}${bud}</div>`;
     })()}
     </div>
     <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}<div>${zakat}${charity?homeGiving():''}</div></div>`;
@@ -446,6 +451,7 @@ export function renderHome(page) {
     resetFilter(); const now = today(); Object.assign(state.filter, {from:shiftDay(now,-6), to:now});
   }));
   mountSafeSpend(page);
+  mountDailyReview(page,{viewDay:date=>{resetFilter();Object.assign(state.filter,{from:date,to:date});state.txView="list";location.hash="tx";},addDay:date=>openTxSheet(null,{date})});
   firstBudget(page, ym);
   mountPurchase(page, ym, openTxSheet);
   bindDecisions(page);

@@ -29,7 +29,7 @@ const before=process.argv.includes('--before'),shots=process.env.RAGAD_G_SHOTS,s
    await p.addInitScript(({lang,version})=>{localStorage.setItem('lang',lang);localStorage.setItem('welcomeSkip','1');localStorage.setItem('ragad:release:/',version)},{lang,version});
    const shot=async(name)=>{if(shots){fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:path.join(shots,(before?'before':'after')+'-'+name+'-'+width+'-'+lang+'.png'),fullPage:true,animations:'disabled'});}};
    const go=async(route,selector)=>{await p.evaluate(r=>location.hash=r,route);await p.locator(selector).waitFor({state:'attached'});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));};
-   await p.goto(origin+'/index.html#tx');if(await p.locator('#wl-skip').isVisible())await p.locator('#wl-skip').click();await p.locator('#tx-quick').waitFor();
+   await p.goto(origin+'/index.html#tx');if(await p.locator('#wl-skip').isVisible())await p.locator('#wl-skip').click();await p.locator(before?'#tx-quick':'#tx-inbox-open').waitFor();
    await shot('tx');await go('data','#file');await shot('import');
    if(!before){
     await p.locator('#import-format').selectOption('bank');await p.locator('#bank-wallet').fill('Fixture bank');
@@ -58,7 +58,7 @@ const before=process.argv.includes('--before'),shots=process.env.RAGAD_G_SHOTS,s
     await p.locator('#import-format').selectOption('native');await upload('native.csv',native);assert.deepEqual(await count(),{state:2,db:2});
     await p.evaluate(()=>app.db.useNamespace('batch-g-other'));await p.locator('#import-save').click();await p.waitForFunction(()=>document.querySelector('#istatus').textContent.length>0);assert.equal((await count()).db,0);await p.evaluate(()=>app.db.useNamespace(''));assert.deepEqual(await count(),{state:2,db:2});
     // Leaving the route clears draft; return is not auto-committed.
-    await go('tx','#tx-quick');await p.locator('#tx-inbox-scan').click();await p.locator('#rscan').waitFor();await p.locator('#rscan [data-close]').click();
+    await go('tx','#tx-inbox-open');await p.locator('#tx-inbox-open').click();await p.locator('#tx-inbox-scan').click();await p.locator('#rscan').waitFor();await p.locator('#rscan [data-close]').click();
     await go('data','#file');assert.ok(await p.locator('#import-review').isHidden());assert.deepEqual(await count(),{state:2,db:2});
     await upload('native.csv',native);await ctx.setOffline(true);await p.locator('#import-save').evaluate(b=>{b.click();b.click();});await p.waitForFunction(()=>app.state.items.length===3);assert.deepEqual(await count(),{state:3,db:3});await ctx.setOffline(false);
     // Replace confirmation remains separate and can be cancelled.
@@ -73,8 +73,8 @@ const before=process.argv.includes('--before'),shots=process.env.RAGAD_G_SHOTS,s
     await p.locator('#bank-ack').check();await p.evaluate(()=>app.state.privateWallets.push('Shared'));await p.locator('#import-save').click();
     await p.waitForFunction(()=>document.querySelector('#istatus').querySelector('.neg'));assert.equal((await count()).db,0);
     await p.evaluate(()=>{app.db.useNamespace('');app.state.sharedWorkspace=false;app.state.privateWallets=[];app.render();});assert.deepEqual(await count(),{state:3,db:3});
-    await go('tx','#tx-quick');await shot('tx-complete');
-    await p.goto(origin+'/index.html?demo=1#tx');await p.locator('#tx-inbox-scan').waitFor();assert.ok(await p.locator('#tx-inbox-scan').isDisabled());
+    await go('tx','#tx-inbox-open');await shot('tx-complete');
+    await p.goto(origin+'/index.html?demo=1#tx');await p.locator('#tx-inbox-open').click();await p.locator('#tx-inbox-scan').waitFor();await p.locator('[data-inbox-close]').click();assert.ok(await p.locator('#tx-inbox-scan').isDisabled());
     await go('data','#import-format');assert.ok(await p.locator('#import-format').isDisabled());assert.ok(await p.locator('#file').isDisabled());
 
    }

@@ -198,3 +198,117 @@ button.perf-row:hover { background: var(--surface-2); }
   :root:is([data-route="assets"],[data-route="wallets"]) .asset-cards .wallet-card .val { grid-column:2; align-items:flex-start; white-space:normal; overflow-wrap:anywhere; font-size:15px; }
   :root:is([data-route="assets"],[data-route="wallets"]) .asset-cards .sub-head > * { overflow-wrap:anywhere; white-space:normal; }
 }
+
+/* Overview/report visual-first: keep all selectors route-scoped. */
+:root[data-route="summary"] #page .summary-layout { gap:14px; }
+:root[data-route="summary"] #page .wallet-stack { grid-template-columns:minmax(0,1fr); gap:9px; }
+:root[data-route="summary"] #page .wallet-stack header { margin-bottom:2px; }
+:root[data-route="summary"] #page .wallet-select[data-index="-1"] {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:10px; justify-items:start; padding:16px 18px;
+  border:1px solid #ffffff26; border-radius:18px; color:white;
+  background:radial-gradient(ellipse at right top,#ffffff14,transparent 65%),linear-gradient(120deg,var(--hero-1),var(--hero-2));
+  box-shadow:none; min-height:100px; text-align:left;
+}
+:root[data-route="summary"] #page .wallet-select[data-index="-1"] .wallet-total-label { display:flex; align-items:center; gap:7px; width:100%; font-size:13px; color:#e4f1e9; }
+:root[data-route="summary"] #page .wallet-total-label>span { min-width:0; flex:1; }
+:root[data-route="summary"] #page .wallet-total-label>i { width:30px; height:30px; background:#ffffff20; color:#fff; border-radius:10px; }
+:root[data-route="summary"] #page .wallet-total-label>i svg { width:16px; height:16px; }
+:root[data-route="summary"] #page .wallet-select[data-index="-1"] .wallet-total-amount { display:block; color:#fff; font-size:clamp(26px,3.1vw,36px); line-height:1.1; letter-spacing:-.04em; font-weight:750; white-space:normal; overflow-wrap:anywhere; }
+:root[data-route="summary"] #page .wallet-total-foot { display:flex; width:100%; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+:root[data-route="summary"] #page .wallet-total-foot small { display:block; color:#dcece3; font-size:12px; }
+:root[data-route="summary"] #page .wallet-total-foot .wallet-reset { display:inline-flex; min-height:24px; align-items:center; gap:3px; font-weight:700; color:#fff; }
+:root[data-route="summary"] #page .wallet-reset svg { width:15px; height:15px; }
+:root[data-route="summary"] #page .wallet-filter-list { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--surface); }
+:root[data-route="summary"] #page .wallet-filter-list .wallet-select {
+  display:grid; grid-template-columns:32px minmax(0,1fr) minmax(0,auto); gap:9px; align-items:center;
+  min-height:54px; padding:10px 12px; border:0; border-radius:0; background:transparent; box-shadow:none; font-size:13px;
+}
+:root[data-route="summary"] #page .wallet-filter-list .wallet-select + .wallet-select { border-top:1px solid var(--line); }
+:root[data-route="summary"] #page .wallet-filter-list .wallet-select i { width:32px; height:32px; border-radius:10px; }
+:root[data-route="summary"] #page .wallet-filter-list .wallet-select i svg { width:18px; height:18px; }
+:root[data-route="summary"] #page .wallet-filter-list .wallet-select span { min-width:0; overflow-wrap:anywhere; }
+:root[data-route="summary"] #page .wallet-filter-list .wallet-select b { min-width:0; font-size:13px; text-align:right; white-space:normal; overflow-wrap:anywhere; }
+:root[data-route="summary"] #page .wallet-filter-list .wallet-select[aria-pressed="true"] { background:var(--primary-soft); box-shadow:inset 3px 0 var(--primary); }
+:root[data-route="summary"] #page .wallet-filter-list .wallet-select:focus-visible { outline-offset:-3px; position:relative; z-index:1; }
+:root[data-route="summary"] #page .wallet-stack .summary-health { padding:12px; }
+:root[data-route="summary"] #page .summary-help, :root[data-route="reports"] #page .report-info { min-width:0; color:var(--muted); font-size:12px; }
+:root[data-route="summary"] #page .summary-help summary, :root[data-route="reports"] #page .report-info summary { display:flex; list-style:none; cursor:pointer; min-height:44px; align-items:center; gap:6px; font-weight:650; text-align:left; }
+:root[data-route="summary"] #page .summary-help summary::-webkit-details-marker, :root[data-route="reports"] #page .report-info summary::-webkit-details-marker { display:none; }
+:root[data-route="summary"] #page .summary-help summary svg, :root[data-route="reports"] #page .report-info summary svg { width:16px; height:16px; flex:none; }
+:root[data-route="summary"] #page .summary-help summary svg:last-child, :root[data-route="reports"] #page .report-info summary svg:last-child { margin-left:auto; transition:transform .2s ease-out; }
+:root[data-route="summary"] #page .summary-help[open] summary svg:last-child, :root[data-route="reports"] #page .report-info[open] summary svg:last-child { transform:rotate(180deg); }
+:root[data-route="summary"] #page .summary-help p, :root[data-route="reports"] #page .report-info p { margin:0 0 10px; line-height:1.5; }
+:root[data-route="summary"] #page .cash-calendar { padding:16px; }
+:root[data-route="summary"] #page .cash-calendar .cal-stats { gap:8px; margin:12px 0 15px; grid-template-columns:minmax(0,1.45fr) repeat(2,minmax(0,1fr)); }
+:root[data-route="summary"] #page .cal-stats>div { min-width:0; background:var(--surface-2); border-radius:12px; padding:12px; }
+:root[data-route="summary"] #page .cal-stats .cal-total { background:var(--primary-soft); color:var(--muted); }
+:root[data-route="summary"] #page .cal-stats .cal-total b { color:var(--primary); font-size:clamp(20px,2.2vw,27px); line-height:1.2; }
+:root[data-route="summary"] #page .cal-stats b { margin-bottom:0; white-space:normal; overflow-wrap:anywhere; }
+:root[data-route="summary"] #page .calendar-footer { display:flex; gap:4px 10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+:root[data-route="summary"] #page .calendar-scale { display:inline-flex; align-items:center; gap:4px; color:var(--muted); font-size:11px; }
+:root[data-route="summary"] #page .calendar-scale i { width:12px; height:12px; border-radius:3px; }
+:root[data-route="summary"] #page .calendar-footer .summary-help[open] { width:100%; }
+:root[data-route="summary"] #page .calendar-transactions .card-head { margin-bottom:10px; }
+:root[data-route="summary"] #page .calendar-transactions #more-rows { margin-top:10px; }
+:root[data-route="reports"] #page .report-overview { gap:12px; }
+:root[data-route="reports"] #page .flow-hero { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:18px 22px; align-items:center; }
+:root[data-route="reports"] #page .flow-primary { min-width:0; }
+:root[data-route="reports"] #page .flow-hero .big { font-size:clamp(29px,4.2vw,42px); font-weight:750; margin:3px 0 6px; }
+:root[data-route="reports"] #page .report-range-note { font-size:11px; line-height:1.35; color:#e4f1e9; overflow-wrap:anywhere; }
+:root[data-route="reports"] #page .flow-values { margin-top:0; gap:8px; min-width:0; }
+:root[data-route="reports"] #page .flow-values button { padding:12px; gap:6px; border:1px solid #ffffff12; border-radius:14px; }
+:root[data-route="reports"] #page .flow-values .flow-label { display:flex; align-items:center; min-width:0; gap:5px; font-size:13px; }
+:root[data-route="reports"] #page .flow-values svg { width:16px; height:16px; flex:none; }
+:root[data-route="reports"] #page .flow-values strong { font-size:clamp(16px,2.2vw,23px); line-height:1.2; }
+:root[data-route="reports"] #page .flow-values .delta { font-size:12px; }
+:root[data-route="reports"] #page .flow-metrics { gap:12px; padding:12px 16px; }
+:root[data-route="reports"] #page .flow-metrics>div { min-width:0; }
+:root[data-route="reports"] #page .flow-metrics span { display:flex; align-items:center; gap:5px; line-height:1.25; font-size:12px; }
+:root[data-route="reports"] #page .flow-metrics svg { flex:none; width:15px; height:15px; color:var(--primary); }
+:root[data-route="reports"] #page .flow-metrics b { display:block; margin-top:4px; line-height:1.2; }
+:root[data-route="reports"] #page .report-overview .chart-pair { gap:12px; }
+:root[data-route="reports"] #page .report-overview .chart-pair>.card { padding:16px; border-radius:18px; }
+:root[data-route="reports"] #page .report-chart-caption { color:var(--text); font-size:12px; font-weight:550; margin:0 0 10px; }
+:root[data-route="reports"] #page .report-axis { margin-bottom:4px; font-size:11px; }
+:root[data-route="reports"] #page .report-axis-hint { font-size:11px; }
+:root[data-route="reports"] #page .report-chart-scroll { background:var(--surface-2); margin:2px 0; border-radius:12px; padding-top:8px; }
+:root[data-route="reports"] #page .report-info { border-top:1px solid var(--line); margin-top:10px; }
+:root[data-route="reports"] #page .donut-card .legend .pc { font-weight:700; color:var(--text); }
+:root[data-route="reports"] #page .donut-card .chart-hint { margin-top:8px; font-size:11px; }
+@media(min-width:1050px) {
+  :root[data-route="reports"] #page .flow-hero { grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr); gap:20px; }
+}
+@media(max-width:600px) {
+  :root[data-route="summary"] #page .summary-controls { display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:6px; align-items:center; }
+  :root[data-route="summary"] #page #summary-add { width:44px; min-width:44px; height:44px; padding:0; justify-content:center; margin-left:0; }
+  :root[data-route="summary"] #page #summary-add span { position:absolute; clip:rect(0,0,0,0); width:1px; height:1px; overflow:hidden; }
+  :root[data-route="summary"] #page .wallet-select[data-index="-1"] { padding:12px 16px; gap:6px; }
+  :root[data-route="summary"] #page .wallet-filter-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  :root[data-route="summary"] #page .wallet-filter-list .wallet-select {
+    grid-template-columns:30px minmax(0,1fr); gap:2px 7px; min-height:60px; padding:8px 9px;
+  }
+  :root[data-route="summary"] #page .wallet-filter-list .wallet-select + .wallet-select { border-top:0; }
+  :root[data-route="summary"] #page .wallet-filter-list .wallet-select:nth-child(even) { border-left:1px solid var(--line); }
+  :root[data-route="summary"] #page .wallet-filter-list .wallet-select:nth-child(n+3) { border-top:1px solid var(--line); }
+  :root[data-route="summary"] #page .wallet-filter-list .wallet-select i { grid-row:1/3; width:30px; height:30px; }
+  :root[data-route="summary"] #page .wallet-filter-list .wallet-select b { grid-column:2; text-align:left; }
+  :root[data-route="summary"] #page .wallet-stack .summary-help summary { min-height:44px; }
+  :root[data-route="summary"] #page .wallet-stack .summary-help { margin-block:-5px; }
+  :root[data-route="summary"] #page .cash-calendar { padding:14px; }
+  :root[data-route="summary"] #page .cash-calendar .cal-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:10px 0 12px; }
+  :root[data-route="summary"] #page .cash-calendar .cal-total { grid-column:1/-1; padding:10px 12px; }
+  :root[data-route="summary"] #page .cash-calendar .cal-stats>div { padding:8px 10px; }
+  :root[data-route="summary"] #page .cash-calendar .cal-stats b { font-size:15px; }
+  :root[data-route="summary"] #page .cash-calendar .cal-stats .cal-total b { font-size:23px; }
+  :root[data-route="reports"] #page .flow-hero { padding:15px; gap:12px; }
+  :root[data-route="reports"] #page .flow-values button { padding:10px; }
+  :root[data-route="reports"] #page .flow-values .flow-label { font-size:12px; }
+  :root[data-route="reports"] #page .flow-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 12px; padding:12px; }
+  :root[data-route="reports"] #page .flow-metrics>div { display:block; }
+  :root[data-route="reports"] #page .flow-metrics>div+div { padding-left:0; border:0; }
+  :root[data-route="reports"] #page .flow-metrics>div:last-child { display:flex; align-items:center; justify-content:space-between; gap:8px; grid-column:1/-1; padding-top:8px; border-top:1px solid var(--line); }
+  :root[data-route="reports"] #page .flow-metrics>div:last-child b { margin-top:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  :root[data-route="summary"] #page .summary-help summary svg, :root[data-route="reports"] #page .report-info summary svg { transition:none; }
+}

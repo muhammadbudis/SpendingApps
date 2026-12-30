@@ -217,7 +217,7 @@ export function demoRouteInfo(route) {
   const plan=routePlan(route,'free');
   if(plan || route==='automation') {
     const tier=plan || 'Premium';
-    return {tier:tier.toLowerCase(),label:tier,plan:tier,description:copy('Jelajahi tampilan asli dengan data contoh. Akses penuh untuk catatan pribadi mengikuti paket; pembelian belum dibuka.','Explore the actual interface with sample data. Full access to personal records follows the plan; purchases are not open yet.')};
+    return {tier:tier.toLowerCase(),label:tier,plan:tier,description:copy('Data contoh. Akses nyata sesuai paket; pembelian belum dibuka.','Sample data. Actual access follows your plan; purchases are not open yet.')};
   }
   if(route==='data') return {tier:'preview',label:copy('Pratinjau','Preview'),description:copy('Tampilan asli impor, ekspor dan cadangan. Berkas nyata, pemulihan dan penghapusan data tidak diperbolehkan di demo.','Preview actual import, export and backup. Real files, restoration and data removal are not allowed in demo.')};
   return null;

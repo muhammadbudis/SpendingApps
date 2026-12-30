@@ -11,6 +11,7 @@ import { moneyInput, readMoney } from './goals.js';
 import { saveTx } from './transaction-form.js';
 import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
+import { financialLogo, financialPicker, bindFinancialPickers } from '../ui/financial-picker.js';
 import { antamPrice, DINAR_GRAMS, GOLD_TYPES, goldPrice, goldValue, KARAT } from '../services/gold.js';
 import { syncGold } from './assets.js';
 import { render, toast } from '../ui/shell.js';
@@ -26,7 +27,7 @@ export async function loanCashTx(x, amount, wallet, kind) {
     note: `${tr(kind === 'open' ? (debt ? 'Pinjam dari' : 'Pinjamkan ke') : (debt ? 'Bayar utang ke' : 'Terima bayaran dari'))} ${x.name}` });
 }
 export function walletPick(id, selected) {
-  return `<div class="hscroll" id="${id}"><button type="button" class="wpill" data-v="" aria-pressed="${!selected}">${tr('Tidak dicatat')}</button>${allWallets().map(([w]) => `<button type="button" class="wpill" data-v="${esc(w)}" aria-pressed="${selected === w}">${ic('wallet')}${esc(w)}</button>`).join('')}</div>`;
+  return `<div class="hscroll" id="${id}"><button type="button" class="wpill" data-v="" aria-pressed="${!selected}">${tr('Tidak dicatat')}</button>${allWallets().map(([w]) => `<button type="button" class="wpill" data-v="${esc(w)}" aria-pressed="${selected === w}">${financialLogo(w,ic('wallet'))}${esc(w)}</button>`).join('')}</div>`;
 }
 export function bindWalletPick(root, id, onPick) {
   $$(`#${id} .wpill`, root).forEach((b) => b.onclick = () => { $$(`#${id} .wpill`, root).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); onPick(b.dataset.v); });
@@ -116,7 +117,7 @@ export function openWalletActions(name) {
   const bal = allWallets().find(([w]) => w === name)?.[1] || 0;
   const canMakePrivate = cloud.isFamilyWorkspace() && !state.privateWallets.includes(name);
   sheet.innerHTML = `<form class="sheet-in" id="waf"><div class="grab"></div>
-    <div class="sheet-head"><h2>${esc(name)}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    <div class="sheet-head"><h2 class="financial-wallet-title">${financialLogo(name)}${esc(name)}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <p class="muted small">${tr('Saldo di aplikasi')}: <b style="color:var(--text)">${money(bal, { force: true })}</b></p>
     ${canMakePrivate ? `<label class="auto-copy"><span class="txt"><b>${tr('Jadikan dompet pribadi')}</b><small>${tr('Transaksi terdahulu di dompet ini juga akan dipindahkan ke ruang pribadi.')}</small></span><span class="switch"><input type="checkbox" id="wprivate"><i></i></span></label>` : ''}
     <label class="field"><span>${tr('Saldo sebenarnya sekarang')}</span><input id="wactual" inputmode="numeric" value="${num(Math.max(0, bal))}"></label>
@@ -209,12 +210,14 @@ export function openAssetSheet(x, startGroup = 'likuid', initialKind = '') {
     const ad = an?.date ? new Date(an.date + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : gd;
     sheet.innerHTML = `<form class="sheet-in" id="asf"><div class="grab"></div>
       <div class="sheet-head"><h2>${tr(x ? 'Ubah aset' : 'Tambah aset')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+      ${!x?`<button type="button" class="financial-direct-wallet" id="asset-add-account">${ic("wallet")}<span>Bank / e-wallet<small>${locale()==="en-GB"?"Record as a wallet":"Catat sebagai dompet"}</small></span>${ic("list")}</button>`:""}
       <div class="seg" id="agroup">${Object.entries(GROUPS).map(([g, l]) => `<button type="button" data-v="${g}" aria-pressed="${group === g}">${tr(l)}</button>`).join('')}</div>
       <p class="muted small">${tr(group === 'likuid' ? 'Aset likuid bisa dicairkan dengan cepat, misalnya deposito, emas, saham, reksa dana.' : 'Aset tetap dipakai jangka panjang dan tidak mudah dijual, misalnya rumah, tanah, kendaraan.')}</p>
       <div class="row">
         <label class="field"><span>${tr('Jenis')}</span><select id="akind">${ASSET_KINDS.filter(([, , g]) => g === group).map(([k, l]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${tr(l)}</option>`).join('')}</select></label>
         <label class="field"><span>${tr('Nama')}</span><input id="aname" value="${esc(name)}" placeholder="${tr(group === 'likuid' ? 'mis. Emas Antam 10 gr' : 'mis. Rumah Bekasi')}" autocomplete="off"></label>
       </div>
+      ${kind==="deposito"?financialPicker("aname",{banksOnly:true}):""}
       ${gold ? `<div class="gold-box">
         <div class="field"><span>${tr('Jenis emas')}</span><div class="seg" id="agtype">${GOLD_TYPES.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${gtype === k}">${tr(l)}</button>`).join('')}</div></div>
         ${dinar
@@ -240,6 +243,8 @@ export function openAssetSheet(x, startGroup = 'likuid', initialKind = '') {
       <p class="muted small" style="text-align:center">${tr('Nilai saat ini')}</p>`}
       <p class="error" id="aerr"></p>
       <div class="actions">${x ? `<button type="button" class="btn danger" id="adel">${ic('trash')}${tr('Hapus')}</button>` : ''}<button class="btn primary" type="submit">${tr('Simpan')}</button></div></form>`;
+    bindFinancialPickers(sheet);
+    $('#asset-add-account',sheet)?.addEventListener('click',()=>openWalletSheet());
     $('[data-close]', sheet).onclick = () => sheet.close();
     if ($('#aval', sheet)) moneyInput($('#aval', sheet));
     if ($('#ashop', sheet)) moneyInput($('#ashop', sheet));
@@ -330,11 +335,13 @@ export function openWalletSheet() {
   const familyWorkspace = cloud.isFamilyWorkspace();
   sheet.innerHTML = `<form class="sheet-in" id="wf"><div class="grab"></div>
     <div class="sheet-head"><h2>${tr('Tambah dompet')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
+    ${financialPicker("wname")}
     <label class="field"><span>${tr('Nama dompet')}</span><input id="wname" placeholder="${tr('mis. BRI, GoPay, Tabungan')}" autocomplete="off"></label>
     <label class="field"><span>${tr('Saldo awal (opsional)')}</span><input id="wbal" inputmode="numeric" placeholder="0" autocomplete="off"></label>
     ${familyWorkspace ? `<label class="auto-copy"><span class="txt"><b>${tr('Dompet pribadi')}</b><small>${tr('Dompet dan transaksi saldonya hanya terlihat oleh Anda.')}</small></span><span class="switch"><input type="checkbox" id="wprivate"><i></i></span></label>` : ''}
     <p class="error" id="werr"></p>
     <button class="btn primary block" type="submit">${tr('Simpan')}</button></form>`;
+  bindFinancialPickers(sheet);
   $('[data-close]', sheet).onclick = () => sheet.close();
   $('#wbal', sheet).oninput = (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? num(Number(d)) : ''; };
   $('#wf', sheet).onsubmit = async (e) => {
@@ -358,5 +365,5 @@ export function openWalletSheet() {
     render();
   };
   sheet.showModal();
-  $('#wname', sheet).focus();
+  $('.financial-picker summary', sheet).focus();
 }

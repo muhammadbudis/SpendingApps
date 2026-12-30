@@ -29,7 +29,7 @@ const server=http.createServer(preview), shots=process.env.RAGAD_ANALYSIS_SHOTS,
     assert.equal(await p.locator('.report-chart-scroll').count(),1);
     assert(await p.locator('.daily .dbar').first().evaluate(el=>el.getBoundingClientRect().width>=43));
     assert(await p.locator('.daily .dbar > small').first().isVisible());
-    assert.equal(await p.locator('.report-switch button').count(),5);
+    assert.equal(await p.locator('.report-switch button').count(),4);assert.equal(await p.locator('.health,.summary-health').count(),0);
     assert.match(await p.locator('.report-range-note').innerText(),lang==='en'?/Previous period/i:/Periode sebelumnya/i);
     await p.locator('[data-dday="'+largest.d+'"]').click();assert.match(await p.locator('.daily-sel').innerText(),new RegExp(String(largest.v).split('').join('[.,\\s]?')));
     await p.locator('[data-dgo="'+largest.d+'"]').click();await p.waitForURL('**#tx');assert.equal(await p.evaluate(()=>app.state.filter.from),largest.d);assert.equal(await p.evaluate(()=>app.state.filter.to),largest.d);
@@ -51,7 +51,11 @@ const server=http.createServer(preview), shots=process.env.RAGAD_ANALYSIS_SHOTS,
    assert.equal((await p.locator('.hero .big').innerText()).replace(/\D/g,''),String(Math.abs(nw.total)));
    await shot('assets-'+lang+'-'+width);
    if(!before){
+    assert.equal(await p.locator('.asset-explain').getAttribute('open'),null);
+    await p.locator('.asset-explain>summary').click();
+    assert.ok(await p.locator('.asset-history-note').isVisible());
     assert.match(await p.locator('.asset-history-note').innerText(),lang==='en'?/Net worth history/i:/Riwayat kekayaan bersih/i);
+    await p.locator('.asset-explain>summary').click();
     assert.equal(await p.locator('.asset-total-formula').count(),1);
     await p.evaluate(()=>{app.state.settings.hide=true;app.render()});await layout();
     assert.equal((await p.locator('.asset-hero .big').innerText()).replace(/\D/g,''),'');

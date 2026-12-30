@@ -1,5 +1,4 @@
 import { givingReport, prepareGivingCard } from '../features/giving.js';
-import { allocation } from '../ui/allocation.js';
 // Laporan (reports) page.
 import { t as tr, lang } from '../core/i18n.js';
 import { main } from '../app.js';
@@ -10,7 +9,6 @@ import { periodBar } from '../ui/period-bar.js';
 import { privateEntry, isIncome, isExpense, latestMonth, months, monthStats, state, sum } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { adjustCard } from '../features/account.js';
-import { healthCard } from '../features/health.js';
 import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
 import { emptyState, importBtn, render, route, toast } from '../ui/shell.js';
@@ -105,7 +103,7 @@ export function renderReports(page) {
     if (!old) return `<span class="report-trend-note">${local('Nilai sebelumnya nol; perubahan % tidak tersedia', 'Previous amount is zero; % change unavailable')}</span>`;
     const d = (cur - old) / old;
     const good = goodWhenDown ? d <= 0 : d >= 0;
-    return `<span class="delta ${good ? 'pos' : 'neg'}">${d === 0 ? '＝' : d > 0 ? '▲' : '▼'} ${Math.abs(Math.round(d * 100))}% ${tr('vs periode sebelumnya')}</span>`;
+    return `<span class="delta ${good ? 'pos' : 'neg'}">${d === 0 ? '＝' : d > 0 ? '▲' : '▼'} ${Math.abs(Math.round(d * 100))}%</span>`;
   };
   const ms = months();
   const canPrev = p.preset === 'month' && ms.includes(shiftMonth(p.month, -1));
@@ -151,19 +149,19 @@ export function renderReports(page) {
       <div class="report-chart-scroll" tabindex="0" role="region" aria-label="${local('Grafik pengeluaran harian, dapat digulir', 'Scrollable daily spending chart')}">
         <div class="daily" style="--chart-columns:${arr.length}">${arr.map((x) => `<button type="button" class="dbar" data-dday="${x.d}" data-v="${x.v}" data-n="${x.n}" aria-label="${esc(`${dayLabel(x.d)} · ${money(x.v)} · ${tr('{n} transaksi', { n: x.n })}`)}"><i class="${x.v ? '' : 'zero'}" style="height:${x.v ? Math.max(4, (x.v / max) * 100) : 2}%"></i><small aria-hidden="true">${Number(x.d.slice(8))}<br>${monthShort(x.d.slice(0,7))}</small></button>`).join('')}</div>
       </div>
-      <div class="report-axis report-axis-bottom"><span>${local('Geser untuk tanggal lainnya · pilih batang untuk rincian', 'Scroll for more dates · select a bar for details')}</span><b>${money(0)}</b></div>
-      <div class="daily-sel" role="status" aria-live="polite"></div></div>`;
+      <div class="report-axis report-axis-bottom"><span class="report-axis-hint">${local('Pilih batang · geser tanggal', 'Select bar · swipe dates')}</span><b>${money(0)}</b></div>
+      <div class="daily-sel" role="status" aria-live="polite"></div><details class="report-info"><summary>${ic('info')} ${local('Cara membaca grafik','Chart guide')} ${ic('chev')}</summary><p>${local('Pilih batang untuk lihat nominal atau buka transaksi pada tanggal tersebut. Geser untuk tanggal lain.','Select a bar to see its amount or open transactions for that date. Swipe for more dates.')}</p></details></div>`;
   } else {
     const list = monthsIn(p).slice(-24).map((m) => { const st = monthStats(m); return { m, inc: st.income, exp: st.expense }; });
     const max = Math.max(1, ...list.flatMap((x) => [x.inc, x.exp]));
     chart = `<div class="card report-chart"><div class="card-head"><h2>${tr('Pemasukan vs pengeluaran')}</h2></div>
-      <p class="report-chart-caption report-month-note muted">${local('Total per bulan kalender (hingga 24 bulan). Pilih bulan untuk melihat rinciannya.', 'Calendar-month totals (up to 24 months). Select a month to view its details.')}</p>
+      <p class="report-chart-caption report-month-note muted">${local('Hingga 24 bulan kalender', 'Up to 24 calendar months')}</p>
       <div class="report-axis" aria-hidden="true"><span>${local('Skala maksimum', 'Scale maximum')}</span><b>${money(list.some(x => x.inc || x.exp) ? max : 0)}</b></div>
       <div class="report-chart-scroll" tabindex="0" role="region" aria-label="${local('Grafik pemasukan dan pengeluaran bulanan, dapat digulir', 'Scrollable monthly income and spending chart')}">
         <div class="bars" style="--chart-columns:${list.length}">${list.map((x) => `<button type="button" class="col" data-month="${x.m}" title="${esc(monthName(x.m))}" aria-label="${esc(`${monthName(x.m)} · ${tr('Pemasukan')} ${money(x.inc)} · ${tr('Pengeluaran')} ${money(x.exp)}`)}"><span class="stack"><i class="inc${x.inc ? '' : ' zero'}" style="height:${(x.inc / max) * 100}%"></i><i class="exp${x.exp ? '' : ' zero'}" style="height:${(x.exp / max) * 100}%"></i></span><small>${monthShort(x.m)}<br>${x.m.slice(0,4)}</small></button>`).join('')}</div>
       </div>
-      <div class="report-axis report-axis-bottom"><span>${local('Geser untuk bulan lainnya', 'Scroll for more months')}</span><b>${money(0)}</b></div>
-      <div class="chart-legend"><span><i style="background:var(--income)"></i>${tr('Pemasukan')}</span><span><i style="background:var(--expense)"></i>${tr('Pengeluaran')}</span></div></div>`;
+      <div class="report-axis report-axis-bottom"><span class="report-axis-hint">${local('Geser untuk bulan lainnya', 'Scroll for more months')}</span><b>${money(0)}</b></div>
+      <div class="chart-legend"><span><i style="background:var(--income)"></i>${tr('Pemasukan')}</span><span><i style="background:var(--expense)"></i>${tr('Pengeluaran')}</span></div><details class="report-info"><summary>${ic('info')} ${local('Cara membaca grafik','Chart guide')} ${ic('chev')}</summary><p>${local('Geser untuk bulan lainnya. Pilih bulan untuk membuka laporan bulan tersebut.','Swipe for more months. Select a month to open its report.')}</p></details></div>`;
   }
   const top = [...exps].sort((a, b) => b.amount - a.amount).slice(0, 5);
   const activeDays = Math.min(days, Math.round((new Date(Math.min(new Date(p.to), new Date(today()))) - new Date(p.from)) / 86400000) + 1);
@@ -177,27 +175,26 @@ export function renderReports(page) {
     ${bar.html}
     <div class="view-content report-overview">
     <section class="hero flow-hero">
-      <div class="lbl">${lang === 'en' ? 'Income minus expenses' : 'Selisih pemasukan dan pengeluaran'}</div>
+      <div class="flow-primary"><div class="lbl">${lang === 'en' ? 'Income minus expenses' : 'Selisih pemasukan dan pengeluaran'}</div>
       <div class="big">${money(s.net,{sign:true})}</div>
-      <p class="report-range-note">${local('Periode sebelumnya', 'Previous period')}: ${esc(periodLabel(comparisonPeriod))}</p>
+      <p class="report-range-note">${local('Periode sebelumnya', 'Previous period')}: ${esc(periodLabel(comparisonPeriod))}</p></div>
       <div class="flow-values">
         ${[['income','Pemasukan',s.income,prev.income],['expense','Pengeluaran',s.expense,prev.expense]].map(([key,title,value,old]) => `
-          <button data-flow="${key}" aria-expanded="false"><span>${tr(title)} ${ic('right')}</span>
+          <button data-flow="${key}" aria-expanded="false"><span><span class="flow-label">${ic(key === 'income' ? 'down' : 'up')}${tr(title)}</span>${ic('chev')}</span>
           <strong>${money(value)}</strong>${delta(value,old,key === 'expense')}</button>`).join('')}
       </div>
     </section>
     <section class="card flow-detail" hidden><div class="card-head"><h2></h2><button class="link" id="close-flow">${tr('Tutup')}</button></div><div class="tx-list"></div><button class="btn soft" id="flow-next">${lang === 'en' ? 'Show more' : 'Tampilkan lagi'}</button></section>
     <div class="card flow-metrics">
-      <div><span>${lang === 'en' ? 'Daily spending' : 'Belanja per hari'}</span><b>${money(Math.round(s.expense / Math.max(1, activeDays)))}</b></div>
-      <div><span>${tr('Yang ditabung')}</span><b>${money(s.saved)}</b></div>
-      <div><span>${tr('Rasio menabung')}</span><b>${isHidden() ? '••' : s.income ? (s.ratio*100).toLocaleString(lang === 'en' ? 'en' : 'id',{maximumFractionDigits:1})+'%' : '—'}</b></div>
+      <div><span>${ic('calendar')} ${lang === 'en' ? 'Daily spending' : 'Belanja per hari'}</span><b>${money(Math.round(s.expense / Math.max(1, activeDays)))}</b></div>
+      <div><span>${ic('wallet')} ${tr('Yang ditabung')}</span><b>${money(s.saved)}</b></div>
+      <div><span>${ic('target')} ${tr('Rasio menabung')}</span><b>${isHidden() ? '••' : s.income ? (s.ratio*100).toLocaleString(lang === 'en' ? 'en' : 'id',{maximumFractionDigits:1})+'%' : '—'}</b></div>
     </div>
     ${!s.items.length ? `<p class="card muted">${lang === 'en' ? 'No transactions. Choose a different period.' : 'Tidak ada transaksi. Coba pilih periode lain.'}</p>` : ''}
     <div class="chart-pair">
       ${chart}
       ${donutCard(exps, 'Komposisi pengeluaran', 'subcategory', p)}
     </div>
-    ${allocation(s.items)}
     ${adjustCard(s.items)}
     ${top.length ? `<section class="card top-expenses"><div class="card-head"><h2>${tr('Pengeluaran terbesar')}</h2></div>
       <div class="tx-list">${top.map(txRow).join('')}</div></section>` : ''}
@@ -207,9 +204,8 @@ export function renderReports(page) {
       ${groupHtml || `<div class="card"><p class="muted">${tr('Tidak ada pengeluaran pada periode ini.')}</p></div>`}
     </div>
     <div class="view-content">${perfCard(p) || `<a class="card review-link" href="#budgets">${ic('target')}${tr('Atur anggaran')}${ic('right')}</a>`}</div>
-    <div class="view-content">${healthCard(p)}</div>
     ${givingReport(s.items)}`;
-  const picker = sectionPicker('reportView', ['Ringkasan', 'Kategori', 'Anggaran', 'Kesehatan',lang==='en'?'Giving':'Kebaikan'],
+  const picker = sectionPicker('reportView', ['Ringkasan', 'Kategori', 'Anggaran',lang==='en'?'Giving':'Kebaikan'],
     $$('.view-content', page).map(panel => [panel]));
   picker.classList.add('view-switch','report-switch');
   const updateGiving = () => {

@@ -3,7 +3,7 @@ import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { t as tr, locale, lang } from '../core/i18n.js';
 import { main } from '../app.js';
-import { colorOf, money, today } from '../core/format.js';
+import { colorOf, isHidden, money, today } from '../core/format.js';
 import { newId } from '../core/model.js';
 import { clamp01 } from '../core/periods.js';
 import { allWallets, saveSettings, state } from '../core/state.js';
@@ -12,6 +12,7 @@ import { render, toast } from '../ui/shell.js';
 import { openAdjustAll, openAssetSheet, openLoanSheet, openWalletActions, openWalletSheet } from './assets-sheets.js';
 import { saveTx } from './transaction-form.js';
 import { ic } from '../ui/icons.js';
+import { financialLogo } from '../ui/financial-picker.js';
 import { antamPrice, applyGold, DINAR_GRAMS, goldChange, goldPrice, goldValue, hasGoldAssets, refreshGold } from '../services/gold.js';
 
 // ---------- assets (liquid, fixed, debts & receivables) ----------
@@ -77,80 +78,163 @@ export function renderAssets(page) {
   const loans = state.assets.filter(isLoan);
   const open = loans.filter((x) => x.value > 0).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
   const paid = loans.filter((x) => x.value <= 0);
+  const hidden = isHidden();
   const gross = Math.max(0, nw.liquid) + nw.fixed + nw.receivable;
   const pct = (x) => (gross > 0 ? Math.max(0, x) / gross * 100 : 0);
+  const dateShort = d => new Date(d).toLocaleDateString(locale(), { day:'numeric', month:'short', year:'numeric' });
+  const dec = n => new Intl.NumberFormat(locale(), { maximumFractionDigits:3 }).format(n);
+  const getGold = x => x.kind === 'emas' && x.grams > 0;
+  const goldBasis = x => x.follow === false ? tr('nilai manual') :
+    antamPrice() && (x.goldType || 'batangan') === 'batangan' && (x.karat || 24) === 24
+      ? tr(x.basis === 'buyback' ? 'harga buyback Antam' : 'harga jual Antam') : tr('harga harian');
+  const detailParts = x => {
+    const result = [];
+    if (getGold(x)) {
+      // Quantity and purity can reveal the approximate value; keep them hidden along with the balance.
+      if (!hidden) result.push(
+        [local('Berat','Weight'), x.goldType==='dinar' ? local(dec(x.grams)+' g',dec(x.grams)+' g') : dec(x.grams)+' g'],
+        ...(x.goldType==='dinar' ? [[local('Jumlah dinar','Dinar count'),dec(x.coins || x.grams / DINAR_GRAMS)]] : []),
+        [local('Kadar','Purity'),(x.karat || 24)+'K']
+      );
+      result.push([local('Dasar penilaian','Valuation basis'),goldBasis(x)]);
+      if (x.follow !== false && x.priceDate) result.push([local('Tanggal harga','Price date'),dateShort(x.priceDate+'T00:00:00')]);
+    }
+    if (x.updatedAt) result.push([local('Terakhir diperbarui','Last updated'),dateShort(x.updatedAt)]);
+    return result;
+  };
+  const assetDetail = x => {
+    if (!x) return '<div class="asset-empty-detail"><span class="asset-detail-icon">'+ic('box')+'</span><h2>'+local('Rincian aset','Asset details')+'</h2><p>'+local('Pilih atau tambah aset untuk melihat rinciannya.','Select or add an asset to see its details.')+'</p><button class="btn soft" type="button" data-detail-add>'+ic('plus')+local('Tambah aset','Add asset')+'</button></div>';
+    const c = colorOf(x.name), ch = !hidden && getGold(x) && x.follow !== false ? goldChange(x) : 0;
+    const lines = detailParts(x).map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');
+    return '<div class="asset-detail-heading"><span class="asset-detail-icon" style="background:'+c+'22;color:'+c+'">'+(x.kind==='deposito'||x.kind==='likuid'?financialLogo(x.name,ic(assetIcon[x.kind]||'box')):ic(assetIcon[x.kind]||'box'))+'</span><div><h2>'+esc(x.name)+'</h2><p>'+esc(tr(GROUPS[groupOf(x)]))+' · '+esc(kindLabel(x.kind))+'</p></div></div>'+
+      '<div class="asset-detail-balance"><small>'+tr('Nilai saat ini')+'</small><strong>'+money(x.value)+'</strong>'+
+      (ch?'<small class="'+(ch>=0?'pos':'neg')+'">'+fmtPct(ch)+' '+local('vs harga sebelumnya','vs previous price')+'</small>':'')+'</div>'+
+      (lines?'<dl class="asset-detail-facts">'+lines+'</dl>':'')+
+      '<button type="button" class="btn primary asset-edit" data-detail-edit>'+ic('edit')+local('Ubah aset','Edit asset')+'</button>';
+  };
   const row = (x) => {
     const c = colorOf(x.name);
-    const gold = x.kind === 'emas' && x.grams > 0;
-    const ch = gold && x.follow !== false ? goldChange(x) : 0;
-    const dec = (n) => String(Math.round(n * 100) / 100).replace('.', locale().startsWith('id') ? ',' : '.');
-    const sm = gold
-      ? `${x.goldType === 'dinar' ? tr('{n} keping dinar', { n: dec(x.coins || x.grams / 4.25) }) : `${dec(x.grams)} g · ${x.goldType === 'perhiasan' ? (x.karat || 24) + 'K' : tr('batangan')}`} · ${x.follow === false ? tr('nilai manual') : antamPrice() && (x.goldType || 'batangan') === 'batangan' && (x.karat || 24) === 24 ? tr(x.basis === 'buyback' ? 'harga buyback Antam' : 'harga jual Antam') : tr('harga harian')}`
-      : `${kindLabel(x.kind)}${x.updatedAt ? ' · ' + tr('diperbarui {d}', { d: new Date(x.updatedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) }) : ''}`;
-    return `<button class="wallet-card" data-asset="${esc(x.id)}"><span class="av" style="background:${c}22;color:${c}">${ic(assetIcon[x.kind] || 'box')}</span>
-      <span class="main"><span class="nm">${esc(x.name)}</span><span class="sm">${sm}</span></span>
-      <span class="val"><b>${money(x.value)}</b>${ch ? `<small class="${ch >= 0 ? 'pos' : 'neg'}">${fmtPct(ch)} <span class="asset-price-trend">${local('vs harga sebelumnya', 'vs previous price')}</span></small>` : ''}</span></button>`;
+    const gold = getGold(x);
+    const ch = !hidden && gold && x.follow !== false ? goldChange(x) : 0;
+    const sm = gold && !hidden
+      ? (x.goldType === 'dinar' ? tr('{n} keping dinar', { n: dec(x.coins || x.grams / DINAR_GRAMS) }) : dec(x.grams)+' g · '+(x.karat || 24)+'K') + ' · ' + goldBasis(x)
+      : kindLabel(x.kind);
+    return '<button type="button" class="wallet-card asset-pick-row" data-asset="'+esc(x.id)+'" aria-pressed="false"><span class="av" style="background:'+c+'22;color:'+c+'">'+(x.kind==='deposito'||x.kind==='likuid'?financialLogo(x.name,ic(assetIcon[x.kind]||'box')):ic(assetIcon[x.kind]||'box'))+'</span>'+
+      '<span class="main"><span class="nm">'+esc(x.name)+'</span><span class="sm">'+esc(sm)+'</span></span>'+
+      '<span class="val"><b>'+money(x.value)+'</b>'+(ch?'<small class="'+(ch>=0?'pos':'neg')+'">'+fmtPct(ch)+'</small>':'')+'</span><span class="asset-row-arrow">'+ic('chev')+'</span></button>';
   };
   const walletRow = ([name, v]) => {
     const c = colorOf(name);
-    return `<button class="wallet-card" data-w="${esc(name)}"><span class="av" style="background:${c}22;color:${c}">${ic('wallet')}</span>
-      <span class="main"><span class="nm">${esc(name)}</span><span class="sm">${tr('Dompet')}</span></span><b class="${v < 0 ? 'neg' : ''}">${money(v)}</b></button>`;
+    return '<button type="button" class="wallet-card" data-w="'+esc(name)+'"><span class="av" style="background:'+c+'22;color:'+c+'">'+financialLogo(name,ic('wallet'))+'</span>'+
+      '<span class="main"><span class="nm">'+esc(name)+'</span></span><b class="'+(v<0?'neg':'')+'">'+money(v)+'</b><span class="asset-row-arrow">'+ic('chev')+'</span></button>';
   };
   const loanRow = (x) => {
     const debt = x.kind === 'utang';
     const overdue = x.value > 0 && x.due && x.due < today();
     const p = x.original ? clamp01(1 - x.value / x.original) : 0;
-    return `<button class="wallet-card loan" data-loan="${esc(x.id)}"><span class="av" style="background:var(--${debt ? 'expense' : 'income'}-soft);color:var(--${debt ? 'expense' : 'income'})">${ic(debt ? 'up' : 'down')}</span>
-      <span class="main"><span class="nm">${esc(x.name)}</span>
-        <span class="sm"><span class="tagx ${debt ? 'neg' : 'pos'}">${tr(debt ? 'Utang' : 'Piutang')}</span>${x.value <= 0 ? ' · ' + tr('Lunas') : x.due ? ` · <span class="${overdue ? 'neg' : ''}">${tr(overdue ? 'Lewat tempo {d}' : 'Jatuh tempo {d}', { d: new Date(x.due + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>` : ''}</span>
-        ${x.original && x.value > 0 && p > 0 ? `<span class="progress" style="display:block;margin-top:6px"><i style="width:${p * 100}%;background:var(--${debt ? 'expense' : 'income'})"></i></span>` : ''}</span>
-      <b class="${debt ? 'neg' : 'pos'}">${x.value <= 0 ? '✓' : debt ? money(-x.value) : money(x.value)}</b></button>`;
+    const tone = debt?'expense':'income';
+    return '<button type="button" class="wallet-card loan" data-loan="'+esc(x.id)+'"><span class="av" style="background:var(--'+tone+'-soft);color:var(--'+tone+')">'+ic(debt?'up':'down')+'</span>'+
+      '<span class="main"><span class="nm">'+esc(x.name)+'</span><span class="sm"><span class="tagx '+(debt?'neg':'pos')+'">'+tr(debt?'Utang':'Piutang')+'</span>'+
+      (x.value<=0?' · '+tr('Lunas'):x.due?' · <span class="'+(overdue?'neg':'')+'">'+tr(overdue?'Lewat tempo {d}':'Jatuh tempo {d}',{d:dateShort(x.due+'T00:00:00')})+'</span>':'')+'</span>'+
+      (!hidden && x.original && x.value>0 && p>0?'<span class="progress" style="display:block;margin-top:6px"><i style="width:'+(p*100)+'%;background:var(--'+tone+')"></i></span>':'')+'</span>'+
+      '<b class="'+(debt?'neg':'pos')+'">'+(x.value<=0?'—':debt?money(-x.value):money(x.value))+'</b><span class="asset-row-arrow">'+ic('chev')+'</span></button>';
   };
-  const group = (key, icon, title, sub, total, body, cls = '') => `<details class="grp ${cls}" data-grp="${key}" ${grpOpen[key] ? 'open' : ''}>
-    <summary><span class="gi">${ic(icon)}</span><span class="gt"><b>${tr(title)}</b><small>${sub}</small></span><span class="gv">${total}</span><span class="chev">${ic('right')}</span></summary>
-    <div class="grp-body">${body}</div></details>`;
-  page.innerHTML = `
-    <section class="hero asset-hero"><div class="lbl">${tr('Kekayaan bersih')}</div><div class="big">${money(nw.total)}</div>
-      <p class="asset-total-formula">${local('Aset likuid + aset tetap + piutang – utang', 'Liquid assets + fixed assets + receivables – debt')}</p>
-      <p class="asset-mix-label">${local('Komposisi aset positif (sebelum utang)', 'Positive asset composition (before debt)')}</p>
-      <div class="mix" aria-hidden="true"><i class="l" style="width:${pct(nw.liquid)}%"></i><i class="f" style="width:${pct(nw.fixed)}%"></i><i class="r" style="width:${pct(nw.receivable)}%"></i></div>
-      <div class="split four">
-        <div class="pill"><div><span><i class="dot l"></i>${tr('Likuid')}</span><b>${money(nw.liquid)}</b></div></div>
-        <div class="pill"><div><span><i class="dot f"></i>${tr('Tetap')}</span><b>${money(nw.fixed)}</b></div></div>
-        <div class="pill"><div><span><i class="dot r"></i>${tr('Piutang')}</span><b>${money(nw.receivable)}</b></div></div>
-        <div class="pill"><div><span><i class="dot d"></i>${tr('Utang')}</span><b>${nw.debt ? money(-nw.debt) : money(0)}</b></div></div>
-      </div></section>
-    <p class="asset-history-note muted">${local('Saldo dan nilai aset tercatat saat ini. Riwayat kekayaan bersih belum tersedia.', 'Current recorded balances and asset values. Net worth history is not available yet.')}</p>
-    <div class="overview-cards asset-cards">
-    ${group('likuid', 'drop', 'Aset likuid', tr('Mudah dicairkan: kas, rekening, deposito, emas, saham'), money(nw.liquid), `
-      <div class="sub-head"><span>${tr('Kas & rekening')} · ${money(nw.cash)}</span><button class="link" id="adjust-all">${tr('Sesuaikan saldo')}</button></div>
-      <div class="list-gap">${w.map(walletRow).join('')}</div>
-      ${liquid.length ? `<div class="sub-head"><span>${tr('Investasi & simpanan')} · ${money(nw.liquidOther)}</span></div>${liquid.some((x) => x.kind === 'emas') ? goldLine() : ''}<div class="list-gap">${liquid.map(row).join('')}</div>` : ''}
-      <div class="btn-row"><button class="btn ghost" id="add-wallet">${ic('plus')}${tr('Dompet')}</button><button class="btn ghost" data-new="likuid">${ic('plus')}${tr('Aset likuid')}</button></div>`)}
-    ${group('tetap', 'box', 'Aset tetap', tr('Jangka panjang: properti, tanah, kendaraan'), money(nw.fixed), `
-      <div class="list-gap">${fixed.map(row).join('') || `<p class="muted small">${tr('Catat rumah, tanah, atau kendaraan supaya kekayaan bersih terlihat lengkap.')}</p>`}</div>
-      <div class="btn-row"><button class="btn ghost" data-new="tetap">${ic('plus')}${tr('Aset tetap')}</button></div>`)}
-    ${group('loan', 'swap', 'Utang & Piutang', tr('{n} belum lunas', { n: open.length }), `<span class="${nw.receivable - nw.debt < 0 ? 'neg' : 'pos'}">${money(nw.receivable - nw.debt, { sign: true })}</span>`, `
-      <div class="stats">
-        <div class="stat"><span>${ic('up')}${tr('Utang saya')}</span><b class="neg">${money(nw.debt)}</b><span class="delta muted">${tr('{n} belum lunas', { n: open.filter((x) => x.kind === 'utang').length })}</span></div>
-        <div class="stat"><span>${ic('down')}${tr('Piutang saya')}</span><b class="pos">${money(nw.receivable)}</b><span class="delta muted">${tr('{n} belum lunas', { n: open.filter((x) => x.kind === 'piutang').length })}</span></div>
-      </div>
-      <div class="list-gap">${open.map(loanRow).join('') || `<p class="muted small">${tr('Belum ada utang atau piutang. Catat uang yang Anda pinjam atau pinjamkan supaya tidak lupa.')}</p>`}
-        ${paid.length ? `<details class="paid"><summary>${tr('Sudah lunas ({n})', { n: paid.length })}</summary><div class="list-gap">${paid.map(loanRow).join('')}</div></details>` : ''}</div>
-      <div class="btn-row"><button class="btn ghost" data-newloan="1">${ic('plus')}${tr('Utang / piutang')}</button></div>`)}
-    </div>`;
+  const group = (key, icon, title, sub, total, body) => '<details class="grp" data-grp="'+key+'" '+(grpOpen[key]?'open':'')+'>'+
+    '<summary><span class="gi">'+ic(icon)+'</span><span class="gt"><b>'+tr(title)+'</b><small>'+sub+'</small></span><span class="gv">'+total+'</span><span class="chev">'+ic('chev')+'</span></summary>'+
+    '<div class="grp-body">'+body+'</div></details>';
+  const composition = [
+    ['l',tr('Likuid'),nw.liquid],['f',tr('Tetap'),nw.fixed],['r',tr('Piutang'),nw.receivable]
+  ];
+  const legend = composition.map(([tone,label,value])=>'<div><span><i class="asset-dot '+tone+'"></i>'+label+'</span><strong>'+money(value)+'</strong>'+
+    (!hidden && gross>0?'<small>'+new Intl.NumberFormat(locale(),{maximumFractionDigits:1}).format(pct(value))+'%</small>':'')+'</div>').join('');
+  page.innerHTML =
+    '<div class="asset-workspace">'+
+      '<div class="asset-main">'+
+        '<section class="hero asset-hero"><div class="asset-hero-head"><div class="lbl">'+tr('Kekayaan bersih')+'</div><button type="button" class="asset-hero-add" data-hero-add>'+ic('plus')+local('Tambah aset','Add asset')+'</button></div>'+
+          '<div class="big">'+money(nw.total)+'</div><div class="asset-hero-count">'+own.length+' '+local('aset','assets')+' · '+w.length+' '+local('dompet','wallets')+'</div>'+
+        '</section>'+
+        '<section class="card asset-composition"><div class="asset-composition-head"><h2>'+local('Komposisi aset','Asset composition')+'</h2>'+
+          '<details class="asset-explain"><summary aria-label="'+local('Cara menghitung kekayaan bersih','How net worth is calculated')+'">'+ic('info')+'<span>'+local('Cara hitung','Calculation')+'</span></summary>'+
+          '<div class="asset-explain-body"><p class="asset-total-formula">'+local('Aset likuid + aset tetap + piutang - utang','Liquid assets + fixed assets + receivables - debt')+'</p>'+
+          '<p class="asset-history-note">'+local('Saldo dan nilai aset tercatat saat ini. Riwayat kekayaan bersih belum tersedia.','Current recorded balances and asset values. Net worth history is not available yet.')+'</p></div></details></div>'+
+          (hidden?'<p class="asset-private-note">'+local('Nominal dan komposisi disembunyikan.','Amounts and composition are hidden.')+'</p>':
+          gross>0?'<div class="asset-mix-label">'+local('Aset positif sebelum utang','Positive assets before debt')+'</div><div class="asset-mix" aria-hidden="true">'+composition.filter(([, ,v])=>pct(v)>0).map(([tone,,v])=>'<i class="'+tone+'" style="width:'+pct(v)+'%"></i>').join('')+'</div>':'')+
+          '<div class="asset-legend">'+legend+'</div>'+
+          '<div class="asset-debt-line"><span><i class="asset-dot d"></i>'+tr('Utang')+'</span><strong class="neg">'+money(nw.debt ? -nw.debt : 0)+'</strong></div>'+
+        '</section>'+
+        '<div class="overview-cards asset-cards">'+
+          group('likuid','drop','Aset likuid',liquid.length+' '+local('aset','assets')+' · '+w.length+' '+local('dompet','wallets'),money(nw.liquid),
+            (liquid.length?'<div class="sub-head"><span>'+tr('Investasi & simpanan')+'</span><b>'+money(nw.liquidOther)+'</b></div>'+
+              (!hidden && liquid.some(x=>x.kind==='emas')?goldLine():'')+
+              '<div class="list-gap">'+liquid.map(row).join('')+'</div>':'')+
+            '<div class="sub-head" id="asset-wallet-heading"><span>'+tr('Kas & rekening')+'</span><button class="link" id="adjust-all">'+tr('Sesuaikan saldo')+'</button></div>'+
+            '<div class="list-gap">'+w.map(walletRow).join('')+'</div>'+
+            '<div class="btn-row"><button class="btn ghost" id="add-wallet">'+ic('plus')+tr('Dompet')+'</button><button class="btn ghost" data-new="likuid">'+ic('plus')+tr('Aset likuid')+'</button></div>')+
+          group('tetap','box','Aset tetap',fixed.length+' '+local('aset','assets'),money(nw.fixed),
+            '<div class="list-gap">'+(fixed.map(row).join('')||'<p class="asset-empty-state muted small">'+local('Belum ada aset tetap.','No fixed assets yet.')+'</p>')+'</div>'+
+            '<div class="btn-row"><button class="btn ghost" data-new="tetap">'+ic('plus')+tr('Aset tetap')+'</button></div>')+
+          group('loan','swap','Utang & Piutang',tr('{n} belum lunas',{n:open.length}),'<span class="'+(nw.receivable-nw.debt<0?'neg':'pos')+'">'+money(nw.receivable-nw.debt,{sign:true})+'</span>',
+            '<div class="asset-loan-totals"><div><span>'+tr('Utang saya')+'</span><b class="neg">'+money(nw.debt)+'</b></div><div><span>'+tr('Piutang saya')+'</span><b class="pos">'+money(nw.receivable)+'</b></div></div>'+
+            '<div class="list-gap">'+(open.map(loanRow).join('')||'<p class="asset-empty-state muted small">'+local('Belum ada utang atau piutang.','No debts or receivables yet.')+'</p>')+
+            (paid.length?'<details class="paid"><summary>'+tr('Sudah lunas ({n})',{n:paid.length})+'</summary><div class="list-gap">'+paid.map(loanRow).join('')+'</div></details>':'')+'</div>'+
+            '<div class="btn-row"><button class="btn ghost" data-newloan="1">'+ic('plus')+tr('Utang / piutang')+'</button></div>')+
+        '</div>'+
+      '</div>'+
+      '<aside class="card asset-detail-panel" id="asset-detail-panel" aria-live="polite" aria-label="'+local('Rincian aset','Asset details')+'"></aside>'+
+      '<dialog class="sheet asset-preview-dialog" id="asset-preview-dialog" aria-labelledby="asset-preview-title"><div class="sheet-in"><div class="grab"></div><div class="sheet-head"><h2 id="asset-preview-title">'+local('Rincian aset','Asset details')+'</h2><button type="button" class="icon-btn flat" data-preview-close aria-label="'+tr('Tutup')+'">'+ic('close')+'</button></div><div class="asset-detail-mobile"></div></div></dialog>'+
+    '</div>';
+  const detailPanel = $('#asset-detail-panel',page);
+  const detailDialog = $('#asset-preview-dialog',page);
+  const wide = () => matchMedia('(min-width:1150px)').matches;
+  function showEditor(x,group) {
+    // The existing editor preserves fields during internal redraws; start each new
+    // interaction with a clean, closed sheet so an earlier asset's inputs cannot carry over.
+    const editor=$('#sheet');
+    if(editor && !editor.open) editor.replaceChildren();
+    openAssetSheet(x,group);
+  }
+  function renderDetail(container,x) {
+    container.innerHTML=assetDetail(x);
+    $('[data-detail-add]',container)?.addEventListener('click',()=>showEditor(null,'likuid'));
+    $('[data-detail-edit]',container)?.addEventListener('click',()=>{
+      // Re-find the record at action time. Existing editor controls all changes.
+      const current=state.assets.find(a=>a.id===x.id && !isLoan(a));
+      if (!current) return;
+      if(detailDialog.open) detailDialog.close();
+      showEditor(current);
+    });
+  }
+  function choose(x,{makeModal=false}={}) {
+    const id=x?.id;
+    $$('[data-asset]',page).forEach(b=>{
+      const selected=wide() && b.dataset.asset===id;
+      b.setAttribute('aria-pressed',String(selected));
+    });
+    renderDetail(detailPanel,x);
+    if(makeModal) {
+      renderDetail($('.asset-detail-mobile',detailDialog),x);
+      detailDialog.showModal();
+    }
+  }
+  // Selection stays in the current rendered page. A workspace/privacy render cannot retain stale details.
+  choose(liquid[0] || fixed[0]);
+  $('[data-preview-close]',detailDialog).onclick=()=>detailDialog.close();
   $$('details.grp', page).forEach((d) => d.addEventListener('toggle', () => { grpOpen[d.dataset.grp] = d.open; }));
   $$('[data-w]', page).forEach((b) => b.addEventListener('click', () => openWalletActions(b.dataset.w)));
-  $('#add-wallet').onclick = openWalletSheet;
-  $('#adjust-all').onclick = openAdjustAll;
-  $$('[data-new]', page).forEach((b) => b.onclick = () => openAssetSheet(null, b.dataset.new));
+  $('[data-hero-add]',page).onclick=()=>showEditor(null,'likuid');
+  $('#add-wallet',page).onclick = openWalletSheet;
+  $('#adjust-all',page).onclick = openAdjustAll;
+  $$('[data-new]', page).forEach((b) => b.onclick = () => showEditor(null, b.dataset.new));
   $$('[data-newloan]', page).forEach((b) => b.onclick = () => openLoanSheet(null));
-  $$('[data-asset]', page).forEach((b) => b.onclick = () => openAssetSheet(state.assets.find((x) => x.id === b.dataset.asset)));
+  $$('[data-asset]', page).forEach((b) => b.onclick = () => {
+    const x=state.assets.find(a=>a.id===b.dataset.asset && !isLoan(a));
+    if(x) choose(x,{makeModal:!wide()});
+  });
   $$('[data-loan]', page).forEach((b) => b.onclick = () => openLoanSheet(state.assets.find((x) => x.id === b.dataset.loan)));
   if (location.hash === '#wallets') {
     const cash = $('[data-grp="likuid"]', page);
     cash.open = true;
-    requestAnimationFrame(() => cash.scrollIntoView({ block: 'start' }));
+    requestAnimationFrame(() => ($('#asset-wallet-heading',page)||cash).scrollIntoView({ block: 'start' }));
   }
   $('#gold-refresh', page)?.addEventListener('click', async (e) => {
     e.currentTarget.classList.add('spin');
@@ -159,6 +243,6 @@ export function renderAssets(page) {
     render();
     toast(goldPrice() && goldPrice().fetchedAt !== before ? tr('Harga emas diperbarui') : tr('Harga emas belum bisa diambil. Coba lagi saat online.'));
   });
-  // a stale price refreshes quietly when the page opens
+  // A stale gold price follows the existing fetch/refresh policy.
   if (hasGoldAssets()) syncGold().then((c) => { if (c && location.hash.slice(1) === 'assets') render(); });
 }

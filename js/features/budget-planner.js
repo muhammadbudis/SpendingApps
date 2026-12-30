@@ -11,7 +11,7 @@ import { ic } from '../ui/icons.js';
 import { planningJourney } from '../ui/planning-journey.js';
 import { render, toast } from '../ui/shell.js';
 import { catSubs } from './categories.js';
-import { monthBudget, prevBudgetMonth, isSavingGroup, allocatedTo } from './budget-model.js';
+import { monthBudget, prevBudgetMonth, isSavingGroup, allocatedTo, budgetRows, statusClass } from './budget-model.js';
 import { budgetMonthNav, budgetGroups, sourceValues, renderBudgetOverview } from '../pages/budgets.js';
 import * as cloud from '../services/cloud.js';
 import { alertRows, rowName, checkBudgets } from './budget-alerts.js';
@@ -76,28 +76,36 @@ export function renderBudgetPlanner(page) {
   const nav = budgetMonthNav();
   // This is the saved-month alert view, not the draft plan or a new calculation.
   const attention = alertRows(ym).filter(row => row.pct > 1 || row.pct * 100 >= state.settings.alertAt).sort((a,b) => b.pct-a.pct);
+  const savedUsage = new Map(budgetRows(ym).map(row => [row.key, row]));
   page.innerHTML = `<section class="bp-workspace">
-    ${planningJourney('budgets',true)}
     <div class="bp-toolbar">${nav.html}<div class="bp-toolbar-actions">
-      ${previous ? `<button type="button" class="btn ghost" data-source="copy">${ic('copy')}${l('Salin anggaran sebelumnya', 'Copy previous budget')}</button>` : ''}
       <button type="button" class="btn ghost" id="bp-review">${ic('chart')}${l('Lihat pemakaian', 'View spending')}</button>
     </div></div>
-    ${attention.length ? `<section class="bp-attention" aria-labelledby="bp-attention-title">
-      <div class="bp-attention-heading"><span class="bp-attention-icon" aria-hidden="true">${ic('alert')}</span><div><h2 id="bp-attention-title">${l('Perlu perhatian','Needs attention')}</h2><p>${l('Pemakaian anggaran tersimpan, bukan perubahan draf.','Saved budget usage, not draft changes.')}</p></div></div>
+    ${attention.length ? `<details class="bp-attention bp-attention-compact" aria-labelledby="bp-attention-title">
+      <summary class="bp-attention-heading"><span class="bp-attention-icon" aria-hidden="true">${ic('alert')}</span><b id="bp-attention-title">${l('Perlu perhatian','Needs attention')} (${attention.length})</b>${ic('chev')}</summary><div class="bp-attention-body"><p>${l('Pemakaian anggaran tersimpan, bukan perubahan draf.','Saved budget usage, not draft changes.')}</p>
       <ul>${attention.slice(0,3).map(row => `<li><span>${esc(rowName(row))}</span><b class="${row.pct > 1 ? 'neg' : 'warnc'}">${row.pct > 1 ? l('Lewat batas','Over budget') : l('Mendekati batas','Near limit')}${isHidden() ? '' : ' &middot; '+Math.round(row.pct*100)+'%'}</b></li>`).join('')}</ul>
       <button type="button" class="btn soft bp-attention-review">${l('Tinjau semua','Review all')} (${attention.length}) ${ic('right')}</button>
-    </section>` : ''}
+    </div></details>` : ''}
     <form id="bp-form" class="bp-grid" novalidate><fieldset class="bp-fields">
       <section class="bp-live" aria-label="${l('Dana dan sisa anggaran', 'Funds and remaining budget')}">
-        <div class="bp-live-funds">
-          <div class="bp-step"><span>1</span>${l('Dana bulan ini', 'Monthly funds')}</div><label class="bp-funds" for="bp-funds">${l('Dana tersedia (opsional)', 'Available funds (optional)')}</label>
-          <div class="bp-currency"><span>Rp</span><input id="bp-funds" inputmode="numeric" placeholder="${l('Isi jumlah dana', 'Enter available funds')}" value="${draft.funds ? num(plannerAmount(draft.funds)) : ''}" aria-describedby="bp-funds-help"></div>
-        </div>
         <div id="bp-live-balance" class="bp-live-balance" role="status"><span id="bp-live-label"></span><strong id="bp-live-value"></strong></div>
-        <p id="bp-funds-help" class="bp-help">${l('Dana untuk rencana bulan ini, bukan saldo rekening.', 'Funds for this month’s plan, not your account balance.')}</p>
+        <div class="bp-live-funds">
+          <label class="bp-funds" for="bp-funds">${l('Dana tersedia (opsional)', 'Available funds (optional)')}</label>
+          <div class="bp-currency"><span>Rp</span><input id="bp-funds" inputmode="numeric" placeholder="${l('Isi jumlah dana', 'Enter available funds')}" value="${draft.funds ? num(plannerAmount(draft.funds)) : ''}" aria-describedby="bp-funds-help"></div>
+          <p id="bp-funds-help" class="bp-help">${l('Bukan saldo rekening.', 'Not an account balance.')}</p>
+        </div>
+        <figure class="bp-allocation" id="bp-allocation" hidden>
+          <figcaption><b>${l('Komposisi rencana','Plan breakdown')}</b><span id="bp-allocation-note"></span></figcaption>
+          <div class="bp-allocation-track" aria-hidden="true">${['expense','debt','savings','giving','remaining'].map(key=>`<i data-bp-segment="${key}"></i>`).join('')}</div>
+          <ul aria-hidden="true"><li data-bp-legend="expense">${l('Belanja','Spending')}</li><li data-bp-legend="debt">${l('Cicilan','Repayment')}</li><li data-bp-legend="savings">${l('Tabungan','Savings')}</li><li data-bp-legend="giving">${l('Berbagi','Giving')}</li><li data-bp-legend="remaining">${l('Sisa','Unallocated')}</li></ul>
+        </figure>
+        <p id="bp-live-status" class="bp-live-status"></p><p id="bp-live-error" class="bp-live-error" role="alert"></p>
         <button type="submit" id="bp-save-quick" class="btn primary bp-save-quick" hidden>${l('Simpan', 'Save')}</button>
       </section>
-      <section class="bp-panel bp-plan"><header><div class="bp-step"><span>2</span>${l('Kebutuhan & komitmen', 'Needs & commitments')}</div><h2>${l('Rencana belanja', 'Spending plan')}</h2><p>${l('Isi nominal untuk pos yang kamu perlukan. Tabungan juga bisa ditambahkan.', 'Enter amounts for the items you need. You can add savings goals too.')}</p></header>
+      <section class="bp-panel bp-plan"><header class="bp-plan-heading"><div><h2>${l('Pos anggaran', 'Budget items')} <small id="bp-item-count"></small></h2></div><button type="button" class="btn primary bp-add" id="bp-add">${ic('plus')}${l('Tambah pos', 'Add item')}</button></header>
+        <div class="bp-columns" aria-hidden="true"><span>${l('Pos anggaran', 'Budget item')}</span><span>${l('Anggaran bulanan', 'Monthly budget')}</span></div>
+        <div id="bp-rows"></div>
+        <details class="bp-disclosure bp-planning-tools"><summary><span>${l('Rencana gaji, utang & berbagi','Payday, debt & giving')}</span>${ic('chev')}</summary><div class="bp-disclosure-body">
         <div class="bp-quick"><b>${l('Rencana gajian keluarga', 'Household payday plan')}</b>
           <div class="bp-income"><span>${l('Pemasukan bulan ini tercatat', 'Recorded income this month')}</span><b>${money(income)}</b><button type="button" class="btn ghost" id="bp-use-income" ${income > 0 ? '' : 'disabled'}>${l('Gunakan sebagai dana', 'Use as available funds')}</button></div>
           <section class="bp-debt"><header><h3>${l('Target bebas utang', 'Debt-free target')}</h3><a href="#assets" class="link">${l('Kelola utang', 'Manage debts')}</a></header>
@@ -115,41 +123,37 @@ export function renderBudgetPlanner(page) {
         </div>
         <div class="journey-practice journey-compact"><h3>${l('Pisahkan tagihan dan biaya masa depan','Separate bills from future costs')}</h3><p>${l('Tagihan bulanan dapat dijadwalkan. Biaya tidak bulanan seperti pajak kendaraan, servis, sekolah, atau mudik cocok dijadikan target tabungan. Jangan menghitung alokasi yang sama dua kali.','Schedule monthly bills. Non-monthly costs such as vehicle tax, servicing, school and holiday travel can be savings goals. Avoid counting the same allocation twice.')}</p><div class="journey-examples"><a href="#automation">${ic('calendar')}${l('Jadwalkan tagihan','Schedule bills')}</a><a href="#goals">${ic('flag')}${l('Rencanakan biaya besar','Plan future costs')}</a></div></div>
         <div class="bp-payday-giving"><div><b>${l('Zakat & berbagi', 'Zakat & giving')}</b><p class="bp-help">${l('Sisihkan sesuai kemampuan atau hasil pemeriksaan zakat. Ini rencana, bukan pembayaran atau penetapan kewajiban.', 'Allocate according to your means or a verified zakat assessment. This is a plan, not a payment or obligation calculation.')}</p></div><div class="bp-payday-actions"><button type="button" id="bp-add-giving" class="btn ghost">${l('Tambah pos berbagi', 'Add giving item')}</button><a class="link" href="#zakat">${l('Cek zakat & haul', 'Check zakat & haul')}</a></div></div>
-        <div class="bp-columns" aria-hidden="true"><span>${l('Pos anggaran', 'Budget item')}</span><span>${l('Anggaran bulanan', 'Monthly budget')}</span></div>
-        <div id="bp-rows"></div>
-        <button type="button" class="btn ghost bp-add" id="bp-add">${ic('plus')}${l('Tambah pos', 'Add item')}</button>
-        <details class="bp-advanced"><summary>${l('Pengaturan lanjutan', 'Advanced settings')}<small>${l('Batas kategori, isi otomatis, dan impor', 'Category limits, autofill, and import')}</small></summary>
+        </div></details>
+        <details class="bp-advanced bp-disclosure"><summary><span>${l('Pengaturan lanjutan', 'Advanced settings')}</span>${ic('chev')}</summary><div class="bp-disclosure-body">
           <p class="bp-help">${l('Batas kategori hanya membatasi jumlah pos di dalamnya, bukan menambah total anggaran.', 'Category limits constrain the items within them; they do not add to your budget.')}</p>
           <div class="bp-caps">${[...new Set([...groups, ...Object.keys(draft.caps)])].map(g => `<label><span>${esc(g)}</span><input inputmode="numeric" data-cap="${esc(g)}" placeholder="${l('Tanpa batas', 'No limit')}" value="${draft.caps[g] ? num(plannerAmount(draft.caps[g])) : ''}"></label>`).join('')}</div>
-          <div class="bp-extra-actions"><button type="button" class="btn ghost" data-source="last">${l('Dari belanja bulan lalu', 'Use last month’s spending')}</button></div>
+          <div class="bp-extra-actions">
+      ${previous ? `<button type="button" class="btn ghost" data-source="copy">${ic('copy')}${l('Salin anggaran sebelumnya', 'Copy previous budget')}</button>` : ''}
+<button type="button" class="btn ghost" data-source="last">${l('Dari belanja bulan lalu', 'Use last month’s spending')}</button></div>
           <label class="bp-auto"><input type="checkbox" id="bp-auto" ${draft.auto ? 'checked' : ''}>${l('Salin anggaran otomatis setiap bulan', 'Copy the budget automatically each month')}</label>
           <div class="bp-extra-actions"><button type="button" class="btn ghost" id="bp-import">${l('Impor anggaran', 'Import budget')}</button><button type="button" class="btn ghost" id="bp-template">${l('Unduh template', 'Download template')}</button><a href="#categories">${l('Kelola kategori', 'Manage categories')} →</a></div>
-        </details>
+        </div></details>
       </section>
-      <aside class="bp-panel bp-summary"><div class="bp-step"><span>3</span>${l('Tinjau & simpan', 'Review & save')}</div><h2>${l('Ringkasan anggaran', 'Budget summary')}</h2>
-        <figure class="bp-allocation" id="bp-allocation" hidden>
-          <figcaption><b>${l('Komposisi rencana','Plan breakdown')}</b><span id="bp-allocation-note"></span></figcaption>
-          <div class="bp-allocation-track" aria-hidden="true">${['expense','debt','savings','giving','remaining'].map(key=>`<i data-bp-segment="${key}"></i>`).join('')}</div>
-          <ul aria-hidden="true"><li data-bp-legend="expense">${l('Belanja','Spending')}</li><li data-bp-legend="debt">${l('Cicilan','Repayment')}</li><li data-bp-legend="savings">${l('Tabungan','Savings')}</li><li data-bp-legend="giving">${l('Berbagi','Giving')}</li><li data-bp-legend="remaining">${l('Sisa','Unallocated')}</li></ul>
-        </figure>
+      <aside class="bp-panel bp-summary"><h2>${l('Rincian rencana', 'Plan details')}</h2>
 
         <dl><div><dt>${l('Belanja & tagihan', 'Spending & bills')}</dt><dd id="bp-expense"></dd></div><div id="bp-giving-line"><dt>${l('Zakat & berbagi', 'Zakat & giving')}</dt><dd id="bp-giving"></dd></div><div id="bp-debt-line"><dt>${l('Rencana cicilan utang', 'Planned debt repayment')}</dt><dd id="bp-debt-total"></dd></div><div id="bp-saving-line"><dt>${l('Tabungan', 'Savings')}</dt><dd id="bp-saving"></dd></div><div class="bp-total"><dt>${l('Total anggaran', 'Total budget')}</dt><dd id="bp-total"></dd></div><div id="bp-remaining-line"><dt id="bp-remaining-label"></dt><dd id="bp-remaining"></dd></div></dl>
         <p class="bp-help" id="bp-advice"></p>
-        <section id="bp-insights" class="bp-insights" hidden><h3>${l('Langkah berikutnya', 'Next steps')}</h3><p id="bp-saved-insight"></p><div id="bp-daily-line" hidden><span>${l('Patokan per hari dari anggaran', 'Daily budget guide')}</span><strong id="bp-daily"></strong><small id="bp-daily-help"></small><a class="link" href="#home">${l('Cek estimasi dari saldo & komitmen', 'Check the balance & commitment estimate')} ${ic('right')}</a></div></section>
-        <p id="bp-error" class="bp-error" role="alert"></p>
+        <section id="bp-insights" class="bp-insights" hidden><div id="bp-daily-line" hidden><span>${l('Patokan per hari dari anggaran', 'Daily budget guide')}</span><strong id="bp-daily"></strong><small id="bp-daily-help"></small><a class="link" href="#home">${l('Cek estimasi dari saldo & komitmen', 'Check the balance & commitment estimate')} ${ic('right')}</a></div><details class="bp-insight-detail"><summary>${l('Catatan rencana', 'Plan notes')}</summary><p id="bp-saved-insight"></p></details></section>
+        <p id="bp-error" class="bp-error"></p>
         <button type="submit" class="btn primary bp-save">${l('Simpan anggaran', 'Save budget')}</button>
-        <div class="bp-couple"><b>${l('Bahas bersama pasangan', 'Review with your partner')}</b><p class="bp-help">${l('Ringkasan untuk dibahas bersama, tanpa memberikan akses akun. Sinkronisasi antaranggota belum tersedia.', 'A summary to discuss together, without sharing account access. Multi-member sync is not available yet.')}</p><button type="button" id="bp-couple-review" class="btn ghost" disabled>${l('Lihat ringkasan tersimpan', 'View saved summary')}</button></div>
+        <div class="bp-couple"><b>${l('Bahas bersama pasangan', 'Review with your partner')}</b><p class="bp-help">${l('Ringkasan saja, tanpa akses akun atau sinkronisasi.', 'Summary only; no account access or sync.')}</p><button type="button" id="bp-couple-review" class="btn ghost" disabled>${l('Lihat ringkasan tersimpan', 'View saved summary')}</button></div>
         <p id="bp-status" class="bp-status" role="status"></p>
         <button type="button" class="bp-reset" id="bp-reset">${l('Batalkan perubahan', 'Discard changes')}</button>
       </aside>
     </fieldset></form>
+    ${planningJourney('budgets',true)}
   </section>`;
   const $ = selector => page.querySelector(selector);
   const form = $('#bp-form');
   const rowsEl = $('#bp-rows');
   const errorEl = $('#bp-error');
   let saving = false;
-  const touch = () => { draft.dirty = true; errorEl.textContent = ''; update(); };
+  const touch = () => { draft.dirty = true; errorEl.textContent = ''; $('#bp-live-error').textContent=''; update(); };
   function update() {
     let expense = 0, savings = 0, giving = 0;
     for (const row of draft.rows) {
@@ -178,7 +182,7 @@ export function renderBudgetPlanner(page) {
     $('#bp-remaining-label').textContent = funds < total ? l('Melebihi dana', 'Over available funds') : l('Belum dialokasikan', 'Unallocated');
     $('#bp-remaining').textContent = hasFunds ? money(Math.abs(funds - total), { force: true }) : '';
     $('#bp-remaining').className = funds < total ? 'neg' : 'pos';
-    $('#bp-advice').textContent = !hasFunds ? l('Isi dana tersedia jika ingin membandingkannya dengan rencanamu.', 'Enter available funds to compare them with your plan.') : funds < total ? l('Rencana melebihi dana tersedia. Sesuaikan nominal sebelum menyimpan.', 'Your plan exceeds available funds. Consider adjusting the amounts before saving.') : funds===total ? l('Seluruh dana sudah direncanakan. Pantau pemakaian sebelum belanja.', 'All funds are allocated. Monitor spending before making purchases.') : l('Sisa dana bisa kamu simpan atau alokasikan nanti.', 'You can keep the remaining funds or allocate them later.');
+    $('#bp-advice').textContent = hasFunds && funds < total ? l('Rencana melebihi dana. Sesuaikan nominal.', 'Plan exceeds available funds. Review amounts.') : '';
     const invalid = draft.rows.some(row => row.value.trim() && !Number.isFinite(plannerAmount(row.value))) || (draft.funds.trim() && !Number.isFinite(funds)) || (draft.debt.trim() && !Number.isFinite(plannedDebt));
     // The chart describes the draft, not cash already received or spent.
     const figure=$('#bp-allocation');
@@ -233,11 +237,20 @@ export function renderBudgetPlanner(page) {
     $('#bp-daily-line').hidden = !plan;
     if (plan) {
       $('#bp-daily').textContent = money(plan.daily, { force: true });
-      $('#bp-daily-help').textContent = l('Estimasi dari sisa anggaran belanja selama ' + plan.days + ' hari hingga akhir bulan. Bukan saldo rekening; sisihkan tagihan yang belum tercatat.', 'Estimate from remaining spending budget over ' + plan.days + ' days through month-end. Not an account balance; reserve upcoming unrecorded bills.');
+      $('#bp-daily-help').textContent = l(plan.days + ' hari sampai akhir bulan. Bukan saldo rekening; sisihkan tagihan yang belum tercatat.', plan.days + ' days to month-end. Not an account balance; reserve unrecorded bills.');
     }
+    $('#bp-live-status').textContent=draft.dirty?l('Belum disimpan','Unsaved'):l('Tidak ada perubahan','No changes');
     $('#bp-status').textContent = draft.dirty ? l('Perubahan belum disimpan', 'Unsaved changes') : l('Tidak ada perubahan yang belum disimpan', 'No unsaved changes');
+    $('#bp-status').hidden = !draft.dirty;
+    $('#bp-item-count').textContent = draft.rows.length ? String(draft.rows.length) : '';
+    $('#bp-live-status').hidden = !draft.dirty;
     $('#bp-reset').hidden = !draft.dirty;
     $('#bp-save-quick').hidden = !draft.dirty;
+    // Usage refers only to unchanged, saved rows, never to unfinished draft allocations.
+    rowsEl.querySelectorAll('[data-bp-usage]').forEach(el => {
+      const row = draft.rows[Number(el.dataset.bpUsage)];
+      el.hidden = !row || isHidden() || plannerAmount(row.value) !== savedUsage.get(row.key)?.amount;
+    });
   }
   function showCoupleSummary(parts) {
     // Preview is local and aggregate-only. Only copy on an explicit user click.
@@ -272,7 +285,10 @@ export function renderBudgetPlanner(page) {
     rowsEl.innerHTML = draft.rows.length ? draft.rows.map((row, i) => {
       const [cat, sub] = row.key.split('::');
       const value = plannerAmount(row.value);
-      return `<div class="bp-row"><div class="bp-row-name"><span class="bp-row-icon">${ic(isSavingGroup(cat) ? 'piggy' : 'wallet')}</span><label for="bp-amount-${i}"><b>${esc(sub || cat)}</b><small>${esc(cat)}${!sub ? ' · ' + l('Anggaran kategori', 'Category budget') : ''}</small></label></div><div class="bp-currency"><span>Rp</span><input id="bp-amount-${i}" data-row="${i}" inputmode="numeric" placeholder="0" value="${esc(Number.isFinite(value) ? num(value) : row.value)}"></div><button type="button" class="bp-remove" data-remove="${i}" aria-label="${esc(l('Hapus pos ', 'Remove item ') + (sub || cat))}">${ic('close')}</button></div>`;
+      const saved = !isHidden() ? savedUsage.get(row.key) : null;
+      const pct = saved ? Math.round(saved.pct * 100) : 0;
+      const usage = saved ? `<span class="bp-row-usage" data-bp-usage="${i}" ${value !== saved.amount ? 'hidden' : ''}><span class="bp-row-used ${statusClass(saved.pct,saved.saving)}">${saved.saving ? l('Terkumpul','Saved') : l('Terpakai','Used')} ${pct}%</span><span class="progress ${statusClass(saved.pct,saved.saving)}" aria-hidden="true"><i style="width:${Math.min(100,pct)}%"></i></span></span>` : '';
+      return `<div class="bp-row"><div class="bp-row-name"><span class="bp-row-icon">${ic(isSavingGroup(cat) ? 'piggy' : 'wallet')}</span><label for="bp-amount-${i}"><b>${esc(sub || cat)}</b><small>${esc(cat)}${!sub ? ' · ' + l('Anggaran kategori', 'Category budget') : ''}</small>${usage}</label></div><div class="bp-currency"><span>Rp</span><input id="bp-amount-${i}" data-row="${i}" inputmode="numeric" placeholder="0" value="${esc(Number.isFinite(value) ? num(value) : row.value)}"></div><button type="button" class="bp-remove" data-remove="${i}" aria-label="${esc(l('Hapus pos ', 'Remove item ') + (sub || cat))}">${ic('close')}</button></div>`;
     }).join('') : `<div class="bp-empty">${ic('target')}<b>${l('Mulai dari kebutuhan terdekat', 'Start with your everyday needs')}</b><p>${l('Tambahkan pos seperti makan, transportasi, atau tagihan. Cukup isi yang kamu perlukan.', 'Add food, transport, or bills. Include only the items you need.')}</p></div>`;
     rowsEl.querySelectorAll('[data-row]').forEach(input => input.oninput = () => { formatField(input); draft.rows[Number(input.dataset.row)].value = input.value; input.removeAttribute('aria-invalid'); touch(); });
     rowsEl.querySelectorAll('[data-remove]').forEach(button => button.onclick = () => { const i = Number(button.dataset.remove); draft.rows.splice(i, 1); touch(); drawRows(); (rowsEl.querySelector(`[data-remove="${Math.min(i, draft.rows.length - 1)}"]`) || $('#bp-add')).focus(); });
@@ -356,7 +372,7 @@ export function renderBudgetPlanner(page) {
   };
   form.onsubmit = async event => {
     event.preventDefault(); if (saving) return;
-    const fail = (message, input) => { errorEl.textContent = message; if (input) { input.closest('details')?.setAttribute('open', ''); input.setAttribute('aria-invalid', 'true'); input.focus(); } };
+    const fail = (message, input) => { errorEl.textContent = message; $('#bp-live-error').textContent=message; if (input) { input.closest('details')?.setAttribute('open', ''); input.setAttribute('aria-invalid', 'true'); input.focus(); } };
     if (db.workspaceKey() !== workspace) return fail(l('Ruang kerja berubah. Buka ulang Anggaran.', 'Workspace changed. Reopen Budgets.'));
     if (snapshot(ym) !== draft.base) return fail(l('Anggaran tersimpan telah berubah. Batalkan perubahan untuk memuat versi terbaru.', 'The saved budget has changed. Discard this draft to load the latest version.'));
     const next = Object.create(null), caps = Object.create(null);
