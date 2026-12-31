@@ -28,7 +28,7 @@ export function initSlider(el) {
 }
 
 // ---------- slide-out menu & swipe between pages ----------
-export const MENU = [['home', 'home', 'Beranda'], ['summary','calendar','Ringkasan'], ['tx', 'list', 'Transaksi'], ['reports', 'chart', 'Laporan'], ['assets', 'wallet', 'Aset'], ['automation', 'clock', 'Otomasi'], ['budgets', 'target', 'Anggaran'], ['goals', 'flag', 'Target Tabungan'], ['zakat', 'gift', 'Zakat & Kebaikan']];
+export const MENU = [['home', 'home', 'Beranda'], ['summary','calendar','Ringkasan'], ['tx', 'list', 'Transaksi'], ['wallets', 'wallet', 'Dompet'], ['assets', 'box', 'Aset'], ['reports', 'chart', 'Laporan'], ['automation', 'clock', 'Otomasi'], ['budgets', 'target', 'Anggaran'], ['goals', 'flag', 'Target Tabungan'], ['zakat', 'gift', 'Zakat & Kebaikan']];
 export const MAIN = MENU.map(([r]) => r);
 let drawerTrigger = null, drawerFrame = 0, drawerTimer = 0;
 let inerted = [];
@@ -43,14 +43,14 @@ export function openDrawer() {
   const a = ([r, i, l], extra = '') => `<a href="#${r}" ${r==='integrations'?'class="nav-roadmap"':''} ${(route === r || cur === r) ? 'aria-current="page"' : ''}>${ic(i)}<span>${tr(l)}</span>${demoBadge(r)}${extra}</a>`;
   const over = overBudgetCount();
   // Inactive integrations sit with settings, not the primary finance menu.
-  const drawerItems = MENU.filter(([key]) => ['home','summary','tx','reports','assets'].includes(key));
-  const planItems = ['budgets','goals','automation'].map(key=>MENU.find(([r])=>r===key));
+  const drawerItems = MENU.filter(([key]) => ['home','summary','tx','wallets','assets','reports'].includes(key));
+  const planItems = ['budgets','automation','goals'].map(key=>MENU.find(([r])=>r===key));
   d.innerHTML = `<div class="scrim" data-x></div><aside class="panel" role="dialog" aria-modal="true" aria-label="${tr('Menu')}">
     <div class="dw-head"><img src="assets/icons/icon-192.png" alt=""><b>${APP_NAME}</b><button class="icon-btn flat" data-x aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     <label class="dw-search">${ic('search')}<input type="search" placeholder="${tr('Cari menu')}" aria-label="${tr('Cari menu')}"></label>
     <div class="dw-scroll">
     ${accountChip()}
-    <a href="#assets" class="dw-nw"><span>${tr('Kekayaan bersih')}</span><b>${money(netWorth().total)}</b></a>
+    <a href="#wallets" class="dw-nw"><span>${tr('Total saldo')}</span><b>${money(netWorth().cash)}</b></a>
     <nav class="dw-list"><div class="side-label">${tr('Keuangan')}</div>${drawerItems.map(m=>a(m)).join('')}<div class="side-label">${tr('Rencana')}</div>${planItems.map((m) => a(m, m[0] === 'budgets' && (over || !hasBudget(alertMonth())) ? `<em class="badge">${over || '!'}</em>` : '')).join('')}</nav>
     <div class="dw-bottom">
       <div class="side-label">${tr('Asisten')}</div>${a(['advisor', 'bot', 'AI Ragad'])}

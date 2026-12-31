@@ -1,6 +1,27 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.13',
+    id: {
+      features: [
+        'Dompet harian terpisah, pilihan 106 bank/brand perbankan dan 11 e-wallet, 38 logo resmi transparan; opsi lain dapat diisi manual.',
+        'Anggaran desktop berkolom dengan drill-down independen, editor per kategori, dan pratinjau kurs referensi valas tanpa mengubah saldo IDR.',
+        'Tampilan mobile lebih ringkas, Laporan dengan temuan utama, Ringkasan aktivitas periode, serta agenda dan perawatan keluarga berbasis daftar.',
+        'Zakat & Kebaikan lebih terarah, AI Ragad menampilkan konteks periode dan biaya koin, serta impor menampilkan tahapan pilih, tinjau, simpan.'
+      ],
+      fixes: ['Draf anggaran tetap terjaga saat ukuran layar berubah. PWA offline dan ID/EN; pembayaran, Telegram publik, sinkronisasi keluarga dan Android auto-capture tetap belum aktif.']
+    },
+    en: {
+      features: [
+        'Dedicated daily wallets, 106 bank/banking-brand options and 11 e-wallets, 38 official transparent logos; other providers can be entered manually.',
+        'Desktop budget columns with independent drill-down, category editing and reference FX estimates without changing IDR balances.',
+        'More compact mobile layouts, key report findings, period activity overview, and list-first family agenda and maintenance.',
+        'Clearer zakat and giving navigation, period context and coin cost in Ragad AI, and choose/review/save import steps.'
+      ],
+      fixes: ['Budget drafts survive viewport changes. Offline PWA and bilingual UI; payments, public Telegram, family sync and Android auto-capture remain inactive.']
+    }
+  },
+  {
     version: '6.12.12',
     id: {
       features: [

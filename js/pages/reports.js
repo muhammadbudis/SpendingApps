@@ -120,6 +120,7 @@ export function renderReports(page) {
     record.n++;
     groups.get(g).set(sub, record);
   }
+  const maxGroup = [...groups.entries()].map(([name,subs])=>({name,total:[...subs.values()].reduce((a,b)=>a+b.val,0)})).sort((a,b)=>b.total-a.total)[0];
   const groupHtml = [...groups.entries()]
     .map(([g, entries]) => {
       const subs = [...entries.values()].sort((a, b) => b.val - a.val);
@@ -185,6 +186,7 @@ export function renderReports(page) {
       </div>
     </section>
     <section class="card flow-detail" hidden><div class="card-head"><h2></h2><button class="link" id="close-flow">${tr('Tutup')}</button></div><div class="tx-list"></div><button class="btn soft" id="flow-next">${lang === 'en' ? 'Show more' : 'Tampilkan lagi'}</button></section>
+    ${maxGroup && !isHidden() ? `<section class="p1-report-finding"><span class="p1-finding-icon">${ic('chart')}</span><div><small>${local('Pengeluaran terbesar menurut kategori','Largest expense category')}</small><b>${esc(tr(maxGroup.name))} · ${money(maxGroup.total)}</b></div><button type="button" class="btn soft" id="report-finding-more">${local('Rincian','Details')}</button></section>` : ''}
     <div class="card flow-metrics">
       <div><span>${ic('calendar')} ${lang === 'en' ? 'Daily spending' : 'Belanja per hari'}</span><b>${money(Math.round(s.expense / Math.max(1, activeDays)))}</b></div>
       <div><span>${ic('wallet')} ${tr('Yang ditabung')}</span><b>${money(s.saved)}</b></div>
@@ -198,7 +200,7 @@ export function renderReports(page) {
     ${adjustCard(s.items)}
     ${top.length ? `<section class="card top-expenses"><div class="card-head"><h2>${tr('Pengeluaran terbesar')}</h2></div>
       <div class="tx-list">${top.map(txRow).join('')}</div></section>` : ''}
-    <a class="card review-link" href="#advisor">${ic('spark')}${tr('Saran AI')} <span class="tag">Premium</span>${ic('right')}</a>
+    <a class="card review-link" href="#advisor?from=reports">${ic('spark')}${tr('Saran AI')} <span class="tag">Premium</span>${ic('right')}</a>
     </div>
     <div class="view-content report-groups">
       ${groupHtml || `<div class="card"><p class="muted">${tr('Tidak ada pengeluaran pada periode ini.')}</p></div>`}
@@ -208,6 +210,7 @@ export function renderReports(page) {
   const picker = sectionPicker('reportView', ['Ringkasan', 'Kategori', 'Anggaran',lang==='en'?'Giving':'Kebaikan'],
     $$('.view-content', page).map(panel => [panel]));
   picker.classList.add('view-switch','report-switch');
+  $('#report-finding-more',page)?.addEventListener('click',()=>{picker.children[1]?.click();picker.scrollIntoView({block:'nearest'});});
   const updateGiving = () => {
     const active = !page.querySelector('.giving-report').hidden;
     const csv = document.getElementById('export-btn');

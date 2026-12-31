@@ -161,9 +161,9 @@ export async function renderAutomation(page) {
   page.replaceChildren(root);
   if (demo || !hasAutomation) {
     root.innerHTML = `<section class="card automation-preview"><div><span class="tag">Premium</span>
-      <h2>${tr('Catat tagihan rutin secara otomatis')}</h2>
+      <h2>${l('Jadwalkan pencatatan tagihan','Schedule bill records')}</h2>
 
-      <p class="muted">${tr('Dapatkan pengingat sehari sebelumnya. Pengeluaran masuk ke riwayat dan mengurangi anggaran kategori.')}</p>
+      <p class="muted">${tr('Dapatkan pengingat sehari sebelumnya. Pengeluaran masuk ke riwayat dan mengurangi anggaran kategori.')}</p><p class="p1-inline-note">${l('Ragad hanya mencatat. Pembayaran tetap kamu lakukan di bank atau e-wallet.','Ragad records only. You pay through your bank or e-wallet.')}</p>
       <p>${tr('Gratis & Basic · 0 aturan · Premium · Tanpa batas')}</p>
       <a class="btn primary" href="${premiumLink()}">${tr('Lihat Premium')}</a></div>
       <div class="auto-sample">
@@ -192,9 +192,9 @@ export async function renderAutomation(page) {
   const upcomingRules = rules.filter(scheduled).sort((a,b) => a.next.localeCompare(b.next));
   const next = upcomingRules[0];
   const ordered = rules.map((r,i)=>({r,i})).sort((a,b)=> rulePriority(a.r,day)-rulePriority(b.r,day) || a.r.next.localeCompare(b.r.next));
-  root.innerHTML = `<section class="card"><div class="card-head"><h2>${tr('Pengeluaran rutin')}</h2>
+  root.innerHTML = `<section class="card"><div class="card-head"><h2>${l('Jadwal pencatatan','Recording schedule')}</h2>
     <button class="btn primary" id="new-rule">${tr('+ Aturan')}</button></div>
-    <p class="small muted">${tr('Premium · Tanpa batas. Aturan berjalan di perangkat ini saat Ragad aktif. Buka aplikasi untuk pengingat H−1 dan pencatatan jadwal yang terlewat.')}</p></section>
+    <div class="schedule-modes"><span>${ic('bell')}${l('Pengingat H−1','Reminder one day before')}</span><span>${ic('calendar')}${l('Pencatatan saat Ragad aktif','Records while Ragad is active')}</span><span>${ic('shield')}${l('Bukan pembayaran bank','Not a bank payment')}</span></div><p class="small muted">${tr('Premium · Tanpa batas. Aturan berjalan di perangkat ini saat Ragad aktif. Buka aplikasi untuk pengingat H−1 dan pencatatan jadwal yang terlewat.')}</p></section>
     ${!Array.isArray(stored) || rules.length !== stored.length ? `<p class="neg">${l('Jadwal tidak valid dilewati. Periksa cadangan.','Invalid schedules were skipped. Check your backup.')}</p>` : ''}
     ${next ? `<section class="card auto-next"><span class="auto-next-icon" aria-hidden="true">${ic('calendar')}</span><div><small>${next.next <= day ? l('Jadwal perlu perhatian','Schedule needs attention') : l('Jadwal berikutnya','Next scheduled bill')}</small><h2>${esc(next.name)}</h2><time datetime="${next.next}">${dateText(next.next)}</time></div><b>${money(next.amount)}</b></section>` : ''}
     ${rules.length ? '' : `<p class="schedule-info">${tr('Belum ada jadwal. Tambahkan tagihan pertama untuk melihat tanggal pencatatan.')}</p>`}

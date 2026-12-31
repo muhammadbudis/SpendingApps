@@ -65,11 +65,12 @@ const bindQuickEntry = page => {
   const dialog=$('#tx-capture-dialog',page),trigger=$('#tx-inbox-open',page);
   if(!dialog||!trigger)return;
   let generation=0;
-  const close=()=>{generation++;if(dialog.open)dialog.close();};
+  const close=()=>{generation++;trigger.setAttribute('aria-expanded','false');if(dialog.open)dialog.close();};
   trigger.onclick=()=>{
     if(dialog.open||$('#sheet').open||$('#quick-tx-sheet'))return;
     generation++;dialog.showModal();trigger.setAttribute('aria-expanded','true');
   };
+  dialog.addEventListener('cancel',()=>{generation++;trigger.setAttribute('aria-expanded','false');});
   dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');});
   dialog.addEventListener('click',e=>{if(e.target===dialog)close();});
   $('[data-inbox-close]',dialog).onclick=close;
@@ -125,10 +126,9 @@ export function renderTx(page) {
       ${bar.html}
       <div class="txbar">
         ${inboxButton()}
-        <a class="icon-btn" href="#wallets" title="${tr('Dompet')}" aria-label="${tr('Dompet')}">${ic('wallet')}</a>
-        <button class="icon-btn ${searching ? 'on' : ''}" id="search-btn" aria-label="${tr('Cari')}">${ic('search')}</button>
-        <button class="icon-btn ${grp ? 'on' : ''}" id="view-btn" aria-label="${tr(grp ? 'Tampilan daftar' : 'Tampilan per kategori')}">${ic(grp ? 'list' : 'grid')}</button>
-        <button class="icon-btn ${advanced ? 'badge-dot' : ''}" id="filter-btn" aria-label="${tr('Filter')} ${chips.length}">${ic('filter')}${chips.length ? `<small>${chips.length}</small>` : ''}</button>
+        <button class="icon-btn ${searching ? 'on' : ''}" id="search-btn" aria-label="${tr('Cari')}">${ic('search')}<span class="tx-tool-label">${tr('Cari')}</span></button>
+        <button class="icon-btn ${grp ? 'on' : ''}" id="view-btn" aria-label="${tr(grp ? 'Tampilan daftar' : 'Tampilan per kategori')}"><span class="tx-view-glyph">${ic(grp ? 'list' : 'grid')}</span><span class="tx-tool-label desktop-tool">${lang==='en'?(grp?'List':'Groups'):(grp?'Daftar':'Grup')}</span></button>
+        <button class="icon-btn ${advanced ? 'badge-dot' : ''}" id="filter-btn" aria-label="${tr('Filter')} ${chips.length}">${ic('filter')}<span class="tx-tool-label">${tr('Filter')}</span>${chips.length ? `<small>${chips.length}</small>` : ''}</button>
       </div>
     </div>
     ${searching ? `<label class="search">${ic('search')}<span class="sr">${tr('Cari')}</span><input id="q" type="search" placeholder="${tr('Cari catatan, kategori, dompet…')}" value="${esc(f.q)}"></label>` : ''}

@@ -117,7 +117,7 @@ export function renderZakat(page) {
   const subtitle = z.due
     ? new Date(z.due + 'T12:00:00').toLocaleDateString(locale(), {dateStyle:'long'}) + ' · ' + hijriLabel(z.due)
     : z.fresh ? tr("Haul dimulai saat harta tercatat mencapai nisab.") : tr("Masukkan harga hari ini atau perbarui saat online.");
-  page.innerHTML = `${nisabSnapshot(z)}<section class="journey-practice journey-compact"><h3>${l('Rencanakan zakat dalam anggaran keluarga','Plan zakat in the household budget')}</h3><p>${l('Nisab dan haul untuk zakat mal; fitrah dihitung terpisah. Alokasi bulanan bukan bukti penunaian atau penetapan kewajiban.','Nisab and haul relate to zakat mal; fitrah is calculated separately. A monthly allocation is not proof of payment or a determination of obligation.')}</p><div class="journey-examples"><button type="button" id="journey-fitrah">${ic('gift')}${l('Lihat kalkulator fitrah','Open fitrah calculator')}</button><a href="#budgets">${ic('wallet')}${l('Atur pos berbagi','Plan giving allocation')}</a></div></section><div class="giving-head">
+  page.innerHTML = `<nav class="p1-zakat-nav" aria-label="${l('Bagian zakat','Giving sections')}"><button type="button" data-zjump="mal">${l('Zakat mal','Zakat mal')}</button><button type="button" data-zjump="fitrah">Fitrah</button><button type="button" data-zjump="infak">${l('Infak','Infaq')}</button><button type="button" data-zjump="sedekah">${l('Sedekah','Sadaqah')}</button></nav>${nisabSnapshot(z)}<section class="journey-practice journey-compact"><h3>${l('Rencanakan zakat dalam anggaran keluarga','Plan zakat in the household budget')}</h3><p>${l('Nisab dan haul untuk zakat mal; fitrah dihitung terpisah. Alokasi bulanan bukan bukti penunaian atau penetapan kewajiban.','Nisab and haul relate to zakat mal; fitrah is calculated separately. A monthly allocation is not proof of payment or a determination of obligation.')}</p><div class="journey-examples"><button type="button" id="journey-fitrah">${ic('gift')}${l('Lihat kalkulator fitrah','Open fitrah calculator')}</button><a href="#budgets">${ic('wallet')}${l('Atur pos berbagi','Plan giving allocation')}</a></div></section><div class="giving-head">
     <section class="card zakat-intro"><div class="haul-cover"><div class="haul-kicker">${ic("gift")} Zakat mal</div><h2>${headline}</h2><p class="muted small">${esc(subtitle)}</p>
       ${haulSteps(z,day)}
       <p class="small">${haulLesson(z)}</p>
@@ -127,7 +127,7 @@ export function renderZakat(page) {
       <div id="totals">${summary()}</div>
       <div class="zis-grid">${['mal', 'infak', 'sedekah'].map((k) => `<button class="btn soft" data-charity="${k}">+ ${k === 'mal' ? 'Zakat' : tr(Z.kategori[k])}</button>`).join('')}</div>
       <p>${tr("Infak dan sedekah bersifat sukarela, tanpa nisab atau haul. Catat pembayaran yang sudah dilakukan. Ragad tidak menerima atau menyalurkan dana.")}</p>
-      <details><summary>${tr("Riwayat penunaian")}</summary><label>${tr("Jenis")}<select id="kind"><option value="">${tr("Semua jenis")}</option>${Object.entries(
+      <details id="giving-history"><summary>${tr("Riwayat penunaian")}</summary><label>${tr("Jenis")}<select id="kind"><option value="">${tr("Semua jenis")}</option>${Object.entries(
         Z.kategori,
       )
         .map(([k, v]) => `<option value="${k}">${tr(v)}</option>`)
@@ -224,6 +224,7 @@ export function renderZakat(page) {
     $('#journey-fitrah',page).onclick=()=>{details.open=true;details.querySelector('summary')?.focus({preventScroll:true});details.scrollIntoView({block:'start'});};
     details.innerHTML = `<summary>Zakat fitrah · Premium</summary><a class="btn soft" href="landing.html#paket">${locale()==='en-GB'?'Compare plans':'Bandingkan paket'}</a>`;
   }
+  page.querySelectorAll('[data-zjump]').forEach(btn=>btn.onclick=()=>{const target=btn.dataset.zjump;if(target==='fitrah'){ $('#journey-fitrah',page).click(); return; } if(target==='mal'){page.querySelector('.zakat-intro')?.scrollIntoView({block:'start'});return;} const details=$('#giving-history',page);details.open=true;const select=$('#kind',page);select.value=target;select.dispatchEvent(new Event('change'));details.scrollIntoView({block:'start'});});
   const val = (id) => $('#' + id, page).value;
   const calendar = $('#dates', page);
   if (calendar) calendar.onclick = () => downloadCalendar(z);

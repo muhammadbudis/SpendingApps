@@ -11,7 +11,7 @@ const server=http.createServer(preview),shots=process.env.RAGAD_VISUAL_FIRST_SHO
   await p.goto(origin+'/index.html?start=1');await p.locator('#wl-skip').click();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await ctx.setOffline(true);
   await p.goto(origin+'/index.html?demo=1#home');await p.locator('#safe-spend-amount').waitFor();
-  const checks=[['home','#safe-spend-amount'],['summary','.wallet-total-amount'],['tx','.tx-summary'],['budgets','#bp-add'],['assets','.asset-hero .big'],['reports','.flow-hero .big']];
+  const checks=[['home','#safe-spend-amount'],['summary','.wallet-total-amount'],['tx','.tx-summary'],['budgets','#bp-edit-saved'],['wallets','#wallet-daily-total'],['assets','.asset-hero .big'],['reports','.flow-hero .big']];
   const count=await p.evaluate(()=>app.state.items.length);
   for(const width of [390,1440])for(const lang of ['id','en'])for(const theme of ['light','dark']){
    await p.setViewportSize({width,height:width===390?844:900});
@@ -25,6 +25,6 @@ const server=http.createServer(preview),shots=process.env.RAGAD_VISUAL_FIRST_SHO
    }
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS six visual-first screens from actual PWA cache, 390/1440, ID/EN, light/dark, no ledger mutation.');
+  console.log('PASS seven visual-first screens from actual PWA cache, 390/1440, ID/EN, light/dark, no ledger mutation.');
  }finally{await ctx.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close()});

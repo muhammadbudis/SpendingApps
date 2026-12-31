@@ -32,6 +32,7 @@ const SKIP = 'small, .sub, .muted, .tag, .badge, input, select, option, textarea
 
 function fix(root) {
   for (const el of root.querySelectorAll(HEADINGS)) {
+    if(el.closest('[data-sentence-case]'))continue;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => { const s = n.parentElement.closest(SKIP); return s && el.contains(s) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; },
     });

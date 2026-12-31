@@ -13,7 +13,7 @@ import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
 import { lang, locale, t as tr } from '../core/i18n.js';
 import { parseQuickTransaction, parseQuickBatch, suggestQuickTransaction } from '../features/quick-transaction.js';
-import { financialPicker, bindFinancialPickers } from '../ui/financial-picker.js';
+import { financialPicker, bindFinancialPickers, walletNameFromPicker } from '../ui/financial-picker.js';
 import { colorOf, iconOf, initials, isHidden, walletIcon, money, monthName, num, shiftDay, shiftMonth, today, avText } from '../core/format.js';
 import { LIMITS, calendarDate } from '../core/sanitize.js';
 import { parseCsvRows } from '../core/csv.js';
@@ -346,7 +346,7 @@ export function openTxSheet(existing, preset = {}) {
     const preview = ui.calc && isExpr(amountText) ? `= ${money(calc(amountText), { force: true })}` : '';
     const nextYm = shiftMonth(v.date.slice(0, 7), 1);
     sheet.innerHTML = `<form class="sheet-in txs" id="txf" novalidate><div class="grab"></div>
-      <div class="sheet-head"><h2>${tr(existing ? 'Ubah transaksi' : 'Transaksi baru')}</h2><span class="hd-acts">
+      <div class="sheet-head"><h2 data-sentence-case>${tr(existing ? 'Ubah transaksi' : 'Transaksi baru')}</h2><span class="hd-acts">
         ${existing || demo || preset.shareReview ? '' : `<button type="button" class="tscan" id="tscan" title="${tr('Isi otomatis dari foto struk')}">${ic('camera')}<span>${tr('Scan struk')}</span></button>`}
         <button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></span></div>
       ${!existing && preset.shareReview ? `<p class="quick-tx-review small">${ic('lock')}${lang==='en'?'Shared proof: confirm details; original proof is not attached.':'Bukti dibagikan: konfirmasi detail; bukti asli tidak dilampirkan.'}</p>` : ''}
@@ -354,16 +354,16 @@ export function openTxSheet(existing, preset = {}) {
       ${v.receipt ? receiptBanner(v.receipt) : ''}
       <div class="ttabs" id="ttype" role="tablist">${MODES.map(([k, label, icon]) => `<button type="button" role="tab" data-v="${k}" class="m-${k}" aria-pressed="${v.mode === k}" aria-label="${tr(label)}" title="${tr(label)}"><span class="ti">${ic(icon)}</span><span class="tl">${tr(label)}</span></button>`).join('')}</div>
       ${HINT[v.mode] ? `<p class="thint m-${v.mode}">${ic('bulb')}<span>${tr(HINT[v.mode])}</span></p>` : ''}
-      ${dateBlock()}
-      <div class="tsec"><span class="flabel">${tr('Jumlah')}</span>
+      <div class="tsec tx-amount-primary"><span class="flabel">${tr('Jumlah')}</span>
         <div class="amt-row"><label class="amt-box m-${v.mode}"><span>Rp</span><input id="tamount" inputmode="${ui.calc ? 'none' : 'numeric'}" autocomplete="off" placeholder="0" value="${esc(amountText)}" aria-label="${tr('Jumlah')}"></label>
           <button type="button" class="calc-btn" id="tcalc" aria-pressed="${ui.calc}" aria-label="${tr('Kalkulator')}" title="${tr('Kalkulator')}">${ic('calc')}</button></div>
         ${ui.calc ? `<p class="calc-prev" id="tprev">${preview}</p><div class="calcpad" id="tpad">${pad.map((k) => `<button type="button" data-k="${k}" class="${/[÷×−+=]/.test(k) ? 'op' : k === 'C' || k === '⌫' ? 'fn' : ''}${k === '=' ? ' eq' : ''}">${k}</button>`).join('')}</div>` : ''}
       </div>
       ${v.mode === 'expense' ? walletChips('wallet', 'Dari dompet') + (v.zis ? '' : categoryBlock()) + (givingAllowed() || existing?.zis ? givingFields(v) : `<p class="small muted">${lang==='en'?'Dedicated giving records require Premium; ordinary expenses remain available.':'Catatan pemberian khusus memerlukan Premium; pengeluaran biasa tetap tersedia.'}</p>`) + `<div id="timpact">${impactHtml(v, existing)}</div>` : ''}
-      ${v.mode === 'income' ? walletChips('wallet', 'Ke dompet') + `<label class="tnext"><input type="checkbox" id="tnext" ${ui.next ? 'checked' : ''}><span><b>${tr('Terapkan ke periode berikutnya')}</b><small>${tr('Ini akan terhitung di {m}', { m: monthName(nextYm) })}</small></span></label>` + categoryBlock() : ''}
+      ${v.mode === 'income' ? walletChips('wallet', 'Ke dompet') + categoryBlock() + `<label class="tnext"><input type="checkbox" id="tnext" ${ui.next ? 'checked' : ''}><span><b>${tr('Terapkan ke periode berikutnya')}</b><small>${tr('Ini akan terhitung di {m}', { m: monthName(nextYm) })}</small></span></label>` : ''}
       ${v.mode === 'saving' || v.mode === 'transfer' ? walletChips('wallet', 'Dari dompet') + `<div class="tarrow">${ic('down')}</div>` + walletChips('toWallet', 'Ke dompet') : ''}
       ${v.mode === 'saving' ? savingBlock() : ''}
+      <div class="tx-date-details"><span class="flabel">${tr('Tanggal')} &amp; ${tr('Waktu')}</span>${dateBlock()}</div>
       <div class="tsec"><span class="flabel">${tr('Catatan')}</span><input class="input" id="tnote" list="tnote-list" value="${esc(v.note)}" autocomplete="off" placeholder="${tr('cth. nasi goreng')}">
         <datalist id="tnote-list">${noteSuggestions.map((note) => `<option value="${esc(note)}">`).join('')}</datalist></div>
       ${v.mode === 'transfer' && !existing ? `<div class="tsec"><span class="flabel">${tr('Biaya')} <small>${tr('(opsional)')}</small></span><label class="amt-box small"><span>Rp</span><input id="tfee" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(ui.fee)}" aria-label="${tr('Biaya')}"></label></div>` : ''}
@@ -377,7 +377,7 @@ export function openTxSheet(existing, preset = {}) {
       <div class="tfoot"><p class="error" id="terr" role="alert"></p>
         <div class="actions">
           ${existing ? `<button type="button" class="btn danger icon-only" id="tdel" aria-label="${tr('Hapus')}" title="${tr('Hapus')}">${ic('trash')}</button><button type="button" class="btn ghost icon-only" id="tdup" aria-label="${tr('Duplikat')}" title="${tr('Duplikat')}">${ic('copy')}</button>` : ''}
-          <button type="submit" class="btn primary">${tr(existing ? 'Simpan Perubahan' : mode[3])}</button>
+          <button type="submit" class="btn primary">${existing?tr('Simpan Perubahan'):lang==='en'?'Save '+({expense:'expense',income:'income',saving:'savings',transfer:'transfer'}[v.mode]):'Simpan '+({expense:'pengeluaran',income:'pemasukan',saving:'tabungan',transfer:'transfer'}[v.mode])}</button>
         </div></div>
     </form>`;
     drawing = false;
@@ -402,7 +402,7 @@ export function openTxSheet(existing, preset = {}) {
     commitInputs();
   };
   const commitInputs = () => {
-    const nw = ui.newWallet && $('#tnew-' + ui.newWallet, sheet)?.value.trim();
+    const nw = ui.newWallet && walletNameFromPicker($('#tnew-' + ui.newWallet, sheet));
     if (nw) {
       v[ui.newWallet] = nw;
       if (ui.newWallet === 'wallet' && v.toWallet === nw) v.toWallet = '';
@@ -483,7 +483,7 @@ export function openTxSheet(existing, preset = {}) {
       draw();
     });
     on('[data-more]', (b) => { read(); ui.more[b.dataset.more] = true; draw(); });
-    on('[data-neww]', (b) => { read(); ui.newWallet = b.dataset.neww; draw(); $('.financial-inline summary',sheet)?.focus(); });
+    on('[data-neww]', (b) => { read(); ui.newWallet = b.dataset.neww; draw(); $('.financial-inline [data-wallet-type]',sheet)?.focus(); });
     $('#tnew-wallet-private', sheet)?.addEventListener('change', (e) => { ui.newWalletPrivate = e.target.checked; });
     on('[data-pair]', (b) => {
       read();

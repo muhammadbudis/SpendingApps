@@ -150,7 +150,7 @@ export function renderData(page) {
   const text = (id,en) => lang === 'en' ? en : id;
   page.innerHTML = `
     <section class="card data-import-card"><div class="card-head"><h2>${text('Impor & tinjau draf','Import & review drafts')}</h2><span class="inbox-pill">${ic('lock')}${text('Lokal','Local')}</span></div>
-      <div class="import-steps" aria-label="${text('Langkah impor','Import steps')}"><span><b>1</b> ${text('Pilih file','Choose file')}</span><span><b>2</b> ${text('Tinjau draf','Review drafts')}</span><span><b>3</b> ${text('Simpan','Save')}</span></div>
+      <div class="import-steps" aria-label="${text('Langkah impor','Import steps')}"><span data-import-step="1" aria-current="step"><b>1</b> ${text('Pilih file','Choose file')}</span><span data-import-step="2"><b>2</b> ${text('Tinjau draf','Review drafts')}</span><span data-import-step="3"><b>3</b> ${text('Simpan','Save')}</span></div>
       <p class="small muted">${text('Pindah dari catatan lama tanpa mengulang input. File dibaca di perangkat ini; transaksi baru masuk ke catatan setelah kamu meninjau dan menekan simpan.','Move from another ledger without retyping. Files are read on this device; transactions enter your ledger only after you review and press save.')}</p>
       <label class="field"><span>${text('Format file','File format')}</span><select id="import-format"><option value="native">${text('Excel / CSV (Tanggal, Tipe, Jumlah)','Excel / CSV (Date, Type, Amount)')}</option><option value="bank">${text('Mutasi sederhana (CSV Debit / Kredit)','Simple statement (Debit / Credit CSV)')}</option></select></label>
       <p class="small muted" id="native-format-hint">${tr('CSV memerlukan kolom Tanggal, Tipe, dan Jumlah; kolom lain opsional.')} ${text('Ubah nama kolom ekspor aplikasi lain agar sesuai format Ragad.','Rename export columns from another app to match Ragad’s format.')}</p>
@@ -171,8 +171,9 @@ export function renderData(page) {
     </section>
     <h2 class="section-title">${tr('Cadangan dan ekspor')}</h2>
     <div class="card data-portability-note"><span aria-hidden="true">${ic('shield')}</span><div><b>${text('Data tetap milikmu','Your data stays yours')}</b><p class="small muted">${text('Cadangkan ruang aktif. Cadangan terenkripsi melindungi file unduhan, bukan data di browser atau sinkronisasi cloud. CSV dan JSON biasa tetap dapat dibaca siapa pun, termasuk saat privasi tampilan aktif.','Back up the current workspace. Encrypted backup protects the download file, not browser storage or cloud sync. CSV and plain JSON are readable by anyone, even when display privacy is on.')}</p></div></div>
-    <div class="menu data-export-menu">
+    <h3 class="section-title p1-data-subtitle">${text('Ekspor laporan','Export reports')}</h3><div class="menu data-export-menu">
       <button id="csv"><span class="mi">${ic('file')}</span><span class="txt">${tr('Ekspor CSV')}<small>${tr('Kolom sama dengan export Excel')}</small></span><span class="chev">${ic('download')}</span></button>
+    </div><h3 class="section-title p1-data-subtitle">${text('Cadangan lengkap','Full backups')}</h3><div class="menu data-export-menu">
       <button id="backup-encrypted"><span class="mi">${ic('lock')}</span><span class="txt">${text('Backup terenkripsi (.json)','Encrypted backup (.json)')}<small>${text('Direkomendasikan: lindungi file dengan frasa sandi. Maks. 32 MB.','Recommended: protect the file with a passphrase. Max. 32 MB.')}</small></span><span class="chev">${ic('download')}</span></button>
       <button id="backup"><span class="mi">${ic('shield')}</span><span class="txt">${text('Backup tanpa enkripsi (.json)','Unencrypted backup (.json)')}<small>${text('Cadangan lengkap yang bisa dibaca siapa pun. Simpan di tempat tepercaya.','Full backup readable by anyone. Store it somewhere trusted.')}</small></span><span class="chev">${ic('download')}</span></button>
     </div>
@@ -194,7 +195,9 @@ export function renderData(page) {
   const review = $('#import-review',page), status = $('#istatus',page), fileInput=$('#file',page);
   const format=$('#import-format',page), bankWallet=$('#bank-wallet',page);
   const active = () => review.isConnected && $('#import-review',page)===review && location.hash.slice(1).split('?')[0]==='data';
+  const setStep = step => page.querySelectorAll('[data-import-step]').forEach(el=>{const current=Number(el.dataset.importStep);el.classList.toggle('step-done',current<step);if(current===step)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
   const clearDraft = () => {
+    setStep(1);
     revision++;clearTimeout(revealTimer);
     draft=null;review.hidden=true;review.innerHTML='';fileInput.value='';status.textContent='';
   };
@@ -266,7 +269,7 @@ export function renderData(page) {
     const pageSize=12, maxPage=Math.max(1,Math.ceil(items.length/pageSize));
     candidate.page=Math.min(candidate.page,maxPage-1);
     const first=candidate.page*pageSize;
-    review.hidden=false;
+    review.hidden=false;setStep(2);
     review.innerHTML=`<div class="card-head"><div class="import-review-heading"><span class="inbox-pill">${ic('check')}${text('Draf siap ditinjau','Draft ready to review')}</span><h3 id="import-review-title">${text('Periksa sebelum simpan','Review before saving')}</h3><p class="small muted">${esc(sheetName)}</p></div><button type="button" class="icon-btn flat" id="import-cancel" aria-label="${text('Batalkan draf','Cancel draft')}">${ic('close')}</button></div>
       <div id="import-summary" class="import-summary" aria-live="polite"><div><b>${num(added.length)}</b><small>${text('Siap disimpan','Ready to save')}</small></div><div><b>${num(duplicate)}</b><small>${text('Sudah ada','Already recorded')}</small></div><div><b>${num(skipped.length)}</b><small>${text('Ditolak','Rejected')}</small></div></div>
       ${replace?`<p class="data-risk-note small">${text('Simpan ini akan mengganti semua transaksi ruang aktif. Tidak ada perubahan sebelum kamu setuju.','Saving this replaces all transactions in the active workspace. No changes until you agree.')}</p>`:''}
@@ -349,7 +352,7 @@ export function renderData(page) {
         check();db.persist();
         if(active()){
           const dup=items.length-added.length;
-          clearDraft();
+          clearDraft();setStep(3);
           status.textContent=text(`${num(added.length)} transaksi disimpan.`,`${num(added.length)} transactions saved.`)
             +(dup?' '+text(`${num(dup)} duplikat dilewati.`,`${num(dup)} duplicates skipped.`):'')
             +(candidate.skipped.length?' '+text(`${num(candidate.skipped.length)} baris ditolak.`,`${num(candidate.skipped.length)} rows rejected.`):'');

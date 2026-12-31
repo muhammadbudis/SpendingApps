@@ -10,9 +10,10 @@ import { allWallets, saveSettings, state } from '../core/state.js';
 import { $, $$, esc } from '../core/utils.js';
 import { render, toast } from '../ui/shell.js';
 import { openAdjustAll, openAssetSheet, openLoanSheet, openWalletActions, openWalletSheet } from './assets-sheets.js';
-import { saveTx } from './transaction-form.js';
+import { openTxSheet, saveTx } from './transaction-form.js';
+import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
-import { financialLogo } from '../ui/financial-picker.js';
+import { financialLogo, financialBrand } from '../ui/financial-picker.js';
 import { antamPrice, applyGold, DINAR_GRAMS, goldChange, goldPrice, goldValue, hasGoldAssets, refreshGold } from '../services/gold.js';
 
 // ---------- assets (liquid, fixed, debts & receivables) ----------
@@ -67,7 +68,38 @@ export async function adjustWallet(wallet, actual, date = today()) {
   return true;
 }
 
-export const grpOpen = { likuid: true, tetap: true, loan: true };
+// The existing #wallets deep link now opens a dedicated view of the same ledger.
+export function renderWallets(page) {
+  const l = (id,en) => lang==='en'?en:id;
+  const wallets = allWallets();
+  const total = wallets.reduce((sum,[,balance])=>sum+balance,0);
+  const kind=name=>financialBrand(name)?.[2]||(/^(?:tunai|cash)(?:\b| · )/i.test(name)?'cash':/^(?:dompet digital|e-wallet|ewallet)\b/i.test(name)?'ewallet':/^bank\b/i.test(name)?'bank':'other');
+  const kinds=[['all',l('Semua','All')],['bank',l('Bank','Banks')],['ewallet','E-wallet'],['cash',l('Tunai','Cash')],['other',l('Lainnya','Other')]];
+  page.innerHTML = `<div class="wallet-workspace">
+    <section class="hero wallet-daily-hero">
+      <div class="wallet-daily-top"><span class="lbl">${l('Total saldo tercatat','Total recorded balance')}</span><span class="wallet-daily-count">${wallets.length} ${l('dompet','wallets')}</span></div>
+      <strong class="big" id="wallet-daily-total">${money(total)}</strong>
+      <div class="wallet-daily-bottom"><small>${l('Saldo buku, bukan patokan belanja aman.','Ledger balance, not a safe spending guide.')}</small><a href="#home">${l('Patokan harian','Daily guide')} ${ic('right')}</a></div>
+    </section>
+    <section class="card wallet-daily-list">
+      <header><div><h2>${l('Kas & rekening','Cash & accounts')}</h2><small class="muted">${l('Tanpa koneksi bank langsung','No direct bank connection')}</small></div>
+      <button type="button" class="btn primary" id="add-wallet">${ic('plus')}${l('Tambah dompet','Add wallet')}</button></header>
+      ${wallets.length?`<div class="wallet-daily-tabs" role="group" aria-label="${l('Jenis dompet','Wallet types')}">${kinds.map(([key,label])=>`<button type="button" data-wallet-filter="${key}" aria-pressed="${key==='all'}">${label} <small>${key==='all'?wallets.length:wallets.filter(([name])=>kind(name)===key).length}</small></button>`).join('')}</div><div class="wallet-daily-grid">${wallets.map(([name,balance])=>`<article class="wallet-daily-card" data-wallet-kind="${kind(name)}"><button type="button" class="wallet-daily-name" data-wallet-manage="${esc(name)}"><span class="av">${financialLogo(name,ic('wallet'))}</span><span><b>${esc(name)}</b><small>${l('Saldo tercatat','Recorded balance')}</small></span><span class="wallet-daily-more">${ic('chev')}</span></button><strong class="wallet-daily-amount ${balance<0?'neg':''}">${money(balance)}</strong><div class="wallet-daily-actions"><button type="button" data-wallet-history="${esc(name)}">${ic('list')}${l('Riwayat','History')}</button><button type="button" data-wallet-entry="${esc(name)}">${ic('plus')}${l('Catat','Record')}</button></div></article>`).join('')}</div>`:`<div class="wallet-daily-empty"><span>${ic('wallet')}</span><h3>${l('Belum ada dompet','No wallets yet')}</h3><p>${l('Tambahkan uang tunai, rekening bank atau e-wallet.','Add cash, a bank account or an e-wallet.')}</p></div>`}
+      <p class="wallet-filter-empty small muted" hidden>${l('Tidak ada dompet jenis ini.','No wallets of this type.')}</p>
+      <footer><button type="button" class="link" id="adjust-all" ${wallets.length?'':'disabled'}>${ic('edit')}${tr('Sesuaikan saldo')}</button><a href="#assets" class="link">${l('Aset & kekayaan bersih','Assets & net worth')} ${ic('right')}</a></footer>
+    </section></div>`;
+  const tabs=$$('[data-wallet-filter]',page);
+  tabs.forEach(b=>b.onclick=()=>{tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));$$('[data-wallet-kind]',page).forEach(card=>card.hidden=b.dataset.walletFilter!=='all'&&card.dataset.walletKind!==b.dataset.walletFilter);const empty=$('.wallet-filter-empty',page);if(empty)empty.hidden=$$('[data-wallet-kind]:not([hidden])',page).length>0;});
+  $('#add-wallet',page).onclick = openWalletSheet;
+  $('#adjust-all',page).onclick = openAdjustAll;
+  $$('[data-wallet-manage]',page).forEach(b=>b.onclick=()=>openWalletActions(b.dataset.walletManage));
+  $$('[data-wallet-history]',page).forEach(b=>b.onclick=()=>{
+    resetFilter(); state.filter.wallet=b.dataset.walletHistory; state.txView='list'; state.shown=120; location.hash='tx';
+  });
+  $$('[data-wallet-entry]',page).forEach(b=>b.onclick=()=>openTxSheet(null,{wallet:b.dataset.walletEntry}));
+}
+
+export const grpOpen = { cash: true, likuid: true, tetap: true, loan: true };
 export function renderAssets(page) {
   const local = (id, en) => lang === 'en' ? en : id;
   const w = allWallets();
@@ -151,7 +183,7 @@ export function renderAssets(page) {
     '<div class="asset-workspace">'+
       '<div class="asset-main">'+
         '<section class="hero asset-hero"><div class="asset-hero-head"><div class="lbl">'+tr('Kekayaan bersih')+'</div><button type="button" class="asset-hero-add" data-hero-add>'+ic('plus')+local('Tambah aset','Add asset')+'</button></div>'+
-          '<div class="big">'+money(nw.total)+'</div><div class="asset-hero-count">'+own.length+' '+local('aset','assets')+' · '+w.length+' '+local('dompet','wallets')+'</div>'+
+          '<div class="big">'+money(nw.total)+'</div><div class="asset-hero-count">'+local('Kekayaan bersih, bukan saldo belanja.','Net worth, not spendable cash.')+'</div><div class="asset-hero-count">'+own.length+' '+local('aset','assets')+' · '+w.length+' '+local('dompet','wallets')+'</div>'+
         '</section>'+
         '<section class="card asset-composition"><div class="asset-composition-head"><h2>'+local('Komposisi aset','Asset composition')+'</h2>'+
           '<details class="asset-explain"><summary aria-label="'+local('Cara menghitung kekayaan bersih','How net worth is calculated')+'">'+ic('info')+'<span>'+local('Cara hitung','Calculation')+'</span></summary>'+
@@ -163,13 +195,13 @@ export function renderAssets(page) {
           '<div class="asset-debt-line"><span><i class="asset-dot d"></i>'+tr('Utang')+'</span><strong class="neg">'+money(nw.debt ? -nw.debt : 0)+'</strong></div>'+
         '</section>'+
         '<div class="overview-cards asset-cards">'+
-          group('likuid','drop','Aset likuid',liquid.length+' '+local('aset','assets')+' · '+w.length+' '+local('dompet','wallets'),money(nw.liquid),
-            (liquid.length?'<div class="sub-head"><span>'+tr('Investasi & simpanan')+'</span><b>'+money(nw.liquidOther)+'</b></div>'+
-              (!hidden && liquid.some(x=>x.kind==='emas')?goldLine():'')+
-              '<div class="list-gap">'+liquid.map(row).join('')+'</div>':'')+
-            '<div class="sub-head" id="asset-wallet-heading"><span>'+tr('Kas & rekening')+'</span><button class="link" id="adjust-all">'+tr('Sesuaikan saldo')+'</button></div>'+
-            '<div class="list-gap">'+w.map(walletRow).join('')+'</div>'+
-            '<div class="btn-row"><button class="btn ghost" id="add-wallet">'+ic('plus')+tr('Dompet')+'</button><button class="btn ghost" data-new="likuid">'+ic('plus')+tr('Aset likuid')+'</button></div>')+
+          group('cash','wallet','Kas & rekening',w.length+' '+local('dompet','wallets'),money(nw.cash),
+            '<div class="sub-head" id="asset-wallet-heading"><a class="link" href="#wallets">'+local('Kelola dompet','Manage wallets')+'</a><button class="link" id="adjust-all">'+tr('Sesuaikan saldo')+'</button></div>'+
+            '<div class="list-gap">'+w.map(walletRow).join('')+'</div><div class="btn-row"><button class="btn ghost" id="add-wallet">'+ic('plus')+tr('Dompet')+'</button></div>')+
+          group('likuid','drop','Aset likuid',liquid.length+' '+local('aset','assets'),money(nw.liquidOther),
+            (liquid.length?(!hidden && liquid.some(x=>x.kind==='emas')?goldLine():'')+
+              '<div class="list-gap">'+liquid.map(row).join('')+'</div>':'<p class="muted small">'+local('Belum ada aset likuid.','No liquid assets yet.')+'</p>')+
+            '<div class="btn-row"><button class="btn ghost" data-new="likuid">'+ic('plus')+tr('Aset likuid')+'</button></div>')+
           group('tetap','box','Aset tetap',fixed.length+' '+local('aset','assets'),money(nw.fixed),
             '<div class="list-gap">'+(fixed.map(row).join('')||'<p class="asset-empty-state muted small">'+local('Belum ada aset tetap.','No fixed assets yet.')+'</p>')+'</div>'+
             '<div class="btn-row"><button class="btn ghost" data-new="tetap">'+ic('plus')+tr('Aset tetap')+'</button></div>')+
@@ -231,11 +263,6 @@ export function renderAssets(page) {
     if(x) choose(x,{makeModal:!wide()});
   });
   $$('[data-loan]', page).forEach((b) => b.onclick = () => openLoanSheet(state.assets.find((x) => x.id === b.dataset.loan)));
-  if (location.hash === '#wallets') {
-    const cash = $('[data-grp="likuid"]', page);
-    cash.open = true;
-    requestAnimationFrame(() => ($('#asset-wallet-heading',page)||cash).scrollIntoView({ block: 'start' }));
-  }
   $('#gold-refresh', page)?.addEventListener('click', async (e) => {
     e.currentTarget.classList.add('spin');
     const before = goldPrice()?.fetchedAt;

@@ -272,6 +272,7 @@ const EN = {
   "Tempel tabel": "Paste table",
   "Anggaran terlampaui": "Over budget",
   "Rincian keuangan": "Financial details",
+  "Tagihan & Jadwal": "Bills & Schedule",
   "Otomasi": "Automation",
   "Agenda": "Agenda",
   "Cadangan dan ekspor": "Backup and export",

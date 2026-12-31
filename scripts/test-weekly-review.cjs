@@ -53,6 +53,7 @@ const server=http.createServer(preview);
       state.dashboardView=0;
       app.render();
     });
+    if(!(await p.locator('#home-more-info').evaluate(e=>e.open)))await p.locator('#home-more-info>summary').click();
     await p.locator('.ledger-tools #home-quick-entry').click();
     await p.waitForSelector('#quick-tx-sheet[open]');
     await p.locator('#quick-tx-sheet [data-quick-close]').click();

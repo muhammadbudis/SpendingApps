@@ -28,6 +28,7 @@ export function renderFamily(page) {
         <p class="muted small">${events.length ? esc(dayLabel(events[0].date)) + ' · ' + esc(events[0].title) : tr('Mulai dari kalender untuk menjadwalkan kegiatan keluarga.')}</p></div>
     </section>
 
+    <div class="family-today-metrics"><a href="#calendar">${ic('calendar')}<span><small>${l('Agenda mendatang','Upcoming events')}</small><b>${events.length}</b></span></a><a href="#maintenance">${ic('refresh')}<span><small>${l('Tugas terbuka','Open tasks')}</small><b>${tasks.length}</b></span></a><a href="#maintenance">${ic('alert')}<span><small>${l('Terlambat','Overdue')}</small><b>${overdue}</b></span></a></div>
     <section class="card family-workspace-role"><span class="family-role-icon">${ic('shield')}</span><div><small>${l('Ruang saat ini','Current workspace')}</small><b>${roleText}</b><p>${roleHint}</p></div></section>
     <section class="card family-scope-guide" aria-labelledby="family-scope-title">
       <div class="card-head"><h2 id="family-scope-title">${l('Kenali ruang datamu','Know your data spaces')}</h2></div>
@@ -55,5 +56,12 @@ export function renderFamily(page) {
       <a class="family-quick-card" href="#couple"><span>${ic('heart')}</span><b>${tr('Berdua & Jurnal')}</b><small>${tr('Momen, jurnal, dan tautan penting')}</small></a>
     </section>
     <p class="family-privacy-note">${ic('lock')}<span>${tr(cloud.isFamilyWorkspace() ? 'Data Family Hub ini dibagikan kepada anggota workspace keluarga.' : !cloud.currentUser() ? 'Catatan keluarga tersimpan di perangkat ini.' : 'Data Family Hub ini tersimpan di ruang pribadi akun Google Anda.')}</span></p>`;
+  // Put useful family agenda / tasks and quick links ahead of guides without changing any data or role.
+  const rolePanel=page.querySelector('.family-workspace-role'), overview=page.querySelector('.family-overview'), quick=page.querySelector('.family-quick-grid');
+  rolePanel.after(overview,quick);
+  const guide=page.querySelector('.family-scope-guide');
+  const more=document.createElement('details');more.className='family-scope-more';
+  const label=document.createElement('summary');label.textContent=l('Detail ruang pribadi & bersama','Personal & shared workspace details');
+  more.append(label);const grid=guide.querySelector('.family-scope-grid');grid.before(more);more.append(grid);
   mountSharedWalletPanel(page.querySelector('#shared-wallet-panel'));
 }

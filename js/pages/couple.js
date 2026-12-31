@@ -25,7 +25,7 @@ export function renderCouple(page) {
   const links = data.links.slice().sort((a, b) => a.title.localeCompare(b.title));
   const moodLabel = (mood) => tr(({ syukur: 'Bersyukur', bahagia: 'Bahagia', tenang: 'Tenang', lelah: 'Lelah', sedih: 'Sedih' })[mood] || 'Tenang');
   page.innerHTML = `
-    <section class="family-hero card">
+    <section class="family-hero card couple-compact-hero">
       <div class="family-hero-icon">${ic('heart')}</div>
       <div><p class="eyebrow">${tr('Berdua')}</p><h2>${tr('Rawat kedekatan lewat momen kecil')}</h2>
         <p class="muted small">${tr('Catat kenangan, refleksi harian, dan simpan tautan yang sering dibutuhkan.')}</p></div>
@@ -87,8 +87,9 @@ export function renderCouple(page) {
       </details>
     </section>`;
 
-  sectionPicker('journalSection', ['Momen', 'Jurnal', 'Tautan'],
+  const picker=sectionPicker('journalSection', ['Momen', 'Jurnal', 'Tautan'],
     $$('.family-form-card', page).map(panel => [panel]));
+  [moments.length,journal.length,links.length].forEach((n,i)=>{const count=document.createElement('small');count.className='couple-count';count.textContent=String(n);picker.children[i]?.append(count);});
   const bindTextForm = (kind, collection, fields) => {
     const form = $(`#${kind}-form`, page);
     $$(`[data-edit-${kind}]`, page).forEach((button) => button.addEventListener('click', () => {

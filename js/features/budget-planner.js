@@ -1,5 +1,5 @@
 // Editable monthly plan. Drafts stay separate from the saved budget and transactions.
-import { lang } from '../core/i18n.js';
+import { lang, t as tr } from '../core/i18n.js';
 import { state, inMonth, isExpense, sum, monthStats } from '../core/state.js';
 import { isGivingGroup, debtSummary, payoffMonths, afterDebt } from './payday-plan.js';
 import { dailyPlan } from './daily.js';
@@ -12,7 +12,7 @@ import { planningJourney } from '../ui/planning-journey.js';
 import { render, toast } from '../ui/shell.js';
 import { catSubs } from './categories.js';
 import { monthBudget, prevBudgetMonth, isSavingGroup, allocatedTo, budgetRows, statusClass } from './budget-model.js';
-import { budgetMonthNav, budgetGroups, sourceValues, renderBudgetOverview } from '../pages/budgets.js';
+import { budgetMonthNav, budgetGroups, sourceValues, renderBudgetOverview, desktopBudgetOrder, mountBudgetColumnRail } from '../pages/budgets.js';
 import * as cloud from '../services/cloud.js';
 import { alertRows, rowName, checkBudgets } from './budget-alerts.js';
 import { eventCount } from '../services/metrics.js';
@@ -20,7 +20,9 @@ import { downloadBudgetTemplate, pickBudgetFile } from './budget-import.js';
 
 const l = (id, en) => lang === 'en' ? en : id;
 const drafts = new Map();
+export const budgetDraftPending = ym => !!drafts.get(`${db.workspaceKey()}:${ym}`)?.dirty;
 let unloadBound = false;
+let plannerLayoutBinding;
 const snapshot = ym => JSON.stringify([monthBudget(ym), state.budgetCaps[ym] || {}, state.budgetFunds[ym] ?? '', state.budgetDebtPlans[ym] ?? '']);
 const rowsFrom = values => Object.entries(values).map(([key, amount]) => ({ key, value: String(amount) }));
 // A starting point for editing, not a financial recommendation.
@@ -52,6 +54,7 @@ export function plannerAmount(value, optional = false) {
 }
 
 export function renderBudgetPlanner(page) {
+  plannerLayoutBinding?.abort();
   state.bmonth ||= today().slice(0, 7);
   const ym = state.bmonth;
   const workspace = db.workspaceKey();
@@ -77,7 +80,7 @@ export function renderBudgetPlanner(page) {
   // This is the saved-month alert view, not the draft plan or a new calculation.
   const attention = alertRows(ym).filter(row => row.pct > 1 || row.pct * 100 >= state.settings.alertAt).sort((a,b) => b.pct-a.pct);
   const savedUsage = new Map(budgetRows(ym).map(row => [row.key, row]));
-  page.innerHTML = `<section class="bp-workspace">
+  page.innerHTML = `<section class="bp-workspace" data-month="${ym}">
     <div class="bp-toolbar">${nav.html}<div class="bp-toolbar-actions">
       <button type="button" class="btn ghost" id="bp-review">${ic('chart')}${l('Lihat pemakaian', 'View spending')}</button>
     </div></div>
@@ -281,18 +284,53 @@ export function renderBudgetPlanner(page) {
     // Never silently turn a negative or malformed value into a valid positive amount.
     if (/^[\d.]*$/.test(input.value)) input.value = input.value.replaceAll('.', '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
+  const desktopMedia = matchMedia('(min-width: 900px)');
+  let desktopColumns = desktopMedia.matches;
+  const closedGroups = new Set();
+  const revealRow = i => {
+    const field = rowsEl.querySelector('[data-row="'+i+'"]');
+    if (field) {
+      const group = field.closest('.bp-edit-group');
+      if(group){group.open=true;closedGroups.delete(group.dataset.category);}
+      field.focus();
+    }
+  };
   function drawRows() {
-    rowsEl.innerHTML = draft.rows.length ? draft.rows.map((row, i) => {
+    const htmlRows = draft.rows.map((row, i) => {
       const [cat, sub] = row.key.split('::');
       const value = plannerAmount(row.value);
       const saved = !isHidden() ? savedUsage.get(row.key) : null;
       const pct = saved ? Math.round(saved.pct * 100) : 0;
       const usage = saved ? `<span class="bp-row-usage" data-bp-usage="${i}" ${value !== saved.amount ? 'hidden' : ''}><span class="bp-row-used ${statusClass(saved.pct,saved.saving)}">${saved.saving ? l('Terkumpul','Saved') : l('Terpakai','Used')} ${pct}%</span><span class="progress ${statusClass(saved.pct,saved.saving)}" aria-hidden="true"><i style="width:${Math.min(100,pct)}%"></i></span></span>` : '';
       return `<div class="bp-row"><div class="bp-row-name"><span class="bp-row-icon">${ic(isSavingGroup(cat) ? 'piggy' : 'wallet')}</span><label for="bp-amount-${i}"><b>${esc(sub || cat)}</b><small>${esc(cat)}${!sub ? ' · ' + l('Anggaran kategori', 'Category budget') : ''}</small>${usage}</label></div><div class="bp-currency"><span>Rp</span><input id="bp-amount-${i}" data-row="${i}" inputmode="numeric" placeholder="0" value="${esc(Number.isFinite(value) ? num(value) : row.value)}"></div><button type="button" class="bp-remove" data-remove="${i}" aria-label="${esc(l('Hapus pos ', 'Remove item ') + (sub || cat))}">${ic('close')}</button></div>`;
-    }).join('') : `<div class="bp-empty">${ic('target')}<b>${l('Mulai dari kebutuhan terdekat', 'Start with your everyday needs')}</b><p>${l('Tambahkan pos seperti makan, transportasi, atau tagihan. Cukup isi yang kamu perlukan.', 'Add food, transport, or bills. Include only the items you need.')}</p></div>`;
+    });
+    const categories = desktopBudgetOrder([...new Set([...groups,...draft.rows.map(row=>row.key.split('::')[0])])]);
+    rowsEl.classList.toggle('bp-edit-columns',desktopColumns&&!!draft.rows.length);
+    rowsEl.style.setProperty('--budget-columns',Math.max(1,categories.length));
+    rowsEl.style.setProperty('--budget-visible',Math.max(1,Math.min(4,categories.length)));
+    rowsEl.innerHTML = draft.rows.length
+      ? desktopColumns
+        ? categories.map(cat=>{
+          const indices = draft.rows.map((row,i)=>row.key.split('::')[0]===cat?i:-1).filter(i=>i!==-1);
+          return `<details class="bp-edit-group" data-category="${esc(cat)}" ${closedGroups.has(cat)?'':'open'}><summary><span><b>${esc(tr(cat))}</b><small>${indices.length} ${l('pos','items')}</small></span>${ic('chev')}</summary><div class="bp-group-rows">${indices.map(i=>htmlRows[i]).join('')||`<p class="muted small">${l('Belum ada pos','No items yet')}</p>`}</div></details>`;
+        }).join('')
+        : htmlRows.join('')
+      : `<div class="bp-empty">${ic('target')}<b>${l('Mulai dari kebutuhan terdekat', 'Start with your everyday needs')}</b><p>${l('Tambahkan pos seperti makan, transportasi, atau tagihan. Cukup isi yang kamu perlukan.', 'Add food, transport, or bills. Include only the items you need.')}</p></div>`;
+    mountBudgetColumnRail(rowsEl);
+    rowsEl.querySelectorAll('.bp-edit-group').forEach(group=>group.addEventListener('toggle',()=>{if(!group.isConnected)return;if(group.open)closedGroups.delete(group.dataset.category);else closedGroups.add(group.dataset.category);}));
     rowsEl.querySelectorAll('[data-row]').forEach(input => input.oninput = () => { formatField(input); draft.rows[Number(input.dataset.row)].value = input.value; input.removeAttribute('aria-invalid'); touch(); });
-    rowsEl.querySelectorAll('[data-remove]').forEach(button => button.onclick = () => { const i = Number(button.dataset.remove); draft.rows.splice(i, 1); touch(); drawRows(); (rowsEl.querySelector(`[data-remove="${Math.min(i, draft.rows.length - 1)}"]`) || $('#bp-add')).focus(); });
+    rowsEl.querySelectorAll('[data-remove]').forEach(button => button.onclick = () => { const i = Number(button.dataset.remove); draft.rows.splice(i, 1); touch(); drawRows(); const next=rowsEl.querySelector(`[data-remove="${Math.min(i, draft.rows.length - 1)}"]`);if(next){const group=next.closest('.bp-edit-group');if(group)group.open=true;next.focus();}else $('#bp-add').focus(); });
   }
+  plannerLayoutBinding=new AbortController();
+  const layoutBinding=plannerLayoutBinding;
+  desktopMedia.addEventListener('change',()=>{
+    if(!form.isConnected){layoutBinding.abort();return;}
+    const focused=rowsEl.contains(document.activeElement)?document.activeElement:null;
+    const index=focused?.dataset.row,selection=index!=null?[focused.selectionStart,focused.selectionEnd]:null;
+    desktopColumns=desktopMedia.matches;drawRows();
+    if(index!=null){revealRow(index);const input=rowsEl.querySelector('[data-row="'+index+'"]');if(selection&&input)input.setSelectionRange(...selection);}
+  },{signal:layoutBinding.signal});
+  window.addEventListener('resize',()=>{if(!form.isConnected){layoutBinding.abort();return;}mountBudgetColumnRail(rowsEl);},{signal:layoutBinding.signal});
   const discardOK = () => !draft.dirty || confirm(l('Buang perubahan yang belum disimpan?', 'Discard unsaved changes?'));
   $('#bp-reset').onclick = () => { if (discardOK()) { drafts.delete(draftKey); renderBudgetPlanner(page); } };
   nav.bind(page, { onPrev: () => { state.bmonth = shiftMonth(ym, -1); render(); }, onNext: () => { state.bmonth = shiftMonth(ym, 1); render(); }, onSelect: value => { state.bmonth = value; render(); } });
@@ -306,7 +344,7 @@ export function renderBudgetPlanner(page) {
   $('#bp-add-giving').onclick = () => {
     let i=draft.rows.findIndex(row=>isGivingGroup(row.key.split('::')[0]));
     if(i<0){draft.rows.push({key:'Berbagi',value:''});i=draft.rows.length-1;touch();drawRows();}
-    rowsEl.querySelector('[data-row="'+i+'"]')?.focus();
+    revealRow(i);
   };
   page.querySelectorAll('[data-cap]').forEach(input => input.oninput = () => { formatField(input); draft.caps[input.dataset.cap] = input.value; input.removeAttribute('aria-invalid'); touch(); });
   $('#bp-auto').onchange = event => { draft.auto = event.target.checked; touch(); };
@@ -333,7 +371,7 @@ export function renderBudgetPlanner(page) {
     if(available===null || available<=0){toast(l('Periksa cicilan dan dana yang tersisa untuk template.','Check debt repayment and funds left for the template.'));return;}
     draft.rows = rowsFrom(starterAmounts(starter, available));
     touch(); drawRows();
-    rowsEl.querySelector('input')?.focus();
+    revealRow(0);
   };
   $('#bp-template').onclick = () => downloadBudgetTemplate(ym);
   $('#bp-import').onclick = () => { if (discardOK()) { draft.dirty = false; drafts.delete(draftKey); pickBudgetFile(ym); } };
@@ -366,7 +404,7 @@ export function renderBudgetPlanner(page) {
       if (choice.value === '__new' && (!name || !cat || name.includes('::') || !safeKey(name) || !safeKey(key))) { dialog.querySelector('.bp-error').textContent = l('Isi nama pos yang valid dan pilih kategori.', 'Enter a valid item name and choose a category.'); return; }
       if (draft.rows.some(row => row.key === key)) { dialog.querySelector('.bp-error').textContent = l('Pos ini sudah ada di daftar.', 'This item is already on the list.'); return; }
       draft.rows.push({ key, value: '' }); touch(); drawRows(); dialog.close();
-      rowsEl.querySelectorAll('input')[draft.rows.length - 1]?.focus();
+      revealRow(draft.rows.length - 1);
     };
     dialog.showModal();
   };

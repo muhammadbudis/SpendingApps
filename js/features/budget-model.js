@@ -1,7 +1,7 @@
 // Monthly budget numbers: rows per sub category, group totals, budget row HTML.
 import { t as tr } from '../core/i18n.js';
 import { main } from '../app.js';
-import { colorOf, initials, money, avText } from '../core/format.js';
+import { colorOf, initials, money, avText, isHidden } from '../core/format.js';
 import { inMonth, isExpense, state, sum } from '../core/state.js';
 import { $, esc } from '../core/utils.js';
 import { catOf, groupTypeGuess } from './categories.js';
@@ -68,7 +68,7 @@ export function budgetRowHtml(b) {
     ? (left <= 0 ? `<span class="pos">${tr('Target tercapai')}</span>` : tr('Kurang {x}', { x: money(left) }))
     : `<span class="${left < 0 ? 'neg' : 'pos'}">${left < 0 ? tr('Melebihi alokasi {x}', { x: money(-left) }) : tr('Sisa alokasi {x}', { x: money(left) })}</span>`;
   return `<button class="cat-row" data-budget="${esc(b.key)}"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>
-    <span class="main"><span class="top"><span class="nm">${esc(name)}${b.sub ? ` <span class="muted small">· ${esc(tr(b.cat))}</span>` : ''}</span><b class="${cls === 'over' ? 'neg' : ''}">${pct}%</b></span>
-    <span class="progress ${cls}" style="display:block"><i style="width:${Math.min(100, pct)}%"></i></span>
+    <span class="main"><span class="top"><span class="nm">${esc(name)}${b.sub ? ` <span class="muted small">· ${esc(tr(b.cat))}</span>` : ''}</span><b class="${cls === 'over' ? 'neg' : ''}">${isHidden()?'':pct+'%'}</b></span>
+    ${isHidden()?'':`<span class="progress ${cls}" style="display:block"><i style="width:${Math.min(100, pct)}%"></i></span>`}
     <span class="meta"><span>${money(b.spent)} / ${money(b.amount)}</span>${meta}</span></span></button>`;
 }

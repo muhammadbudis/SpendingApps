@@ -1,6 +1,6 @@
 import { openTxSheet } from './transaction-form.js';
-import { t as tr } from '../core/i18n.js';
-import { dayLabel, money, today } from '../core/format.js';
+import { t as tr, locale } from '../core/i18n.js';
+import { dayLabel, money, today, shiftDay } from '../core/format.js';
 import { familyData, familyId, nextMaintenanceDate, saveFamilyData } from '../features/family-data.js';
 import { $, $$, esc } from '../core/utils.js';
 import { ic } from '../ui/icons.js';
@@ -20,6 +20,9 @@ export function renderMaintenance(page) {
   const pending = data.maintenance.filter((x) => !x.completed).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const done = data.maintenance.filter((x) => x.completed).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
   const td = today();
+  const l=(id,en)=>locale()==='en-GB'?en:id;
+  const soon=shiftDay(td,7);
+  const buckets=[['late',l('Terlambat','Overdue'),pending.filter(x=>x.dueDate<td)],['soon',l('7 hari ke depan','Next 7 days'),pending.filter(x=>x.dueDate>=td&&x.dueDate<=soon)],['later',l('Nanti','Later'),pending.filter(x=>x.dueDate>soon)]];
   page.innerHTML = `
     <section class="family-hero card">
       <div class="family-hero-icon">${ic('refresh')}</div>
@@ -28,16 +31,16 @@ export function renderMaintenance(page) {
     </section>
     <section class="card family-section">
       <div class="card-head"><h2>${tr('Tugas berikutnya')}</h2></div>
-      ${pending.length ? pending.map((x) => `<article class="family-list-item ${x.dueDate < td ? 'is-overdue' : ''}">
+      ${pending.length ? buckets.filter(([, ,items])=>items.length).map(([key,label,items])=>`<div class="maintenance-bucket" data-bucket="${key}"><h3>${label}<small>${items.length}</small></h3>${items.map((x) => `<article class="family-list-item ${x.dueDate < td ? 'is-overdue' : ''}">
         <button class="family-complete" type="button" data-complete-maintenance="${esc(x.id)}" aria-label="${tr('Tandai selesai')}">${ic('check')}</button>
         <div class="family-list-copy"><b>${esc(x.title)}</b><small>${x.dueDate < td ? `${tr('Terlambat')} · ` : ''}${esc(dayLabel(x.dueDate))}${x.repeat !== 'none' ? ` · ${tr(x.repeat === 'monthly' ? 'Berulang setiap bulan' : 'Berulang setiap tahun')}` : ''}${x.assignee ? ` · ${esc(x.assignee)}` : ''}</small>
           ${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.cost ? `<small>${tr('Perkiraan biaya')}: ${money(x.cost)}</small>` : ''}${x.lastCompleted ? `<small>${tr('Terakhir dikerjakan')}: ${esc(dayLabel(x.lastCompleted))}</small>` : ''}</div>
         <button class="icon-btn flat" type="button" data-edit-maintenance="${esc(x.id)}" aria-label="${tr('Ubah tugas')}">${ic('edit')}</button>
         <button class="icon-btn flat" type="button" data-delete-maintenance="${esc(x.id)}" aria-label="${tr('Hapus tugas')}">${ic('trash')}</button>
-      </article>`).join('') : `<p class="muted small">${tr('Belum ada tugas perawatan. Tambahkan servis atau pekerjaan rumah berikutnya.')}</p>`}
+      </article>`).join('')}</div>`).join('') : `<p class="muted small">${tr('Belum ada tugas perawatan. Tambahkan servis atau pekerjaan rumah berikutnya.')}</p>`}
     </section>
-    <section class="card family-form-card">
-      <h2 id="maintenance-form-title">${tr('Tambah tugas perawatan')}</h2>
+    <details class="card family-form-card family-on-demand" id="maintenance-compose">
+      <summary>${ic('plus')} ${tr('Tambah tugas perawatan')} ${ic('chev')}</summary><h2 id="maintenance-form-title">${tr('Tambah tugas perawatan')}</h2>
       <form id="maintenance-form" class="family-form">
         <input id="maintenance-id" type="hidden">
         <label class="field"><span>${tr('Nama pekerjaan')}</span><input id="maintenance-title" maxlength="120" required></label>
@@ -55,7 +58,7 @@ export function renderMaintenance(page) {
         <div class="family-form-actions"><button class="btn primary" id="maintenance-save" type="submit">${ic('plus')}${tr('Simpan tugas')}</button><button class="btn ghost" id="maintenance-cancel" type="button" hidden>${tr('Batal')}</button></div>
         <p class="error" id="maintenance-error" role="alert"></p>
       </form>
-    </section>
+    </details>
     ${done.length ? `<details class="card family-completed"><summary>${tr('Tugas selesai')} (${done.length})</summary>${done.map((x) => `<article class="family-list-item">
       <span class="family-list-icon is-done">${ic('check')}</span><div class="family-list-copy"><b>${esc(x.title)}</b><small>${tr('Selesai {date}', { date: dayLabel(x.completedAt || x.dueDate) })}</small></div>
       <button class="icon-btn flat" type="button" data-delete-maintenance="${esc(x.id)}" aria-label="${tr('Hapus tugas')}">${ic('trash')}</button>
@@ -74,9 +77,10 @@ export function renderMaintenance(page) {
     $('#maintenance-form-title', page).textContent = tr('Ubah tugas perawatan');
     $('#maintenance-save', page).innerHTML = `${ic('check')}${tr('Simpan tugas')}`;
     $('#maintenance-cancel', page).hidden = false;
-    $('#maintenance-form', page).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('#maintenance-compose',page).open=true;
+    $('#maintenance-form', page).scrollIntoView({ block: 'center' });
   }));
-  $('#maintenance-cancel', page).onclick = () => resetForm(page);
+  $('#maintenance-cancel', page).onclick = () => {resetForm(page);$('#maintenance-compose',page).open=false;};
   $$('[data-delete-maintenance]', page).forEach((button) => button.addEventListener('click', async () => {
     if (!confirm(tr('Hapus tugas ini?'))) return;
     try {

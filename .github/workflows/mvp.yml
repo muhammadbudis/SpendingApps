@@ -80,6 +80,18 @@ jobs:
       - name: scripts/test-daily-ui.cjs
         if: success() || failure()
         run: node scripts/test-daily-ui.cjs
+      - name: Desktop budget columns and independent drill-down
+        if: success() || failure()
+        run: node scripts/test-budget-columns.cjs
+      - name: Mobile compact layout and touch targets
+        if: success() || failure()
+        run: node scripts/test-mobile-compact.cjs
+      - name: P1/P2 planning and family review
+        if: success() || failure()
+        run: node scripts/test-p1-p2-review.cjs
+      - name: P0 daily navigation and wallet flow
+        if: success() || failure()
+        run: node scripts/test-p0-daily-flow.cjs
       - name: scripts/test-planning-ui.cjs
         if: success() || failure()
         run: node scripts/test-planning-ui.cjs

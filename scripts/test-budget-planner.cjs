@@ -32,7 +32,7 @@ const server = http.createServer((req, res) => {
       localStorage.setItem('ragad:release:' + new URL('./',location.href).pathname,version);
     },version);
     await p.goto(origin + '/index.html#budgets');
-    await p.waitForSelector('#bp-add');
+    await p.waitForSelector('#bp-add,#bp-edit-saved'); if(await p.locator('#bp-edit-saved').isVisible())await p.locator('#bp-edit-saved').click();
     assert.equal(await p.locator('.bp-empty').count(), 1);
     assert.equal(await p.locator('#bp-allocation').isVisible(),false);
     await p.locator('#bp-funds').fill('4000000');
@@ -115,7 +115,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await p.locator('#bp-save-quick').isVisible(),true);
     await p.locator('#bp-save-quick').click();
     await p.waitForFunction(() => document.querySelector('#bp-reset').hidden);
-    await p.reload(); await p.waitForSelector('#bp-add');
+    await p.reload(); await p.waitForSelector('#bp-edit-saved'); await p.locator('#bp-edit-saved').click(); await p.waitForSelector('#bp-add');
     assert.equal(await p.locator('#bp-funds').inputValue(),'4.000.000');
     assert.equal(await total(),'3500000');
     assert.equal(await p.locator('#bp-insights').isVisible(),true);
@@ -209,7 +209,7 @@ const server = http.createServer((req, res) => {
     await p.emulateMedia({reducedMotion:'reduce'});
     assert.ok(await p.locator('[data-bp-segment=expense]').evaluate(e=>parseFloat(getComputedStyle(e).transitionDuration)<=0.0001),'Reduced motion removes noticeable transitions');
     await p.emulateMedia({reducedMotion:'no-preference'});
-    await p.reload(); await p.waitForSelector('#bp-add');
+    await p.reload(); await p.waitForSelector('#bp-edit-saved'); await p.locator('#bp-edit-saved').click(); await p.waitForSelector('#bp-add');
     assert.equal(await p.locator('#bp-debt').inputValue(),'2.000.000');
     assert.equal(await p.locator('#bp-funds').inputValue(),'10.000.000');
     assert.equal(await total(),'10000000');

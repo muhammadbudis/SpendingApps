@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, try the network first and fall back to the cache.
 const PREFIX = 'ragad-shell:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'v6.12.12';
+const CACHE = PREFIX + 'v6.12.13';
 const OCR_CACHE = 'receipt-ocr-v1';
 const OCR_FILES = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js@|tesseract\.js-core@|@tesseract\.js-data\/)/;
 const SHELL = [
@@ -93,6 +93,30 @@ const SHELL = [
   'js/core/dedupe.js',
   'js/core/format.js',
   'js/ui/financial-picker.js',
+  'js/ui/financial-catalog.js',
+  'js/features/fx-preview.js',
+  'js/features/fx-reference-data.js',
+  'assets/financial/allo.png',
+  'assets/financial/astrapay.png',
+  'assets/financial/banten.png',
+  'assets/financial/bcasyariah.png',
+  'assets/financial/bjb.png',
+  'assets/financial/dbs.png',
+  'assets/financial/doku.png',
+  'assets/financial/hibank.png',
+  'assets/financial/jateng.png',
+  'assets/financial/jatim.png',
+  'assets/financial/jenius.png',
+  'assets/financial/kalteng.png',
+  'assets/financial/kaltimtara.png',
+  'assets/financial/krom.png',
+  'assets/financial/motionpay.png',
+  'assets/financial/muamalat.png',
+  'assets/financial/ntb.png',
+  'assets/financial/ocbc.png',
+  'assets/financial/raya.png',
+  'assets/financial/smbc.png',
+  'assets/financial/superbank.png',
   'assets/financial/bca.png',
   'assets/financial/blu.png',
   'assets/financial/bni.png',

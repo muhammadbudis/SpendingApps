@@ -1,6 +1,6 @@
 import { allocation } from '../ui/allocation.js';
 import { dailyPlan, normalizePayday } from '../features/daily.js';
-import { renderBudgetPlanner } from '../features/budget-planner.js';
+import { budgetDraftPending, renderBudgetPlanner } from '../features/budget-planner.js';
 // Anggaran (monthly budgets) page, the month editor, and the single-row sheet.
 // Numbers come from js/features/budget-model.js, the same functions the Transaksi page uses.
 import { demo } from '../config/demo.js';
@@ -35,6 +35,37 @@ export function budgetGroups(ym) {
   const visible = state.cats.filter((g) => g.type !== 'income' && !g.hidden).map((g) => g.name);
   const used = Object.keys(monthBudget(ym)).map((k) => k.split('::')[0]);
   return [...new Set([...visible, ...used])];
+}
+// A fixed presentation order for wide layouts; does not alter stored category order.
+export function desktopBudgetOrder(names) {
+  const ranks=new Map([['kebutuhan',0],['needs',0],['keinginan',1],['wants',1],['tabungan',2],['savings',2],['transfer',3]]);
+  const rank=name=>ranks.get(String(name).toLowerCase())??4;
+  return [...names].sort((a,b)=>rank(a)-rank(b));
+}
+export function budgetColumnStyle(count){
+  const n=Math.max(1,count);return '--budget-columns:'+n+';--budget-visible:'+Math.min(4,n);
+}
+// Controls only appear when the desktop rail actually overflows.
+const railFrames = new WeakMap();
+export function mountBudgetColumnRail(rail){
+  if(!rail)return;
+  const pending=railFrames.get(rail);if(pending)cancelAnimationFrame(pending);
+  const prev=rail.previousElementSibling;
+  if(prev?.classList.contains('budget-rail-tools'))prev.remove();
+  rail.onscroll=null;rail.removeAttribute('tabindex');
+  if(!matchMedia('(min-width: 900px)').matches)return;
+  railFrames.set(rail,requestAnimationFrame(()=>{
+    railFrames.delete(rail);
+    if(!rail.isConnected||rail.scrollWidth<=rail.clientWidth+3)return;
+    const en=lang==='en',tools=document.createElement('div');
+    tools.className='budget-rail-tools';
+    tools.innerHTML=`<small>${en?'More categories to the right':'Kategori lain tersedia di samping'}</small><div><button type="button" data-rail-prev aria-label="${en?'Previous categories':'Kategori sebelumnya'}">${ic('left')}</button><button type="button" data-rail-next aria-label="${en?'Next categories':'Kategori berikutnya'}">${ic('right')}</button></div>`;
+    rail.before(tools);rail.tabIndex=0;
+    const back=tools.querySelector('[data-rail-prev]'),next=tools.querySelector('[data-rail-next]');
+    const update=()=>{back.disabled=rail.scrollLeft<=2;next.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-2;};
+    const move=dir=>rail.scrollBy({left:dir*Math.max(216,rail.firstElementChild?.clientWidth||216),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    back.onclick=()=>move(-1);next.onclick=()=>move(1);rail.onscroll=update;update();
+  }));
 }
 const round1k = (v) => Math.round(v / 1000) * 1000;
 const spendIn = (ym, cat, sub) => sum(groupItems(inMonth(ym), cat).filter((t) => !sub || t.subcategory === sub));
@@ -131,9 +162,9 @@ function groupCard(ym, g) {
   return `<details class="card bgroup" data-g="${esc(g)}" ${groupOpen(g) ? 'open' : ''}>
     <summary class="bg-sum"><div class="bg-head"><span class="gi g-${esc(g.toLowerCase())}">${iconOf(g) ? `<b class="emo">${iconOf(g)}</b>` : ic(s.saving ? 'piggy' : 'home')}</span>
       <div class="gt"><h2>${esc(tr(g))}</h2><small>${desc ? tr(desc) : ''}</small></div>
-      <div class="gv"><b class="${s.cls === 'over' ? 'neg' : ''}">${s.amount ? Math.round(s.pct * 100) + '%' : '–'}</b></div>
+      <div class="gv"><b class="${s.cls === 'over' ? 'neg' : ''}">${isHidden()?'':s.amount ? Math.round(s.pct * 100) + '%' : '–'}</b></div>
       <span class="bg-chev">${ic('chev')}</span></div>
-    ${s.amount ? `<span class="progress ${s.cls}" style="display:block"><i style="width:${Math.min(100, s.pct * 100)}%"></i></span>
+    ${s.amount ? `${isHidden()?'':`<span class="progress ${s.cls}" style="display:block"><i style="width:${Math.min(100, s.pct * 100)}%"></i></span>`}
     <div class="meta small"><span>${tr(s.saving ? 'Terkumpul {a} dari {b}' : 'Terpakai {a} dari {b}', { a: money(s.spent), b: money(s.amount) })}</span></div>
     <div class="bg-balance ${s.amount - s.spent < 0 ? 'neg' : 'pos'}"><span>${tr(s.saving ? (s.amount - s.spent > 0 ? 'Kurang {x}' : 'Target tercapai') : (s.amount - s.spent < 0 ? 'Melebihi alokasi {x}' : 'Sisa alokasi {x}'), { x: money(Math.abs(s.amount - s.spent)) })}</span></div>` : ''}
     ${groupCap(ym, g) ? `<div class="small muted">${tr('Maksimum kategori')} · ${money(groupCap(ym, g))}</div>` : ''}
@@ -167,10 +198,14 @@ function dailyBudgetHint(month, groups) {
 }
 
 export function renderBudgets(page) {
+  state.bmonth ||= today().slice(0, 7);
+  if (hasBudget(state.bmonth) && !budgetDraftPending(state.bmonth) && page.querySelector('.bp-workspace')?.dataset.month!==state.bmonth) return renderBudgetOverview(page, { daily: true });
   return renderBudgetPlanner(page);
 }
 
-export function renderBudgetOverview(page) {
+let overviewLayoutBinding;
+export function renderBudgetOverview(page, { daily = false } = {}) {
+  overviewLayoutBinding?.abort();
   state.bmonth ||= today().slice(0, 7);
   const ym = state.bmonth;
   const rows = budgetRows(ym);
@@ -185,12 +220,12 @@ export function renderBudgetOverview(page) {
   const alerts = r.sort((a,b) => b.pct - a.pct);
   // Sort a presentation-only copy; the accounting and stored category order are unchanged.
   const priority = g => alerts.find(a => a.cat === g.cat)?.pct || 0;
-  const orderedGroups = [...groups].sort((a,b) => priority(b) - priority(a));
+  const orderedGroups = matchMedia('(min-width: 900px)').matches ? desktopBudgetOrder(groups.map(g=>g.cat)).map(name=>groups.find(g=>g.cat===name)) : [...groups].sort((a,b) => priority(b) - priority(a));
   const used = Math.round(ts / Math.max(1,tb) * 100);
   const body = `<div class="budget-workspace">
     ${!rows.length ? setupCard(ym) : ''}
     <section class="hero plan-hero" ${rows.length ? "" : "hidden"}><div class="hero-top"><div><div class="lbl">${tr(tb - ts < 0 ? 'Anggaran belanja terlewati' : 'Sisa anggaran belanja')}</div><div class="big">${money(Math.abs(tb - ts))}</div></div>
-      <button class="btn hero-btn" id="bedit">${ic('edit')}${tr('Ubah')}</button></div>
+      <button class="btn hero-btn" id="${daily?'bp-edit-saved':'bedit'}">${ic('edit')}${daily?label('Ubah anggaran','Edit budget'):tr('Ubah')}</button></div>
     ${tb ? `<div class="plan-used"><span>${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}</span><b>${isHidden() ? '' : used + '%'}</b></div>
     <div class="progress"><i style="width:${isHidden() ? 0 : Math.min(100,used)}%"></i></div>${dailyBudgetHint(ym,exp)}` : ''}
     ${sb ? `<p class="small">${tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) })}</p>` : ''}</section>
@@ -212,8 +247,9 @@ export function renderBudgetOverview(page) {
       ${gaps.map(b => `<button data-addbud="${esc(b.cat)}" data-sub="${esc(b.sub)}"><span>${esc(b.sub || b.cat)}<small>${b.sub ? esc(b.cat) : label('Lihat transaksi','View transactions')}</small></span><strong>${money(b.spent)}</strong>${ic(b.sub ? 'plus' : 'right')}</button>`).join('')}
     </section>
     <div class="budget-register" data-panel="all">
-    ${allocation(inMonth(ym),{explain:true,scope:monthName(ym)+' | '+label('Realisasi transaksi','Recorded transactions')})}
-    <div class="bgrid overview-cards">${orderedGroups.map((g) => groupCard(ym, g.cat)).join('')}</div>
+    ${daily?'':allocation(inMonth(ym),{explain:true,scope:monthName(ym)+' | '+label('Realisasi transaksi','Recorded transactions')})}
+    <div class="bgrid overview-cards budget-columns" style="${budgetColumnStyle(orderedGroups.length)}">${orderedGroups.map((g) => groupCard(ym, g.cat)).join('')}</div>
+    ${daily?`<details class="budget-allocation-disclosure"><summary>${ic('chart')}${label('Komposisi tiga kategori','Three-category breakdown')}${ic('chev')}</summary>${allocation(inMonth(ym),{explain:true,scope:monthName(ym)+' | '+label('Realisasi transaksi','Recorded transactions')})}</details>`:''}
     ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
     </div></div>`;
   const nav = budgetMonthNav();
@@ -221,12 +257,29 @@ export function renderBudgetOverview(page) {
     ${body}
     ${notifOff ? `<button class="alert warn" id="bnotif"><span class="mi">${ic('bell')}</span><span class="txt"><b>${tr('Aktifkan notifikasi anggaran')}</b><small>${tr('Dapat pemberitahuan di HP saat sub kategori hampir habis atau lewat batas, dan saat bulan baru dimulai.')}</small></span><span class="chev">${ic('right')}</span></button>` : ''}
     <details class="card plan-tools"><summary>${label("Impor & kelola kategori","Import & manage categories")}</summary>
+    ${daily?`<button type="button" class="btn ghost block" id="budget-bulk-editor">${ic('edit')}${label('Editor semua pos','Edit all items')}</button>`:''}
     <div class="bimport-row"><button type="button" class="btn ghost" id="bimport">${ic('upload')}${tr('Impor anggaran')}</button><button type="button" class="btn ghost" id="btpl">${ic('download')}${tr('Unduh template')}</button></div>
     <p class="small muted bimport-note">${tr('Impor dari Excel / CSV dengan kolom Kategori, Sub Kategori, Anggaran. Hanya anggaran {m} yang diisi, transaksi tidak berubah.', { m: monthName(ym) })}</p>
     <a class="btn ghost block" href="#categories">${ic('grid')}${tr('Kelola kategori & sub kategori')}</a></details>`;
+  const rail=page.querySelector('.budget-columns');
+  const layoutMedia=matchMedia('(min-width: 900px)');
+  overviewLayoutBinding=new AbortController();
+  const layoutBinding=overviewLayoutBinding;
+  const syncOrder=()=>{
+    if(!rail.isConnected){layoutBinding.abort();return;}
+    const active=rail.contains(document.activeElement)?document.activeElement:null;
+    const names=layoutMedia.matches?desktopBudgetOrder(groups.map(g=>g.cat)):[...groups].sort((a,b)=>priority(b)-priority(a)).map(g=>g.cat);
+    const cards=new Map([...rail.children].map(el=>[el.dataset.g,el]));
+    for(const name of names){const el=cards.get(name);if(el)rail.append(el);}
+    active?.focus({preventScroll:true});mountBudgetColumnRail(rail);
+  };
+  layoutMedia.addEventListener('change',syncOrder,{signal:layoutBinding.signal});
+  window.addEventListener('resize',()=>{if(!rail.isConnected){layoutBinding.abort();return;}mountBudgetColumnRail(rail);},{signal:layoutBinding.signal});
+  mountBudgetColumnRail(rail);
   page.querySelectorAll('[data-plan]').forEach(btn => btn.onclick = () => {
     page.querySelectorAll('[data-plan]').forEach(button => button.setAttribute('aria-pressed',String(button === btn)));
     page.querySelectorAll('[data-panel]').forEach(panel => panel.hidden = panel.dataset.panel !== btn.dataset.plan);
+    if(btn.dataset.plan==='all')mountBudgetColumnRail(page.querySelector('.budget-columns'));
   });
   nav.bind(page, {
     onPrev: () => { state.bmonth = shiftMonth(state.bmonth, -1); render(); },
@@ -238,6 +291,8 @@ export function renderBudgetOverview(page) {
   });
   $('#bnotif', page)?.addEventListener('click', async () => { await enableNotifications(); render(); });
   $('#bedit', page)?.addEventListener('click', () => openBudgetEditor(ym));
+  $('#bp-edit-saved',page)?.addEventListener('click',()=>renderBudgetPlanner(page));
+  $('#budget-bulk-editor',page)?.addEventListener('click',()=>openBudgetEditor(ym));
   $('#bimport', page).onclick = () => pickBudgetFile(ym);
   $('#btpl', page).onclick = () => downloadBudgetTemplate(ym);
   $$('[data-src]', page).forEach((b) => b.onclick = () => openBudgetEditor(ym, b.dataset.src));
@@ -351,7 +406,7 @@ export function openBudgetEditor(ym, startSource) {
   const sheet = $('#sheet');
   const cur = monthBudget(ym);
   const copy = (id, en) => lang === 'en' ? en : id;
-  const groups = budgetGroups(ym);
+  const groups = matchMedia('(min-width: 900px)').matches?desktopBudgetOrder(budgetGroups(ym)):budgetGroups(ym);
   const prev = prevBudgetMonth(ym);
   const last = shiftMonth(ym, -1);
   const caps = { ...(startSource === 'copy' ? state.budgetCaps[prev] : {}), ...state.budgetCaps[ym] };
@@ -399,7 +454,7 @@ export function openBudgetEditor(ym, startSource) {
       <option value="all">${copy('Semua kategori', 'All categories')}</option></select>
     </label>
     <p class="small muted">${copy('Isi nominal per pos. Pindah kategori untuk mengedit yang lain, lalu simpan sekali.', 'Enter amounts by item. Switch categories to edit more, then save once.')}</p>
-    ${groups.map(groupHtml).join('')}
+    <div class="bulk-g-columns" data-view="single" style="${budgetColumnStyle(groups.length)}">${groups.map(groupHtml).join('')}</div>
     <details class="budget-extra" ${src ? 'open' : ''}><summary>${copy('Isi otomatis & pengaturan bulan ini', 'Autofill & monthly settings')}</summary>
     <div class="fillbox"><span class="small muted">${tr('Isi otomatis dari')}</span>
       <div class="pick" id="bfill">${['copy', 'last', 'avg'].map(srcBtn).join('')}<button type="button" data-fill="clear">${tr('Kosongkan')}</button></div>
@@ -411,17 +466,23 @@ export function openBudgetEditor(ym, startSource) {
       <button class="btn primary" type="submit">${tr('Simpan')}</button></div></form>`;
   const chooser = $('#budget-group', sheet);
   const panels = $$('.bulk-g', sheet);
+  if (matchMedia('(min-width: 900px)').matches) chooser.value = 'all';
   const showGroup = () => {
+    $('.bulk-g-columns',sheet).dataset.view=chooser.value==='all'?'all':'single';
     panels.forEach((panel, i) => {
       panel.hidden = chooser.value !== 'all' && Number(chooser.value) !== i;
       if (!panel.hidden) panel.open = true;
     });
+    mountBudgetColumnRail($('.bulk-g-columns',sheet));
   };
   chooser.onchange = showGroup;
   showGroup();
   function revealGroup(panel) {
-    chooser.value = String(panels.indexOf(panel));
-    showGroup();
+    if (chooser.value !== 'all') {
+      chooser.value = String(panels.indexOf(panel));
+      showGroup();
+    }
+    panel.open = true;
     $('.cap-options', panel).open = true;
   }
   const val = (el) => Number((el?.value || '').replace(/\D/g, '')) || 0;

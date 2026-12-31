@@ -167,14 +167,14 @@ export function renderCategories(page) {
   page.innerHTML = `
     <section class="card category-toolbar" aria-label="${copy('Penyaring kategori','Category filters')}">
     <div class="seg type" id="ctab">${['expense', 'transfer', 'income'].map((x) => `<button type="button" data-v="${x}" aria-pressed="${tab === x}">${tr(x === 'transfer' ? 'Tabungan' : TYPES[x])}</button>`).join('')}</div>
-    <p class="muted small">${tr('Kategori di sini dipakai di Tambah transaksi, Transaksi, dan Anggaran. Yang disembunyikan tidak muncul di pilihan, tapi transaksi lamanya tetap ada.')}</p>
+    <details class="p1-help"><summary>${copy('Cara kerja kategori','How categories work')}</summary><p class="muted small">${tr('Kategori di sini dipakai di Tambah transaksi, Transaksi, dan Anggaran. Yang disembunyikan tidak muncul di pilihan, tapi transaksi lamanya tetap ada.')}</p></details>
     <div class="quick-actions category-tools">
       <input type="search" id="category-search" placeholder="${tr('Cari kategori')}" aria-label="${tr('Cari kategori')}">
       <label><input type="checkbox" id="hidden-only"> ${copy('Hanya disembunyikan','Hidden only')}</label>
     </div>
     </section>
-    ${tab === 'expense' ? suggestCard() : ''}
-    <h2 class="section-title category-list-label">${copy('Daftar kategori','Category list')} <small>${groups.length}</small></h2>
+    ${tab === 'expense' && needsSuggestions().length ? `<details class="p1-category-suggestions"><summary>${ic('spark')} ${tr('Rapikan kebutuhan & keinginan')} · ${needsSuggestions().length} ${ic('chev')}</summary>${suggestCard()}</details>` : ''}
+    <h2 class="section-title category-list-label">${copy('Daftar kategori','Category list')} <small id="category-result-count">${groups.length}</small></h2>
     <p id="cat-search-empty" class="card empty" role="status" hidden>${copy('Tidak ada hasil. Coba pencarian atau penyaring lain.','No results. Try another search or filter.')}</p>
     ${groups.map((g) => `<section class="card cgroup ${g.hidden ? 'is-hidden' : ''}">
       <div class="cg-head"><div class="gt"><h2>${esc(tr(g.name))}${g.hidden ? ` <span class="tag small">${tr('Disembunyikan')}</span>` : ''}</h2><small>${tr('{n} sub kategori · {t} transaksi', { n: g.subs.length, t: txCount(g.name) })}</small></div>
@@ -197,6 +197,7 @@ export function renderCategories(page) {
       }
       group.hidden = !hasSub && !(match && visible);
     }
+    $('#category-result-count',page).textContent = String($$('.cgroup',page).filter(group=>!group.hidden).length);
     $('#cat-search-empty', page).hidden = !(term || hiddenOnly.checked) || $$('.cgroup', page).some(group => !group.hidden);
   }
   search.oninput = filterCategories;

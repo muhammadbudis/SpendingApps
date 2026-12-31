@@ -1,0 +1,37 @@
+// Build-time ECB reference snapshot. Not a trading rate.
+export const FX_REFERENCE = Object.freeze({
+  "asOf": "2026-12-30",
+  "source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+  "rates": {
+    "AUD": 11976.065974,
+    "BRL": 3261.816185,
+    "CAD": 12811.095864,
+    "CHF": 21286.449511,
+    "CNY": 2776.965353,
+    "CZK": 800.556168,
+    "DKK": 2622.437732,
+    "EUR": 19604.82,
+    "GBP": 23493.457003,
+    "HKD": 2359.269288,
+    "HUF": 53.936448,
+    "IDR": 1,
+    "ILS": 5567.811195,
+    "INR": 197.484903,
+    "ISK": 145.006065,
+    "JPY": 113.829298,
+    "KRW": 13.874607,
+    "MXN": 928.328851,
+    "MYR": 4439.195707,
+    "NOK": 1845.593787,
+    "NZD": 9896.92564,
+    "PHP": 287.566117,
+    "PLN": 4415.997297,
+    "RON": 3664.657831,
+    "SEK": 1745.36568,
+    "SGD": 14206.391304,
+    "THB": 544.049396,
+    "TRY": 357.824669,
+    "USD": 18500.349155,
+    "ZAR": 1031.241025
+  }
+});

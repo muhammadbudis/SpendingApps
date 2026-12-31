@@ -29,7 +29,7 @@ const server=http.createServer(preview);
  await p.locator('#bank-ack').check();await p.locator('#import-save').click();await p.waitForFunction(()=>app.state.items.length===2);
  const original=await p.evaluate(async()=> (await app.db.getAll()).map(t=>[t.id,t.type,t.amount,t.wallet]).sort());
  assert.equal(original.length,2);assert(original.some(t=>t[1]==='expense'&&t[2]===50000));assert(original.some(t=>t[1]==='income'&&t[2]===2000000));
- await p.evaluate(()=>location.hash='home');await p.locator('#home-month-recorded').waitFor();
+ await p.evaluate(()=>location.hash='home');await p.locator('#home-more-info>summary').click();await p.locator('#home-month-recorded').waitFor();
  // Privacy masking may default on in a fresh local account. Reveal explicitly.
  if(await p.locator('#hide-btn').getAttribute('aria-pressed')==='true')await p.locator('#hide-btn').click();
  assert.match(await p.locator('#home-month-recorded').innerText(),/50[.,]000/);

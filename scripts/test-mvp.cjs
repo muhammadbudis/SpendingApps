@@ -14,7 +14,11 @@ const types = {
   svg: 'image/svg+xml',
   woff2: 'font/woff2',
 };
+// Simulate a real unavailable server as well as CDP offline. Some Chromium
+// builds do not propagate setOffline() to service-worker network requests.
+let offlineServer = false;
 const server = http.createServer((req, res) => {
+  if (offlineServer) { req.socket.destroy(); return; }
   const file = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
   if (
     !/^(?:[\w-]+\.(?:html|js|webmanifest)|version\.json|data\/gold\.json|(?:js|css|assets)\/[\w./-]+)$/.test(
@@ -108,10 +112,13 @@ async function run() {
     await snap('home');
     assert.equal(await p.locator('.balance-head .balance-trend').count(), 0);
     await click('#hide-btn');
+    if(await p.locator('#home-more-info').count()&&!(await p.locator('#home-more-info').evaluate(e=>e.open)))await p.locator('#home-more-info>summary').click();
     await p.waitForSelector('.balance-head .balance-trend');
     await snap('personal-trend');
     await click('#hide-btn');
     assert.equal(await p.locator('.balance-head .balance-trend').count(), 0);
+    await p.waitForSelector('#home-more-info,.family-snapshot');
+    if(await p.locator('#home-more-info').count()&&!(await p.locator('#home-more-info').evaluate(e=>e.open)))await p.locator('#home-more-info>summary').click();
     await p.waitForSelector('.family-snapshot');
     assert.equal(await p.locator('#week-review').count(),1);
     assert.equal(await p.evaluate(async () => {
@@ -163,6 +170,7 @@ async function run() {
     const install = await cdp.send('Page.getInstallabilityErrors');
     assert.deepEqual(install.installabilityErrors,[]);
     console.log('Browser manifest and installability checks OK');
+    offlineServer = true;
     await p.context().setOffline(true);
     for (const path of ['/landing','/paket','/privasi']) {
       const response = await p.evaluate(async path => {
@@ -184,6 +192,7 @@ async function run() {
     assert.equal(await p.evaluate(() => app.state.items.filter((t) => t.zis).length), 3);
     assert.equal(await p.evaluate(() => app.state.zakat.snapshots.length), 1);
     await p.selectOption('#period', { label: 'Tahun ini' });
+    offlineServer = false;
     await p.context().setOffline(false);
     await p.evaluate(() => (document.querySelector('#tracker').parentElement.open = true));
     const start = await p.evaluate(async () => {
@@ -209,6 +218,7 @@ async function run() {
     await p.waitForSelector('.lp-film video');
     await p.waitForSelector('#demo', {state:'attached'});
     await snap('landing');
+    offlineServer = true;
     await p.context().setOffline(true);
     await p.reload();
     await click('#support-open');
@@ -226,6 +236,7 @@ async function run() {
     await click('#support-open');
     assert.equal(await chat.locator('.support-mine').count(),0);
     await chat.locator('header button').click();
+    offlineServer = false;
     await p.context().setOffline(false);
     // The landing calculator is usable without an account; the allocation journey
     // below it reflects the same live estimate.
@@ -317,6 +328,8 @@ async function run() {
     await click('#menu-btn');
     await click('#drawer .rag-profile');
     await p.keyboard.press('Escape');
+    await p.waitForSelector('#bp-edit-saved');
+    await click('#bp-edit-saved');
     await p.waitForSelector('#bp-add');
     await click('#bp-review');
     await click('[data-plan=alerts]');
@@ -347,6 +360,8 @@ async function run() {
       await click('#close-flow');
     }
     await p.goto(origin + '/index.html?demo=1#home');
+    await p.waitForSelector('#home-more-info,.family-snapshot');
+    if(await p.locator('#home-more-info').count()&&!(await p.locator('#home-more-info').evaluate(e=>e.open)))await p.locator('#home-more-info>summary').click();
     await p.waitForSelector('.family-snapshot');
     assert.equal(await p.locator('.family-snapshot a').count(),3);
     await p.goto(origin + '/index.html?demo=1#zakat');
@@ -400,6 +415,11 @@ async function run() {
     await p.waitForSelector('#summary-period');
     for (const route of ['summary','budgets','tx','reports','calendar']) {
       await p.evaluate(route => location.hash=route,route);
+      if(route==='calendar'){
+        await p.waitForSelector('#agenda-view');
+        assert.equal(await p.locator('#agenda-view [data-mode=list]').getAttribute('aria-pressed'),'true');
+        await click('#agenda-view [data-mode=month]');
+      }
       await p.waitForSelector('html[data-route="'+route+'"] .pb-now');
       const filter = p.locator('.pbar select');
       const previous = await filter.locator('option:checked').getAttribute('value');

@@ -101,7 +101,7 @@ function bindCapture(card){
 function safeSpendCard(){
   const payday=spendingHorizon(today(),state.settings.payday).payday;
   return `<section class="card safe-spend-card" id="safe-spend-card" aria-labelledby="safe-spend-title">
-    <header class="safe-spend-heading"><span class="safe-spend-icon">${ic('wallet')}</span><div><p>${local('Hari ini','Today')}</p><h2 id="safe-spend-title">${payday?local('Patokan belanja sampai gajian','Spending guide until payday'):local('Patokan belanja sampai akhir bulan','Spending guide until month end')}</h2></div></header>
+    <header class="safe-spend-heading"><span class="safe-spend-icon">${ic('wallet')}</span><div><p>${local('Hari ini','Today')}</p><h2 id="safe-spend-title" data-sentence-case>${payday?local('Patokan belanja sampai gajian','Spending guide until payday'):local('Patokan belanja sampai akhir bulan','Spending guide until month end')}</h2></div></header>
     <div class="safe-spend-body" aria-live="polite">${local('Menghitung dari catatanmu.','Calculating from your records.')}</div>
   </section>`;
 }
@@ -214,7 +214,7 @@ async function mountSafeSpend(page){
         line(local('Saldo setelah komitmen','Balance after commitments'),cashLeft)+line(local('Sisa batas anggaran belanja','Remaining spending budget ceiling'),budgetLeft)}
       </dl><small>${local('Mengambil batas terendah antara sisa saldo dan anggaran, lalu dibagi jumlah hari. Dompet dana darurat serta tujuan transfer tabungan yang dianggarkan tidak dihitung. Komitmen sejenis yang mungkin tumpang tindih memakai nilai terbesar.', 'Uses the lower of remaining cash and budget, divided by days. Emergency wallets and destinations of budgeted savings transfers are excluded. Potentially overlapping commitments of the same kind use the larger amount.')}</small>
       ${plan.crossMonth?`<small>${local('Jadwal melewati akhir bulan. Tidak menambahkan dana atau anggaran bulan depan; memakai sisa anggaran bulan ini sebagai batas konservatif.', "The cycle crosses month end. No next-month funds or budget are added; the current month's remaining budget acts as a conservative ceiling.")}</small>`:''}
-    <small>${disclaimerText}</small></details>${cycleControl}</div>${links()}`;
+    <small>${disclaimerText}</small></details>${cycleControl}</div>${links('budgets',local('Lihat anggaran','View budget'))}`;
   const addBill=card.querySelector('#safe-spend-add-bill');
   if(addBill)addBill.onclick=()=>{
     if(!card.isConnected||workspaceKey()!==workspace)return;
@@ -233,9 +233,12 @@ const decisionLink=(icon,title,detail,href,attrs='')=>`<a class="decision-row" h
 const emptyDecision=(icon,title,description)=>`<div class="decision-empty">${ic(icon)}<div><b>${title}</b><p>${description}</p></div></div>`;
 function decisionPanels(){
   return `<aside class="home-today" aria-label="${local('Fokus keuangan','Financial focus')}">
-    <section class="card decision-panel" id="home-priorities"><div class="card-head"><h2>${local('Perlu ditinjau','Needs attention')}</h2><span class="decision-count" aria-live="polite"></span></div><div class="decision-priority-body" aria-live="polite"><p class="decision-note">${local('Memeriksa catatanmu…','Checking your records…')}</p></div></section>
+    <section class="card decision-panel" id="home-priorities"><div class="card-head"><h2 data-sentence-case>${local('Perlu ditinjau','Needs attention')}</h2><span class="decision-count" aria-live="polite"></span></div><div class="decision-priority-body" aria-live="polite"><p class="decision-note">${local('Memeriksa catatanmu…','Checking your records…')}</p></div></section>
+    ${dailyReviewCard()}
+    <button type="button" id="week-review-open" class="card review-link week-review-link">${ic('calendar')}<span><b>${lang === 'en' ? 'Weekly financial review' : 'Review keuangan mingguan'}</b><small>${lang === 'en' ? 'See spending and your next steps' : 'Lihat belanja dan langkah berikutnya'}</small></span>${ic('right')}</button>
+    <details class="home-secondary-activity"><summary>${ic('list')}<span>${local('Riwayat & komitmen','History & commitments')}</span>${ic('chev')}</summary>
     ${recentDecisionCard()}
-    <section class="card decision-panel" id="home-timeline"><div class="card-head"><h2>${local('Komitmen terdekat','Upcoming commitments')}</h2><a class="link" href="#summary">${local('Kalender','Calendar')}</a></div><div class="decision-timeline-body"><p class="decision-note">${local('Memeriksa tanggal…','Checking dates…')}</p></div></section>
+    <section class="card decision-panel" id="home-timeline"><div class="card-head"><h2>${local('Komitmen terdekat','Upcoming commitments')}</h2><a class="link" href="#summary">${local('Kalender','Calendar')}</a></div><div class="decision-timeline-body"><p class="decision-note">${local('Memeriksa tanggal…','Checking dates…')}</p></div></section></details>
   </aside>`;
 }
 function upcomingCommitments(ledger,rules,date,through){
@@ -285,11 +288,11 @@ function mountDecisions(page,date,rules,plan){
       '#tx',`data-decision-cat="${esc(row.cat)}" data-decision-sub="${esc(row.sub||'')}" data-decision-month="${month}" data-decision-date="${date}"`));
   }
   count.textContent=attention.length?String(attention.length):'';
-  priority.innerHTML=attention.length?`<div class="decision-rows">${attention.join('')}</div>`:
+  priority.innerHTML=attention.length?`<div class="decision-rows">${attention[0]}${attention.length>1?`<details class="decision-more"><summary>${local('Lihat','View')} ${attention.length-1} ${local('prioritas lainnya','more priorities')} ${ic('chev')}</summary>${attention.slice(1).join('')}</details>`:''}</div>`:
     emptyDecision('check',local('Belum ada prioritas dari catatan ini','No priorities from these records'),local('Cocokkan transaksi dan tagihan. Catatan yang belum masuk tidak ikut diperiksa.','Check transactions and bills. Unrecorded commitments are not checked.'))+`<a href="#tx" class="link decision-review-link">${local('Tinjau transaksi','Review transactions')} ${ic('right')}</a>`;
   const kind={future:local('Pengeluaran bertanggal mendatang','Future-dated expense'),rule:local('Jadwal berulang berikutnya','Next recurring date'),debt:local('Sisa utang tercatat','Recorded debt balance')};
   const rows=obligations.slice(0,3).map(o=>{
-    const href=o.kind==='debt'?'#wallets':o.kind==='rule'?'#automation':'#tx';
+    const href=o.kind==='debt'?'#assets':o.kind==='rule'?'#automation':'#tx';
     const attr=o.kind==='future'?`data-decision-date="${o.date}" data-decision-type="expense"`:'';
     const due=o.kind!=='future'&&o.date<=date?`<em class="decision-due">${local('Tenggat perlu ditinjau','Due date to review')}</em>`:'';
     return `<a class="timeline-row" href="${href}" ${attr}><time datetime="${o.date}">${esc(shortDate(o.date))}</time><span><b>${esc(o.name||kind[o.kind])}</b><small>${kind[o.kind]}${due}</small></span><strong>${money(o.amount)}</strong>${ic('right')}</a>`;
@@ -348,6 +351,7 @@ function bindDecisions(page){
       const target=$('#home-priorities',page);target?.scrollIntoView({block:'center'});target?.querySelector('a')?.focus({preventScroll:true});return;
     }
     if(link.hasAttribute('data-decision-timeline')){
+      $('.home-secondary-activity',page).open=true;
       e.preventDefault();const timeline=$('#home-timeline',page);timeline?.scrollIntoView({block:'center'});timeline?.querySelector('a')?.focus({preventScroll:true});return;
     }
     if(link.hasAttribute('data-decision-add')){
@@ -369,6 +373,8 @@ function bindQuick(page) {
   $('#home-quick-entry', page).onclick = () => import('./transaction-form.js').then(m => m.openQuickTxSheet());
 }
 export function renderHome(page) {
+  const existingMore=page.querySelector('#home-more-info')?.open;
+  const existingActivity=page.querySelector('.home-secondary-activity')?.open;
   if (!state.items.length) {
     const month = alertMonth();
     page.innerHTML = `${safeSpendCard()}${dailyReviewCard()}<section class="card first-entry">
@@ -404,14 +410,14 @@ export function renderHome(page) {
 
   page.innerHTML = `
     <div class="home-decision-grid">${safeSpendCard()}${decisionPanels()}</div>
-    ${dailyReviewCard()}
+    <details class="home-more-info" id="home-more-info"><summary>${ic('chart')}<span>${local('Ringkasan & analisis lebih lengkap','More summaries & analysis')}</span>${ic('chev')}</summary>
     ${supportingDecisions()}
     <p class="decision-context-note">${!isHidden()&&decisionLedger().some(t=>t.date>today())?local('Ringkasan buku di bawah mencakup transaksi bertanggal mendatang, berbeda dari arus kas tercatat s.d. hari ini.','The ledger summary below includes future-dated transactions, unlike recorded cash flow through today.'):local('Ringkasan saldo buku dan anggaran tersimpan.','Ledger balance and saved budget summary.')}</p>
     <div class="overview-head">${heroHtml(ym, s)}${overview(ym)}</div>
     <div class="overview-body view-content">
       <div class="ledger-tools"><div class="quick-actions">${quickButtons}</div><a id="home-zakat" href="#zakat">${ic("gift")}<span><b>${tr('Zakat & Kebaikan')}</b><small>${status}</small></span>${ic("right")}</a></div>
       ${familySnapshot(ym, s)}
-      <button type="button" id="week-review-open" class="card review-link week-review-link">${ic('calendar')}<span><b>${lang === 'en' ? 'Weekly financial review' : 'Review keuangan mingguan'}</b><small>${lang === 'en' ? 'See spending and your next steps' : 'Lihat belanja dan langkah berikutnya'}</small></span>${ic('right')}</button>
+
 
       ${moduleLauncher()}
     </div>
@@ -438,11 +444,14 @@ export function renderHome(page) {
       return `<div class="chart-pair">${donut}${bud}</div>`;
     })()}
     </div>
-    <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}<div>${zakat}${charity?homeGiving():''}</div></div>`;
+    <div class="view-content duo ${zakat ? '' : 'single'}">${habitCard()}<div>${zakat}${charity?homeGiving():''}</div></div></details>`;
   const views = sectionPicker('dashboardView', ['Ringkasan', 'Dompet', 'Analisis', 'Kebiasaan'],
     $$('.view-content', page).map(panel => [panel]));
   views.classList.add('view-switch');
+  if(existingMore) $('#home-more-info',page).open=true;
+  if(existingActivity) $('.home-secondary-activity',page).open=true;
   $('#week-review-open', page)?.addEventListener('click', () => {
+    $('#home-more-info',page).open=true;
     views.children[3]?.click();
     const review = $('#week-review', page);
     if (review) { review.open = true; review.querySelector('summary')?.focus({preventScroll:true}); review.scrollIntoView({block:'start'}); }

@@ -31,7 +31,8 @@ export function renderCalendar(page) {
   const days = monthDays(visibleMonth);
   const bar = periodBar({ id: 'agenda-period', month: visibleMonth });
   const weekdayNames = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, i + 1)).toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }));
-  const list = localStorage.getItem('ragad-calendar-view') === 'list';
+  const remembered = localStorage.getItem('ragad-calendar-view');
+  const list = remembered ? remembered === 'list' : matchMedia('(max-width: 600px)').matches;
   const forDay = events.filter(x => list ? x.date >= today() : x.date === selectedDate);
   page.innerHTML = `
     <div class="seg section-picker" id="agenda-view">
@@ -55,8 +56,8 @@ export function renderCalendar(page) {
         <button class="icon-btn flat" type="button" data-delete-event="${esc(x.id)}" aria-label="${tr('Hapus agenda')}">${ic('trash')}</button>
       </article>`).join('') : `<p class="muted small">${tr(list ? 'Belum ada agenda mendatang.' : 'Belum ada agenda untuk tanggal ini.')}</p>`}
     </section>
-    <section class="card family-form-card">
-      <h2 id="event-form-title">${tr('Tambah agenda')}</h2>
+    <details class="card family-form-card family-on-demand" id="agenda-compose">
+      <summary>${ic('plus')} ${tr('Tambah agenda')} ${ic('chev')}</summary><h2 id="event-form-title">${tr('Tambah agenda')}</h2>
       <form id="event-form" class="family-form">
         <input id="event-id" type="hidden">
         <label class="field"><span>${tr('Nama acara')}</span><input id="event-title" maxlength="120" required></label>
@@ -71,7 +72,7 @@ export function renderCalendar(page) {
         <div class="family-form-actions"><button class="btn primary" id="event-save" type="submit">${ic('plus')}${tr('Simpan agenda')}</button><button class="btn ghost" id="event-cancel" type="button" hidden>${tr('Batal')}</button></div>
         <p class="error" id="event-error" role="alert"></p>
       </form>
-    </section>`;
+    </details>`;
 
   $$('#agenda-view button', page).forEach(button => {
     button.onclick = () => {
@@ -106,9 +107,10 @@ export function renderCalendar(page) {
     $('#event-form-title', page).textContent = tr('Ubah agenda');
     $('#event-save', page).innerHTML = `${ic('check')}${tr('Simpan agenda')}`;
     $('#event-cancel', page).hidden = false;
-    $('#event-form', page).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('#agenda-compose',page).open=true;
+    $('#event-form', page).scrollIntoView({ block: 'center' });
   }));
-  $('#event-cancel', page).onclick = () => resetForm(page);
+  $('#event-cancel', page).onclick = () => {resetForm(page);$('#agenda-compose',page).open=false;};
   $$('[data-delete-event]', page).forEach((button) => button.addEventListener('click', async () => {
     if (!confirm(tr('Hapus agenda ini?'))) return;
     try {

@@ -11,7 +11,8 @@ import { moneyInput, readMoney } from './goals.js';
 import { saveTx } from './transaction-form.js';
 import { resetFilter } from './transactions.js';
 import { ic } from '../ui/icons.js';
-import { financialLogo, financialPicker, bindFinancialPickers } from '../ui/financial-picker.js';
+import { fxPreview, bindFxPreview } from '../features/fx-preview.js';
+import { financialLogo, financialPicker, bindFinancialPickers, walletNameFromPicker } from '../ui/financial-picker.js';
 import { antamPrice, DINAR_GRAMS, GOLD_TYPES, goldPrice, goldValue, KARAT } from '../services/gold.js';
 import { syncGold } from './assets.js';
 import { render, toast } from '../ui/shell.js';
@@ -337,16 +338,21 @@ export function openWalletSheet() {
     <div class="sheet-head"><h2>${tr('Tambah dompet')}</h2><button type="button" class="icon-btn flat" data-close aria-label="${tr('Tutup')}">${ic('close')}</button></div>
     ${financialPicker("wname")}
     <label class="field"><span>${tr('Nama dompet')}</span><input id="wname" placeholder="${tr('mis. BRI, GoPay, Tabungan')}" autocomplete="off"></label>
-    <label class="field"><span>${tr('Saldo awal (opsional)')}</span><input id="wbal" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+    <label class="field"><span>${tr('Saldo awal (opsional)')}</span><div class="wallet-opening-amount"><span>IDR · Rp</span><input id="wbal" inputmode="numeric" placeholder="0" autocomplete="off"></div></label>
+    <p class="wallet-currency-note muted small">${locale()==='en-GB'?'Wallets currently use IDR. Native foreign-currency balances and rates are not active yet.':'Dompet saat ini memakai IDR. Saldo valas dan kurs otomatis belum aktif.'}</p>
+    ${fxPreview()}
+    <button type="button" class="link wallet-debt-link" id="wallet-debt-link">${ic('file')}${locale()==='en-GB'?'Credit card or PayLater? Record as debt.':'Kartu kredit atau PayLater? Catat sebagai utang.'}</button>
     ${familyWorkspace ? `<label class="auto-copy"><span class="txt"><b>${tr('Dompet pribadi')}</b><small>${tr('Dompet dan transaksi saldonya hanya terlihat oleh Anda.')}</small></span><span class="switch"><input type="checkbox" id="wprivate"><i></i></span></label>` : ''}
     <p class="error" id="werr"></p>
     <button class="btn primary block" type="submit">${tr('Simpan')}</button></form>`;
   bindFinancialPickers(sheet);
+  bindFxPreview(sheet);
   $('[data-close]', sheet).onclick = () => sheet.close();
+  $('#wallet-debt-link',sheet).onclick=()=>{sheet.close();openLoanSheet(null);};
   $('#wbal', sheet).oninput = (e) => { const d = e.target.value.replace(/\D/g, ''); e.target.value = d ? num(Number(d)) : ''; };
   $('#wf', sheet).onsubmit = async (e) => {
     e.preventDefault();
-    const name = $('#wname', sheet).value.trim();
+    const name = walletNameFromPicker($('#wname', sheet));
     if (!name) return void ($('#werr', sheet).textContent = tr('Nama dompet wajib diisi.'));
     if ([...allWallets().map(([w]) => w), ...state.privateWallets].some((w) => w.toLowerCase() === name.toLowerCase())) return void ($('#werr', sheet).textContent = tr('Dompet ini sudah ada.'));
     const bal = Number($('#wbal', sheet).value.replace(/\D/g, '')) || 0;
@@ -365,5 +371,5 @@ export function openWalletSheet() {
     render();
   };
   sheet.showModal();
-  $('.financial-picker summary', sheet).focus();
+  $('[data-wallet-type]',sheet).focus();
 }

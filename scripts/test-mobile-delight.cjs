@@ -39,7 +39,7 @@ const server=http.createServer(preview);
   // Ordinary navigation animates only route changes. Finance & Plan links remain one tap away.
   assert.equal(await p.locator('#section-nav').isVisible(),false);
   await p.locator('#nav a[href="#summary"]').tap();await route('summary');
-  assert.deepEqual(await p.locator('#section-nav a:visible').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['#summary','#tx','#reports','#assets']);
+  assert.deepEqual(await p.locator('#section-nav a:visible').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['#summary','#tx','#wallets','#assets','#reports']);
   await p.waitForFunction(()=>!document.querySelector('#page').classList.contains('route-enter'));
   await clearMotion();await p.locator('#section-nav a[href="#tx"]').tap();await route('tx');
   await sawMotion('ragad-route-in','page');

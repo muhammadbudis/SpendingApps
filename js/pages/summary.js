@@ -35,6 +35,8 @@ export function renderSummary(page) {
   const rows = state.items.filter(
     (t) => t.date.startsWith(month) && active(t.wallet) && (kind === 'expense' ? isExpense(t) : isIncome(t)),
   );
+  const periodRows = state.items.filter(t => t.date.startsWith(month) && active(t.wallet));
+  const periodIncome = sum(periodRows.filter(isIncome)), periodExpense = sum(periodRows.filter(isExpense));
   const count = daysInMonth(month),
     amounts = Array(count).fill(0);
   for (const t of rows) amounts[Number(t.date.slice(-2)) - 1] += t.amount;
@@ -56,7 +58,8 @@ export function renderSummary(page) {
   page.innerHTML = `<section class="summary-controls">
     ${bar.html}
     <button class="btn primary" id="summary-add" type="button">${ic('plus')} <span>${uiText("Catat")}</span></button></section>
-    <div class="summary-layout"><aside class="wallet-stack"><header><h2>${uiLocale()==='en-GB'?'Wallet balances':'Saldo dompet'}</h2><a href="#assets">${uiText("Kelola →")}</a></header>
+    <section class="p1-metrics summary-period-overview" aria-label="${l('Aktivitas periode','Period activity')}"><div><small>${l('Pemasukan','Income')}</small><strong class="pos">${money(periodIncome)}</strong></div><div><small>${l('Pengeluaran','Expenses')}</small><strong class="neg">${money(periodExpense)}</strong></div></section>
+    <div class="summary-layout"><aside class="wallet-stack"><header><h2>${uiLocale()==='en-GB'?'Wallet balances':'Saldo dompet'}</h2><a href="#wallets">${uiText("Kelola →")}</a></header>
     ${wallet(uiText("Semua dompet"), -1)}${names.length ? `<div class="wallet-filter-list" aria-label="${l('Filter dompet','Filter wallets')}">${names.map(wallet).join('')}</div>
     <details class="summary-help"><summary>${ic('info')} ${l('Cara memilih dompet','Wallet filters')} ${ic('chev')}</summary><p>${uiText("Pilih satu atau beberapa dompet untuk menyaring kalender.")}</p></details>` : ''}
     ${healthCard(periodFor('month',month),monthName(month)+' | '+uiText('Semua dompet'))}</aside>

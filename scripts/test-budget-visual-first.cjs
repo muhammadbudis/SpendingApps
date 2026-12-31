@@ -17,7 +17,8 @@ const server=http.createServer(preview);
    const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(10000);
    await p.clock.setFixedTime(new Date('2026-12-29T06:00:00+07:00'));
    await p.addInitScript(({version,lang})=>{localStorage.setItem('lang',lang);localStorage.setItem('welcomeSkip','1');localStorage.setItem('ragad:release:/',version)},{version,lang});
-   await p.goto(origin+'/index.html?demo=1#budgets');await p.locator('#bp-add').waitFor();
+   await p.goto(origin+'/index.html?demo=1#budgets');await p.locator('#bp-edit-saved').waitFor();
+   assert.equal(await p.locator('#bp-form').count(),0);await p.locator('#bp-edit-saved').click();await p.locator('#bp-add').waitFor();
    await p.evaluate(async()=>{
     const {state}=await import('/js/core/state.js');
     state.bmonth='2026-12';state.settings.hide=false;state.settings.autoHide=false;

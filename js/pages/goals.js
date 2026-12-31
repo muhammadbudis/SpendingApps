@@ -72,8 +72,9 @@ export function renderGoals(page) {
   const planAll = open.reduce((a, g) => a + planOf(g), 0);
   const gotAll = monthDeposits(m);
   const bs = boosts();
+  const gap = open.reduce((a,g)=>a+Math.max(0,goalStatus(g).gap||0),0);
   page.innerHTML = goals.length ? `
-    <section class="hero"><div class="lbl">${tr('Total terkumpul')}</div><div class="big" style="margin-bottom:10px">${money(totalS)}</div>
+    <section class="hero p1-goal-hero">${gap ? `<div class="lbl">${l('Kekurangan setoran bulan ini','Remaining deposits this month')}</div><div class="big p1-goal-gap">${money(gap)}</div>` : ''}<div class="lbl">${tr('Total terkumpul')}</div><div class="${gap?'p1-goal-total':'big'}" style="margin-bottom:10px">${money(totalS)}</div>
       <div class="progress" style="background:rgb(255 255 255 / .2)"><i style="width:${(totalS / Math.max(1, totalT)) * 100}%;background:#fff"></i></div>
       <div class="small" style="opacity:.88;margin:8px 0 14px">${tr('{p}% dari total target {t}', { p: Math.round((totalS / Math.max(1, totalT)) * 100), t: money(totalT) })}</div>
       <div class="split four">

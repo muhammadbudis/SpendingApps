@@ -10,7 +10,7 @@ import { esc } from '../core/utils.js';
 const PRESETS = [25000, 50000, 100000, 150000];
 
 export function mountPurchase(page, month, open) {
-  const anchor = page.querySelector('.family-snapshot');
+  const anchor = page.querySelector('.home-secondary-activity') || page.querySelector('.family-snapshot');
   if (!anchor || month !== today().slice(0, 7)) return;
   const groups = groupRows(month);
   const payday = normalizePayday(state.settings.payday);

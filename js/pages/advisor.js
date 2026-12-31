@@ -6,7 +6,7 @@ import { lang } from '../core/i18n.js';
 import { requiredPlan } from '../config/edition.js';
 import { planPageLink } from '../config/catalog.js';
 import { demo } from '../config/demo.js';
-import { money, today } from '../core/format.js';
+import { money, today, monthName } from '../core/format.js';
 import { latestMonth, monthStats, state } from '../core/state.js';
 import { currentUser } from '../services/cloud.js';
 import * as db from '../core/db.js';
@@ -98,12 +98,15 @@ export async function renderAdvisor(page) {
         ['target', 'Atur utang & dana darurat', 'Tinjau prioritas cicilan tanpa utang baru.', 'Bantu aku meninjau utang tercatat, tagihan pokok dan dana darurat. Tanyakan informasi yang belum ada; jangan mengasumsikan saldo atau nominal cicilan.'],
       ];
 
+  const source = new URLSearchParams(location.hash.split('?')[1] || '').get('from');
+  const contextTitle = source==='reports' ? l('Dari Laporan: tinjau periode yang tersedia di AI','From Reports: review the period available to AI') : l('Data yang digunakan AI','Data used by AI');
   const cycleLabel = payday
     ? l(`siklus tgl ${payday}`, `payday ${payday}`)
     : l('akhir bulan', 'month end');
 
   page.innerHTML = `<section class="ta-wrap">
     <div class="ta-price-guide"><span class="ta-price-icon" aria-hidden="true">${ic('coins')}</span><div><b>${demo?l('Versi aktif: 1 koin per pesan','Live version: 1 coin per message'):l('Biaya: 1 koin per pesan','Cost: 1 coin per message')}</b><small>${demo?l('Demo hanya contoh. Tidak ada pesan dikirim atau koin digunakan.','Demo is illustrative only. No messages are sent or coins used.'):l('Memilih saran hanya menyiapkan pertanyaan. Biaya berlaku saat kamu mengirim pesan.','Choosing a suggestion only prepares a question. The cost applies when you send a message.')}</small></div></div>
+    <div class="ta-source-context"><div><small>${contextTitle}</small><b>${esc(monthName(month))}</b><span>${demo?l('Data contoh','Sample data'):l('Ringkasan pemasukan, pengeluaran & anggaran yang tercatat','Recorded income, expenses & budget summary')}</span></div><a href="#reports">${l('Laporan','Reports')} ${ic('right')}</a></div>
     <div class="ta-context" aria-label="${l('Konteks anggaran', 'Budget context')}">
       ${plan ? `<div class="ta-metrics">
         <div class="ta-metric"><small>${l('Sisa anggaran', 'Budget left')}</small><b>${money(plan.left)}</b></div>
@@ -241,7 +244,7 @@ export async function renderAdvisor(page) {
         <h2>${name ? l(`Halo ${esc(name)}, apa yang ingin dihitung hari ini?`, `Hi ${esc(name)}, what shall we check today?`) : l('Apa yang ingin kamu hitung hari ini?', 'What would you like to check today?')}</h2>
         <p>${l('Dari angka menjadi langkah kecil. Mari susun rencana yang masuk akal untuk uangmu, mulai dari kebutuhan hari ini.', 'Turn your numbers into small next steps. Let’s make a realistic plan for your money, starting with today.')}</p>
         <div class="ta-cards">
-          ${cards.map(([icon, title, desc, prompt]) => `<button type="button" class="ta-card" data-q="${esc(prompt)}">
+          ${(source==='reports'?[cards[1],cards[0],...cards.slice(2)]:cards).map(([icon, title, desc, prompt]) => `<button type="button" class="ta-card" data-q="${esc(prompt)}">
             <span class="ta-card-ic">${ic(icon)}</span>
             <b>${esc(title)}</b>
             <small>${esc(desc)}</small>

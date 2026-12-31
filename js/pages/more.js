@@ -17,7 +17,7 @@ export function renderMore(page) {
   const items = [
     ['advisor', 'spark', 'Saran AI', 'Premium'],
     ['assets', 'wallet', 'Aset', tr('Kekayaan bersih {x}', { x: money(netWorth().total) })],
-    ['automation', 'clock', 'Otomasi', 'Premium'],
+    ['automation', 'clock', 'Tagihan & Jadwal', 'Premium'],
     ['budgets', 'target', 'Anggaran', overBudgetCount() ? `<span class="neg">${tr('{n} anggaran lewat batas', { n: overBudgetCount() })}</span>` : (hasBudget(alertMonth()) ? tr('{n} pos anggaran bulan ini', { n: Object.keys(monthBudget(alertMonth())).length }) : `<span class="neg">${tr('Anggaran bulan ini belum dibuat')}</span>`)],
     ['goals', 'flag', 'Target Tabungan', tr('{n} target', { n: state.goals.length })],
     ['categories', 'grid', 'Kelola kategori', tr('Tambah, ubah, sembunyikan, hapus')],

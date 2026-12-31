@@ -17,7 +17,7 @@ import { hasBudget } from '../features/budget-model.js';
 import { renderCategories } from '../features/categories.js';
 import { renderAutomation } from '../pages/automation.js';
 import { renderAdvisor } from '../pages/advisor.js';
-import { renderAssets } from '../pages/assets.js';
+import { renderAssets, renderWallets } from '../pages/assets.js';
 import { renderBudgets } from '../pages/budgets.js';
 import { renderData } from '../pages/data.js';
 import { renderCalendar } from '../pages/calendar.js';
@@ -47,8 +47,8 @@ export const ROUTES = {
   reports: { title: 'Laporan', render: renderReports, nav: 'reports' },
   more: { title: 'Lainnya', render: renderMore, nav: 'more' },
   assets: { title: 'Aset', render: renderAssets, nav: 'assets' },
-  wallets: { title: 'Aset', render: renderAssets, nav: 'assets' },
-  automation: { title: 'Otomasi', render: renderAutomation, nav: 'automation', back: 'more' },
+  wallets: { title: 'Dompet', render: renderWallets, nav: 'wallets' },
+  automation: { title: 'Tagihan & Jadwal', render: renderAutomation, nav: 'automation', back: 'more' },
   budgets: { title: 'Anggaran', render: renderBudgets, nav: 'budgets' },
   goals: { title: 'Target Tabungan', render: renderGoals, nav: 'goals' },
   categories: { title: 'Kelola kategori', render: renderCategories, nav: 'categories' },
@@ -62,6 +62,7 @@ export const ROUTES = {
   couple: { title: 'Berdua & Jurnal', render: renderCouple, nav: 'more', back: 'more' },
 };
 export let route = 'home';
+const groupOpen = { finance:true, plan:true, family:false, settings:false };
 
 export const sideMini = () => document.documentElement.classList.contains('side-mini');
 export function setSideMini(on) {
@@ -75,34 +76,38 @@ export function renderNav() {
   const focusedHref = document.activeElement?.closest('#nav a')?.getAttribute('href');
   const mobile = matchMedia('(max-width:899px)').matches;
   const currentNav = ROUTES[route].nav;
-  const mobileSection = currentNav === 'home' ? 'home' : ['summary','tx','reports','assets'].includes(currentNav) ? 'summary' : ['budgets','goals','automation'].includes(currentNav) ? 'budgets' : 'more';
+  const mobileSection = currentNav === 'home' ? 'home' : ['summary','tx','reports','wallets','assets'].includes(currentNav) ? 'summary' : ['budgets','goals','automation'].includes(currentNav) ? 'budgets' : 'more';
+  const groups = {summary:'finance',tx:'finance',wallets:'finance',assets:'finance',reports:'finance',budgets:'plan',automation:'plan',goals:'plan',family:'family',zakat:'family',calendar:'family',maintenance:'family',couple:'family',categories:'settings',data:'settings',settings:'settings',integrations:'settings'};
+  if(groups[route])groupOpen[groups[route]]=true;
+  const heading=(key,label)=>`<button class="side-label side-only side-group-toggle" type="button" data-side-group="${key}" aria-expanded="${groupOpen[key]}"><span>${tr(label)}</span>${ic('chev')}</button>`;
   const item = (r, icon, label, cls = '', dockLabel = '') => {
     const shown = mobile && dockLabel ? dockLabel : label;
     const active = mobile ? mobileSection === r : route === r || currentNav === r;
-    return `<a href="#${r}" class="${cls}" ${active ? 'aria-current="page"' : ''} data-menu-label="${tr(label)}">${ic(icon)}<span>${tr(shown)}</span>${demoBadge(r)}</a>`;
+    return `<a href="#${r}" class="${cls}" ${active ? 'aria-current="page"' : ''} data-menu-label="${tr(label)}" ${groups[r] ? `data-side-item="${groups[r]}"` : ''}>${ic(icon)}<span>${tr(shown)}</span>${demoBadge(r)}</a>`;
   };
   $('#nav').innerHTML = `
     <div class="brand"><img src="assets/icons/icon-192.png" alt=""><span>${APP_NAME}</span></div>
     <label class="side-search side-only">${ic('search')}<input type="search" placeholder="${tr("Cari menu")}" aria-label="${tr("Cari menu")}"></label>
     <div class="rag-nav-scroll"><p class="side-empty side-only" role="status" hidden>${tr("Tidak ada hasil")}</p>
-    <div class="side-label side-only">${tr('Keuangan')}</div>
     ${item('home', 'home', 'Beranda')}
+    ${heading('finance','Keuangan')}
     ${item('summary',mobile?'wallet':'calendar','Ringkasan','', 'Keuangan')}
     ${item('tx', 'list', 'Transaksi','side-only')}
     <div class="fab-slot"><button class="fab" id="fab" aria-label="${tr('Tambah transaksi')}">${ic('plus')}<span class="lbl">${tr('Tambah transaksi')}</span><span class="dock-capture">${tr('Catat')}</span></button></div>
+    ${item('wallets', 'wallet', 'Dompet', 'side-only')}
+    ${item('assets', 'box', 'Aset', 'side-only')}
     ${item('reports', 'chart', 'Laporan','side-only')}
-    ${item('assets', 'wallet', 'Aset', 'side-only')}
-    <div class="side-label side-only">${tr('Rencana')}</div>
+    ${heading('plan','Rencana')}
     ${item('budgets', 'target', 'Anggaran', (overBudgetCount() || (state.settings.budgetAlerts && !hasBudget(alertMonth())) ? 'has-alert' : ''),'Rencana')}
-    ${item('automation', 'clock', 'Otomasi', 'side-only')}
+    ${item('automation', 'clock', 'Tagihan & Jadwal', 'side-only')}
     ${item('goals', 'flag', 'Target Tabungan', 'side-only')}
     <div class="side-label side-only">${tr('Asisten')}</div>
     ${item('advisor', 'bot', 'AI Ragad', 'side-only')}
-    <div class="side-bottom side-only"><div class="side-label">${tr('Keluarga')}</div>
+    <div class="side-bottom side-only">${heading('family','Keluarga')}
       ${item('family', 'home', 'Family Hub')}
       ${item('zakat', 'gift', 'Zakat & Kebaikan')}
       ${demo ? item('calendar','calendar','Kalender & Agenda')+item('maintenance','refresh','Perawatan Rumah')+item('couple','heart','Berdua & Jurnal') : ''}
-      <div class="side-label">${tr('Pengaturan')}</div>
+      ${heading('settings','Pengaturan')}
       ${item('categories', 'grid', 'Kelola kategori')}
       ${item('data', 'data', 'Impor & Ekspor')}
       ${item('settings', 'settings', 'Pengaturan')}
@@ -112,15 +117,19 @@ export function renderNav() {
     ${accountChip()}
     ${item('more', 'menu', 'Menu', 'mobile-only')}`;
 
+  if(!mobile) $('#nav .rag-nav-scroll').before($('#nav .fab-slot'));
   const search=$('#nav input[type=search]');
   const filterLinks = $$('#nav .rag-nav-scroll a');
-  search.oninput=()=>{
+  const applyGroupVisibility=()=>{
     const q=search.value.trim().toLowerCase();
-    filterLinks.forEach(a=>a.hidden=!(a.dataset.menuLabel+' '+a.textContent).toLowerCase().includes(q));
+    filterLinks.forEach(a=>a.hidden=q?!(a.dataset.menuLabel+' '+a.textContent).toLowerCase().includes(q):!mobile&&!sideMini()&&a.dataset.sideItem&&!groupOpen[a.dataset.sideItem]);
     $$('#nav .side-label').forEach(el=>el.hidden=!!q);
     $('#nav .side-empty').hidden = !q || filterLinks.some(a=>!a.hidden);
-    $('#nav .rag-nav-scroll').scrollTop = 0;
+    if(q) $('#nav .rag-nav-scroll').scrollTop = 0;
   };
+  search.oninput=applyGroupVisibility;
+  $$('#nav [data-side-group]').forEach(b=>b.onclick=()=>{const key=b.dataset.sideGroup;groupOpen[key]=!groupOpen[key];b.setAttribute('aria-expanded',String(groupOpen[key]));applyGroupVisibility();});
+  applyGroupVisibility();
   search.onkeydown=e=>{
     if(e.key==='Enter') filterLinks.find(a=>!a.hidden)?.click();
     if(e.key==='Escape'){search.value='';search.oninput();}
@@ -171,7 +180,8 @@ export function renderNav() {
     syncToggle();
     // Do not hide filtered links along with the search field.
     const search = $('#nav input[type=search]');
-    if (sideMini() && search.value) { search.value = ''; search.oninput(); }
+    if (sideMini() && search.value) search.value = '';
+    applyGroupVisibility();
   };
 }
 
@@ -235,11 +245,12 @@ function renderSectionNav(pg) {
     pg.before(nav);
   }
   const current = ROUTES[route].nav;
-  const finance = ['summary','tx','reports','assets'];
+  const finance = ['summary','tx','wallets','assets','reports'];
   const plan = ['budgets','goals','automation'];
   const group = finance.includes(current) ? finance : plan.includes(current) ? plan : [];
   nav.hidden = !group.length;
   nav.classList.toggle('section-plan',group === plan);
+  nav.classList.toggle('section-finance',group === finance);
   nav.setAttribute('aria-label',tr(group === plan ? 'Rencana' : 'Keuangan'));
   nav.innerHTML = group.map(r=>`<a href="#${r}" ${current === r ? 'aria-current="page"' : ''}><span>${tr(ROUTES[r].title)}</span>${demoBadge(r)}</a>`).join('');
 }

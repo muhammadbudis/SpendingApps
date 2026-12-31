@@ -143,7 +143,7 @@ export function renderSettings(page) {
     heading.textContent = label;
     panels[index]?.before(heading);
   });
-  page.insertAdjacentHTML('beforeend', `<a class="card review-link settings-data-link" href="#data">${ic('data')}<span><b>${tr('Impor & Ekspor')}</b><small>${text('Bawa data milikmu: unduh CSV transaksi atau cadangan JSON lengkap. Pemulihan dan penghapusan terpisah.','Take your data with you: export a transaction CSV or full JSON backup. Restore and removal are separate.')}</small></span>${ic('right')}</a>`);
+  page.insertAdjacentHTML('beforeend', `<a class="card review-link settings-data-link" href="#categories">${ic('list')}<span><b>${text('Kelola kategori','Manage categories')}</b><small>${text('Atur kategori dan subkategori transaksi.','Manage transaction categories and subcategories.')}</small></span>${ic('right')}</a><a class="card review-link settings-data-link" href="#data">${ic('data')}<span><b>${tr('Impor & Ekspor')}</b><small>${text('Bawa data milikmu: unduh CSV transaksi atau cadangan JSON lengkap. Pemulihan dan penghapusan terpisah.','Take your data with you: export a transaction CSV or full JSON backup. Restore and removal are separate.')}</small></span>${ic('right')}</a>`);
   mountPlan(page,lang);
   if (!sandbox) bindProfile(page,null,true);
   page.querySelector('.plan-account').insertAdjacentHTML('afterbegin','<header class="profile-identity">'+identity(true)+'</header>');
