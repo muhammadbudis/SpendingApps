@@ -24,14 +24,20 @@ async function run() {
     const p = await ctx.newPage(); p.setDefaultTimeout(10000);
     p.on('pageerror', error=>errors.push(error.message));
     await p.goto(origin+'/index.html'+(demo?'?demo=1':'')+'#settings');
-    await p.waitForSelector('#page');
-    if (!demo) { const skip=p.locator('#wl-skip'); if (await skip.isVisible()) await skip.click(); }
+    // A fresh local context must show the welcome screen after async initialization.
+    // The static #page skeleton is present before that screen is ready.
+    if (!demo) {
+      const skip=p.locator('#wl-skip');
+      await skip.waitFor({state:'visible'});
+      await skip.click();
+      await p.waitForFunction(()=>!document.querySelector('.app')?.inert && !!document.querySelector('#settings-telegram'));
+    } else await p.locator('#demo-settings-telegram').waitFor({state:'visible'});
     return {ctx,p};
   }
   const go = async (p, route, selector) => {
     await p.evaluate(r=>location.hash='#'+r,route);
-    await p.waitForSelector(selector,{state:'attached'});
-    await p.waitForTimeout(180);
+    await p.waitForFunction(({route,selector})=>document.documentElement.dataset.route===route && !!document.querySelector(selector),{route,selector});
+    await p.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), route+' horizontal overflow');
   };
   try {

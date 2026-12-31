@@ -3,15 +3,21 @@ const {chromium}=require('playwright'),{preview}=require('./preview.cjs');const 
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({channel:process.env.MVP_BROWSER||'chrome',args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});const shots=process.env.RAGAD_BUDGET_COLUMN_SHOTS;
 try{
- for(const width of [390,1024,1440])for(const lang of ['id','en']){
-  const ctx=await browser.newContext({viewport:{width,height:width===390?844:960},timezoneId:'Asia/Jakarta',serviceWorkers:'block',reducedMotion:'reduce'});
+ for(const [width,height] of [[390,844],[1024,960],[1440,960],[1440,540]])for(const lang of ['id','en']){
+  const ctx=await browser.newContext({viewport:{width,height},timezoneId:'Asia/Jakarta',serviceWorkers:'block',reducedMotion:'reduce'});
   const errors=[],unexpected=[];await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')&&['GET','HEAD'].includes(r.request().method())?r.continue():(unexpected.push(r.request().url()),r.abort()));
   await ctx.addInitScript(lang=>{localStorage.setItem('lang',lang);localStorage.removeItem('budgetOpen')},lang);
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/index.html?demo=1#budgets');await p.locator('.budget-columns').waitFor();
   const snapshot=()=>p.evaluate(()=>JSON.stringify({budgets:app.state.mbudgets,items:app.state.items,cats:app.state.cats}));
   const original=await snapshot(),desktop=width>=900;
-  const layout=async sel=>p.locator(sel).evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),open:el.open}}));
-  const shot=async name=>{if(shots){fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:path.join(shots,name+'.png')});}};
+  // Clicking an off-screen summary can scroll the page or rail. Compare each card
+  // in its own rail's content coordinates, not its position in the viewport.
+  const layout=async sel=>p.locator(sel).evaluateAll(async els=>{
+    await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    return els.map(el=>{const r=el.getBoundingClientRect(),parent=el.parentElement,q=parent.getBoundingClientRect();
+      return {x:Math.round(r.x-q.x+parent.scrollLeft),y:Math.round(r.y-q.y+parent.scrollTop),w:Math.round(r.width),h:Math.round(r.height),open:el.open}});
+  });
+  const shot=async name=>{if(shots){fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:path.join(shots,name+'-'+height+'.png')});}};
   const items=p.locator('.budget-columns>.bgroup');assert((await items.count())>=3);
   const names=await items.evaluateAll(els=>els.map(el=>el.dataset.g));
   if(desktop){assert.deepEqual(names.slice(0,3),['Kebutuhan','Keinginan','Tabungan']);if(names.includes('Transfer'))assert.equal(names[3],'Transfer');}
@@ -31,7 +37,7 @@ try{
    await p.locator('.budget-register [data-rail-next]').click();await p.waitForFunction(()=>document.querySelector('.budget-columns').scrollLeft>5);
    await p.locator('.budget-register [data-rail-prev]').click();await p.waitForFunction(()=>document.querySelector('.budget-columns').scrollLeft<5);
    await p.setViewportSize({width:390,height:844});
-   await p.waitForFunction(()=>document.querySelector('.budget-columns').firstElementChild.dataset.g!=='Kebutuhan');
+   await p.waitForFunction(()=>{const rail=document.querySelector('.budget-columns');return rail && [...rail.children].every(card=>Math.abs(card.getBoundingClientRect().left-rail.firstElementChild.getBoundingClientRect().left)<2);});
    assert(await target.evaluate(el=>el.open));
    await p.setViewportSize({width:1440,height:960});
    await p.waitForFunction(()=>document.querySelector('.budget-columns').firstElementChild.dataset.g==='Kebutuhan');
@@ -76,5 +82,5 @@ try{
   await p.keyboard.press('Escape');await p.locator('#sheet').waitFor({state:'hidden'});
   assert.equal(await snapshot(),original);assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);await ctx.close();
  }
- console.log('PASS budget columns: 390/1024/1440 ID/EN, independent overview/plan/bulk disclosure, stable other columns and saved data, mobile single column.');
+ console.log('PASS budget columns: 390/1024/1440 ID/EN, including short desktop viewport, independent overview/plan/bulk disclosure, stable other columns and saved data, mobile single column.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;server.close();});
