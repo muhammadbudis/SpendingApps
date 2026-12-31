@@ -1,3 +1,4 @@
+import { demo } from '../config/demo.js';
 // Reusable pieces: transaction rows, donut chart, budget rows.
 import { t as tr } from '../core/i18n.js';
 import { main } from '../app.js';
@@ -9,10 +10,11 @@ import { openTxSheet } from '../pages/transaction-form.js';
 
 // ---------- shared widgets ----------
 export function txRow(t) {
-  const title = t.note || t.subcategory || t.category || tr(TYPES[t.type]);
+  const categoryDisplay=t.subcategory?(demo?tr(t.subcategory):t.subcategory):tr(t.category||'');
+  const title = t.note || categoryDisplay || tr(TYPES[t.type]);
   const meta = t.type === 'transfer'
     ? `${t.wallet} → ${t.toWallet}`
-    : [t.subcategory || t.category, t.wallet, ...(t.tags || []).map((g) => '#' + g)].filter(Boolean).join(' · ');
+    : [categoryDisplay, t.wallet, ...(t.tags || []).map((g) => '#' + g)].filter(Boolean).join(' · ');
   const amt = t.type === 'expense' ? money(-t.amount) : t.type === 'income' ? money(t.amount, { sign: true }) : money(t.amount);
   const cls = t.type === 'expense' ? 'neg' : t.type === 'income' ? 'pos' : 'transfer';
   return `<button class="tx" data-id="${esc(t.id)}">${avatar(t)}
@@ -45,7 +47,7 @@ export function donut(parts, total, centerLabel) {
   let off = 0;
   const segs = parts.map((p, i) => {
     const len = total ? (p.value / total) * c : 0;
-    const s = `<circle class="seg" data-dseg="${i}" r="${r}" cx="70" cy="70" fill="none" stroke="${p.color}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 1.5)} ${c}" stroke-dashoffset="${-off}"><title>${esc(p.name)}</title></circle>`;
+    const s = `<circle class="seg" data-dseg="${i}" r="${r}" cx="70" cy="70" fill="none" stroke="${p.color}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 1.5)} ${c}" stroke-dashoffset="${-off}"><title>${esc(p.label||p.name)}</title></circle>`;
     off += len;
     return s;
   }).join('');
@@ -71,11 +73,12 @@ export function donutCard(items, title, field = 'subcategory', range = {}) {
     if (p.other) continue;
     const t = items.find((x) => (x[field] || x.category || tr('Tanpa kategori')) === p.name);
     p.cat = t?.category || ''; p.sub = t?.[field] ? t[field] : '';
+    p.label=demo || field==='category' || !p.sub ? tr(p.name) : p.name;
   }
-  const data = esc(JSON.stringify({ total, from: range.from || '', to: range.to || '', parts: parts.map((p) => ({ n: p.name, v: p.value, c: p.cat || '', s: p.sub || '', o: !!p.other })) }));
+  const data = esc(JSON.stringify({ total, from: range.from || '', to: range.to || '', parts: parts.map((p) => ({ n: p.label||p.name, v: p.value, c: p.cat || '', s: p.sub || '', o: !!p.other })) }));
   return `<div class="card donut-card" data-donut="${data}"><div class="card-head"><h2>${tr(title)}</h2><button type="button" class="link dn-go" hidden>${tr('Lihat transaksi')} →</button></div>
     <div class="donut-wrap">${donut(parts, total, tr('Total'))}
-      <div class="legend">${parts.map((p, i) => `<button type="button" class="li" data-dseg="${i}"><i class="dot" style="background:${p.color}"></i><span class="nm">${esc(p.name)}</span><span class="pc">${Math.round((p.value / total) * 100)}%</span></button>`).join('')}</div>
+      <div class="legend">${parts.map((p, i) => `<button type="button" class="li" data-dseg="${i}"><i class="dot" style="background:${p.color}"></i><span class="nm">${esc(p.label||p.name)}</span><span class="pc">${Math.round((p.value / total) * 100)}%</span></button>`).join('')}</div>
     </div>
     <p class="chart-hint">${tr('Ketuk bagian grafik untuk detail')}</p></div>`;
 }

@@ -145,7 +145,7 @@ function groupCard(ym, g) {
   const unbudgeted = s.unbudgeted;
   const desc = GROUP_DESC[g] || tr(TYPE_LABEL[groupType(g)]);
   const unb = unbudgeted.map((u) => {
-    const name = u.sub || tr('Tanpa sub kategori');
+    const name = u.sub ? (demo ? tr(u.sub) : u.sub) : tr('Tanpa sub kategori');
     const c = colorOf(name);
     return `<button class="cat-row unb" data-addbud="${esc(g)}" data-sub="${esc(u.sub)}"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>
       <span class="main"><span class="top"><span class="nm">${esc(name)}</span><b>${money(u.spent)}</b></span>
@@ -194,7 +194,7 @@ function dailyBudgetHint(month, groups) {
   if (!plan) return '';
   const { daily, days: daysLeft } = plan;
   const suffix = payday ? (lang === 'en' ? ` (until payday ${payday})` : ` (hingga gajian tgl ${payday})`) : '';
-  return `<p class="small">${tr('Patokan harian {amount} · {days} hari tersisa termasuk hari ini', { amount: money(daily), days: daysLeft })}${suffix}</p>`;
+  return `<p class="small">${tr(daysLeft===1?'Patokan harian {amount} · 1 hari tersisa termasuk hari ini':'Patokan harian {amount} · {days} hari tersisa termasuk hari ini', { amount: money(daily), days: daysLeft })}${suffix}</p>`;
 }
 
 export function renderBudgets(page) {
@@ -218,6 +218,18 @@ export function renderBudgetOverview(page, { daily = false } = {}) {
   const label = (id, en) => lang === 'en' ? en : id;
   const gaps = groups.filter(g => !g.saving).flatMap(g => g.unbudgeted.map(u => ({ ...u, cat:g.cat }))).sort((a,b) => b.spent - a.spent);
   const alerts = r.sort((a,b) => b.pct - a.pct);
+  // Reuse the exact planner definition: saved item allocations + planned debt.
+  // No wallet balance is assumed; unknown funds do not mean zero unallocated.
+  const planned=Object.values(monthBudget(ym)).reduce((a,n)=>a+n,0)+(state.budgetDebtPlans[ym]||0);
+  const funds=state.budgetFunds[ym];
+  const known=Number.isFinite(funds);
+  const delta=known?funds-planned:null;
+  const fundSummary=`<section class="budget-fund-summary" aria-label="${label('Alokasi dana rencana','Planned fund allocation')}">
+    <div><small>${label('Dana rencana','Planned funds')}</small><b data-budget-funds>${known?money(funds):label('Belum diisi','Not set')}</b></div>
+    <div><small>${label('Dialokasikan','Allocated')}</small><b data-budget-allocated>${money(planned)}</b></div>
+    <div class="budget-fund-remaining ${delta<0?'neg':''}"><small>${delta<0?label('Melebihi dana','Over available funds'):label('Belum dialokasikan','Unallocated')}</small><b data-budget-unallocated>${known?money(Math.abs(delta)):'–'}</b></div>
+    <button class="btn ghost" id="budget-funds-edit">${ic('edit')}${known?label('Ubah dana','Edit funds'):label('Isi dana','Set funds')}</button>
+  </section>`;
   // Sort a presentation-only copy; the accounting and stored category order are unchanged.
   const priority = g => alerts.find(a => a.cat === g.cat)?.pct || 0;
   const orderedGroups = matchMedia('(min-width: 900px)').matches ? desktopBudgetOrder(groups.map(g=>g.cat)).map(name=>groups.find(g=>g.cat===name)) : [...groups].sort((a,b) => priority(b) - priority(a));
@@ -229,27 +241,28 @@ export function renderBudgetOverview(page, { daily = false } = {}) {
     ${tb ? `<div class="plan-used"><span>${tr('Terpakai {a} dari {b}', { a: money(ts), b: money(tb) })}</span><b>${isHidden() ? '' : used + '%'}</b></div>
     <div class="progress"><i style="width:${isHidden() ? 0 : Math.min(100,used)}%"></i></div>${dailyBudgetHint(ym,exp)}` : ''}
     ${sb ? `<p class="small">${tr('Tabungan {a} dari {b}', { a: money(ss), b: money(sb) })}</p>` : ''}</section>
+    ${daily && rows.length?fundSummary:''}
+    ${daily?`<details class="budget-allocation-disclosure"><summary>${ic('chart')}${label('Komposisi tiga kategori','Three-category breakdown')}${ic('chev')}</summary>${allocation(inMonth(ym),{explain:true,scope:monthName(ym)+' | '+label('Realisasi transaksi','Recorded transactions')})}</details>`:''}
+    ${daily?'':allocation(inMonth(ym),{explain:true,scope:monthName(ym)+' | '+label('Realisasi transaksi','Recorded transactions')})}
     <div class="plan-tabs">
       <button data-plan="all" aria-pressed="true">${tr('Semua')}</button>
       <button data-plan="alerts" aria-pressed="false">${label('Perlu dicek','Review')} <b>${alerts.length}</b></button>
-      <button data-plan="gaps" aria-pressed="false">${label('Belum diatur','Unplanned')} <b>${gaps.length}</b></button>
+      <button data-plan="gaps" aria-pressed="false">${label('Tanpa pos','Unbudgeted')} <b>${gaps.length}</b></button>
     </div>
     <section class="card plan-list" data-panel="alerts" hidden>
       <h2>${label('Hampir habis & lewat batas','Near or over budget')}</h2>
       <p class="muted small">${alerts.length ? label('Pilih pos untuk melihat transaksinya.','Choose a budget to view transactions.') : label('Belum ada pos yang mencapai batas peringatan.','No budget alerts yet.')}</p>
       ${alerts.map(b => `<button data-spending="${esc(b.cat)}" data-sub="${esc(b.sub || '')}">
-        <span>${esc(b.group ? tr(b.cat) : rowName(b))}<small>${b.group || !b.sub ? tr('Total') : esc(b.cat)}</small></span>
+        <span>${esc(b.group ? tr(b.cat) : rowName(b))}<small>${b.group || !b.sub ? tr('Total') : esc(tr(b.cat))}</small></span>
         <strong class="${b.pct > 1 ? 'neg' : ''}">${label(b.pct > 1 ? 'Lebih' : 'Sisa', b.pct > 1 ? 'Over' : 'Left')} ${money(Math.abs(b.spent-b.amount))}</strong>${ic('right')}</button>`).join('')}
     </section>
     <section class="card plan-list" data-panel="gaps" hidden>
       <h2>${label('Belanja tanpa anggaran khusus','Spending without a budget')}</h2>
       <p class="muted small">${gaps.length ? label('Belanja ini bisa sudah masuk total kategori.','These amounts may already count toward category totals.') : label('Tidak ada belanja tanpa anggaran.','All spending is covered.')}</p>
-      ${gaps.map(b => `<button data-addbud="${esc(b.cat)}" data-sub="${esc(b.sub)}"><span>${esc(b.sub || b.cat)}<small>${b.sub ? esc(b.cat) : label('Lihat transaksi','View transactions')}</small></span><strong>${money(b.spent)}</strong>${ic(b.sub ? 'plus' : 'right')}</button>`).join('')}
+      ${gaps.map(b => `<button data-addbud="${esc(b.cat)}" data-sub="${esc(b.sub)}"><span>${esc(b.sub ? (demo ? tr(b.sub) : b.sub) : tr(b.cat))}<small>${b.sub ? esc(tr(b.cat)) : label('Lihat transaksi','View transactions')}</small></span><strong>${money(b.spent)}</strong>${ic(b.sub ? 'plus' : 'right')}</button>`).join('')}
     </section>
     <div class="budget-register" data-panel="all">
-    ${daily?'':allocation(inMonth(ym),{explain:true,scope:monthName(ym)+' | '+label('Realisasi transaksi','Recorded transactions')})}
     <div class="bgrid overview-cards budget-columns" style="${budgetColumnStyle(orderedGroups.length)}">${orderedGroups.map((g) => groupCard(ym, g.cat)).join('')}</div>
-    ${daily?`<details class="budget-allocation-disclosure"><summary>${ic('chart')}${label('Komposisi tiga kategori','Three-category breakdown')}${ic('chev')}</summary>${allocation(inMonth(ym),{explain:true,scope:monthName(ym)+' | '+label('Realisasi transaksi','Recorded transactions')})}</details>`:''}
     ${(() => { const n = needsSuggestions().length; return n ? `<a class="insight cs-hint" href="#categories"><span class="mi">${ic('spark')}</span><p>${tr('{n} sub kategori di Keinginan sepertinya termasuk kebutuhan (mis. sedekah, nafkah, langganan kerja).', { n })} <b>${tr('Rapikan')} →</b></p></a>` : ''; })()}
     </div></div>`;
   const nav = budgetMonthNav();
@@ -292,6 +305,7 @@ export function renderBudgetOverview(page, { daily = false } = {}) {
   $('#bnotif', page)?.addEventListener('click', async () => { await enableNotifications(); render(); });
   $('#bedit', page)?.addEventListener('click', () => openBudgetEditor(ym));
   $('#bp-edit-saved',page)?.addEventListener('click',()=>renderBudgetPlanner(page));
+  $('#budget-funds-edit',page)?.addEventListener('click',()=>{renderBudgetPlanner(page);$('#bp-funds',page)?.focus();});
   $('#budget-bulk-editor',page)?.addEventListener('click',()=>openBudgetEditor(ym));
   $('#bimport', page).onclick = () => pickBudgetFile(ym);
   $('#btpl', page).onclick = () => downloadBudgetTemplate(ym);

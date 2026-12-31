@@ -51,7 +51,7 @@ function goalCard(g) {
     ? tr('Sisa {x} · sekitar {n} bulan lagi', { x: money(remaining(g)), n: eta })
     : g.deadline ? tr('Sisa {x}', { x: money(remaining(g)) }) : tr('Sisa {x}. Isi setoran per bulan supaya ada rencana.', { x: money(remaining(g)) });
   return `<div class="card goal" data-goal-status="${s.kind}"><div class="goal-top">${ring(pct, c, 64).replace('>'+pct+'</b>', '>'+pct+'%</b>')}
-      <div class="main"><h3>${esc(g.name)}</h3><p class="muted small">${money(g.saved)} / ${money(g.target)}</p></div>
+      <div class="main"><h3>${esc(demo ? tr(g.name) : g.name)}</h3><p class="muted small">${money(g.saved)} / ${money(g.target)}</p></div>
       <button class="icon-btn flat" data-edit="${esc(g.id)}" aria-label="${tr('Ubah')}">${ic('edit')}</button></div>
     ${chips ? `<div class="gchips">${chips}</div>` : ''}
     ${g.day ? `<p class="goal-reminder">${ic('calendar')} ${l('Jadwal pengingat setor: tanggal','Deposit reminder: day')} ${Number(g.day)} ${l('setiap bulan','of every month')}</p>` : ''}
@@ -89,7 +89,7 @@ export function renderGoals(page) {
       ${bs.length ? `<div class="boost-list">${bs.map(boostRow).join('')}</div>` : `<p class="small muted">${tr('Belum ada saran bulan ini. Saran muncul setelah gajian dicatat, atau aktifkan pembulatan dan tantangan 52 minggu di Atur.')}</p>`}
     </section>` : ''}
     ${done.length ? `<details class="card goals-done" ${open.length ? '' : 'open'}><summary><span>${ic('check')}${tr('Sudah tercapai ({n})', { n: done.length })}</span>${ic('chev')}</summary>
-      <div class="gdone-list">${done.map((g) => `<button class="gdone" data-edit="${esc(g.id)}"><span class="dot" style="background:${colorOf(g.name)}"></span><span class="nm">${esc(g.name)}</span><b>${money(g.target)}</b></button>`).join('')}</div></details>` : ''}
+      <div class="gdone-list">${done.map((g) => `<button class="gdone" data-edit="${esc(g.id)}"><span class="dot" style="background:${colorOf(g.name)}"></span><span class="nm">${esc(demo ? tr(g.name) : g.name)}</span><b>${money(g.target)}</b></button>`).join('')}</div></details>` : ''}
   ` : `<div class="card empty"><div class="art">${ic('flag')}</div><h3>${tr('Belum ada target')}</h3><p class="small">${tr('Buat target tabungan, misalnya dana darurat, kurban, atau sekolah anak, lalu pantau progresnya.')}</p>
       <button class="btn primary" id="add-goal" style="margin-top:12px">${ic('plus')}${tr('Buat target')}</button></div>`;
   const examples = [

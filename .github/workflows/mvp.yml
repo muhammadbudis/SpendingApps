@@ -83,6 +83,9 @@ jobs:
       - name: Desktop budget columns and independent drill-down
         if: success() || failure()
         run: node scripts/test-budget-columns.cjs
+      - name: Bilingual labels and budget allocation
+        if: success() || failure()
+        run: node scripts/test-language-budget.cjs
       - name: Mobile compact layout and touch targets
         if: success() || failure()
         run: node scripts/test-mobile-compact.cjs

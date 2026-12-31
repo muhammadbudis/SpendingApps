@@ -1,3 +1,4 @@
+import { demo } from '../config/demo.js';
 // Category catalog shared by transactions and budgets, Kelola kategori page.
 import * as db from '../core/db.js';
 import * as cloud from '../services/cloud.js';
@@ -120,7 +121,7 @@ function suggestCard() {
     <div class="cs-head"><span class="mi">${ic('spark')}</span><div><h3>${tr('Rapikan kebutuhan & keinginan')}</h3>
       <small>${tr('Sub kategori ini berupa kewajiban atau kebutuhan rutin, tapi tercatat di Keinginan. Pilih yang mau dipindah ke {x}.', { x: tr(needs) })}</small></div></div>
     <div class="cs-list">${list.map((x, i) => `<label class="cs-row"><input type="checkbox" data-cs="${i}" checked><span class="av" style="background:${colorOf(x.sub)}22;color:${colorOf(x.sub)}">${avText(x.sub)}</span>
-      <span class="cs-txt"><b>${esc(x.sub)}</b><small>${esc(tr(x.g))} → ${esc(tr(needs))} · ${tr('{n} transaksi', { n: x.n })}${catOf(needs).subs.some((s) => s.name === x.sub) ? ' · ' + tr('digabung') : ''}</small></span></label>`).join('')}</div>
+      <span class="cs-txt"><b>${esc(demo?tr(x.sub):x.sub)}</b><small>${esc(tr(x.g))} → ${esc(tr(needs))} · ${tr('{n} transaksi', { n: x.n })}${catOf(needs).subs.some((s) => s.name === x.sub) ? ' · ' + tr('digabung') : ''}</small></span></label>`).join('')}</div>
     <p class="small muted">${tr('Transaksi lama dan anggarannya ikut pindah. Bisa dipindah balik kapan saja lewat sub kategorinya.')}</p>
     <div class="actions"><button type="button" class="btn ghost" id="cs-skip">${tr('Abaikan')}</button><button type="button" class="btn primary" id="cs-go">${tr('Pindahkan ke {x}', { x: tr(needs) })}</button></div>
   </section>`;
@@ -161,7 +162,7 @@ export function renderCategories(page) {
     const dup = state.cats.filter((o) => o !== g && o.type === g.type && o.subs.some((x) => x.name === s.name)).map((o) => tr(o.name));
     const hint = dup.length ? ` · <span class="warnc">${tr('juga ada di {x}, ketuk untuk pindah/gabung', { x: dup.join(', ') })}</span>` : '';
     return `<div class="sub-row ${s.hidden ? 'is-hidden' : ''}">
-      <button class="sr-main" data-sub="${esc(s.name)}" data-g="${esc(g.name)}"><span class="av" style="background:${colorOf(s.name)}22;color:${colorOf(s.name)}">${avText(s.name)}</span><span class="sr-txt"><span class="nm">${esc(s.name)}</span><small>${tr('{n} transaksi', { n })}${hint}</small></span></button>
+      <button class="sr-main" data-sub="${esc(s.name)}" data-g="${esc(g.name)}"><span class="av" style="background:${colorOf(s.name)}22;color:${colorOf(s.name)}">${avText(s.name)}</span><span class="sr-txt"><span class="nm">${esc(demo ? tr(s.name) : s.name)}</span><small>${tr('{n} transaksi', { n })}${hint}</small></span></button>
       <button class="icon-btn flat sm" data-hidesub="${esc(s.name)}" data-g="${esc(g.name)}" aria-label="${tr(s.hidden ? 'Tampilkan' : 'Sembunyikan')}">${ic(s.hidden ? 'eyeoff' : 'eye')}</button></div>`;
   };
   page.innerHTML = `
@@ -381,7 +382,7 @@ export function txGroupView(list) {
         ? `<span>${tr('{n} transaksi', { n: items.length })}</span><span class="${pcls === 'over' ? 'neg' : ''}">${v > b && g.type !== 'transfer' ? tr('Lewat {x}', { x: money(v - b) }) : tr('{p}% dari {x}', { p: Math.round(pct * 100), x: money(b) })}</span>`
         : `<span>${tr('{n} transaksi', { n: items.length })}</span><span>${ym && g.type !== 'income' ? tr('Belum ada anggaran') : Math.round((v / Math.max(1, total)) * 100) + '%'}</span>`;
       return `<button class="cat-row ${b || !ym || g.type === 'income' ? '' : 'unb'}" data-gcat="${esc(g.name)}" data-gsub="${esc(s)}"><span class="av" style="background:${c}22;color:${c}">${avText(s || g.name)}</span>
-        <span class="main"><span class="top"><span class="nm">${esc(s || tr('Tanpa sub kategori'))}</span><b class="${b ? cls : ''}">${money(v)}</b></span>
+        <span class="main"><span class="top"><span class="nm">${esc(s ? (demo?tr(s):s) : tr('Tanpa sub kategori'))}</span><b class="${b ? cls : ''}">${money(v)}</b></span>
         ${b ? `<span class="progress ${pcls}" style="display:block"><i style="width:${Math.min(100, pct * 100)}%"></i></span>` : ''}
         <span class="meta">${meta}</span></span></button>`;
     }).join('');

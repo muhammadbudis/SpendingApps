@@ -48,7 +48,7 @@ export function summary(period = today().slice(0, 7)) {
   return `<div class="zis-grid">${['Zakat', 'Infak', 'Sedekah'].map((name, i) => `<div><small>${uiText(name)}</small><br><b>${money(totals[i])}</b></div>`).join('')}</div>`;
 }
 export function homeGiving() {
-  return `<section class="card giving"><header><b>${uiText("Ditunaikan bulan ini")}</b><a href="#zakat">Riwayat</a></header>${summary()}</section>`;
+  return `<section class="card giving"><header><b>${uiText("Ditunaikan bulan ini")}</b><a href="#zakat">${uiText("Riwayat")}</a></header>${summary()}</section>`;
 }
 export function incomeResult(sheet, open, before, wallet) {
   const z = tracking();

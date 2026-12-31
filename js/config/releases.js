@@ -1,6 +1,31 @@
 // Newest first. The first entry sets the version displayed by the installed app.
 export const releases = [
   {
+    version: '6.12.14',
+    id: {
+      features: [
+        'Anggaran menampilkan dana rencana, jumlah dialokasikan dan dana belum dialokasikan secara terpisah.',
+        'Komposisi tiga kategori berada di atas tab anggaran, dapat dibuka-tutup tanpa mengubah penyaring.',
+        'Editor anggaran menampilkan subtotal tiap kelompok secara langsung; desktop berkolom, mobile dapat dibuka per kelompok.'
+      ],
+      fixes: [
+        'Label bawaan ID/EN diselaraskan di seluruh menu yang diuji; nama pos dan data pribadi tetap dipertahankan.',
+        'Input anggaran mendukung pemisah ribuan ID/EN. PWA menggunakan cache versi baru; akses Premium dan integrasi produksi tetap.'
+      ]
+    },
+    en: {
+      features: [
+        'Budgets show planned funds, allocated amounts and unallocated funds separately.',
+        'The three-category breakdown appears above budget tabs, with independent expand and collapse.',
+        'Live subtotals by group in the budget editor; desktop columns and collapsible mobile groups.'
+      ],
+      fixes: [
+        'Built-in ID/EN labels aligned across tested menus; user-defined names and personal records are preserved.',
+        'Budget inputs support ID/EN thousands separators. Updated PWA cache version; Premium access and production integrations are unchanged.'
+      ]
+    }
+  },
+  {
     version: '6.12.13',
     id: {
       features: [

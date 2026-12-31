@@ -23,7 +23,7 @@ const server=http.createServer(preview);
   await p.locator('#tx-inbox-open').click();await p.locator('#tx-quick').waitFor();
   await p.locator('[data-inbox-close]').click();
   await p.evaluate(()=>location.hash='budgets');await p.locator('#bp-review').click();
-  assert.deepEqual(await p.locator('.budget-register .allocation dd:last-child').allTextContents(),['60%','20%','20%']);
+  assert.deepEqual(await p.locator('.budget-workspace > .allocation dd:last-child').allTextContents(),['60%','20%','20%']);
   assert.equal(await p.evaluate(async()=> (await app.db.getAll()).length),3);
   console.log('PASS offline PWA: daily marker, no ledger creation, inbox and budget-only exact allocation offline.');
 

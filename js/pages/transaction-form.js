@@ -282,7 +282,8 @@ export function openTxSheet(existing, preset = {}) {
   const pairChip = (k) => {
     const [cat, sub] = k.split(SEP);
     const name = sub || cat;
-    return chip(`data-pair="${esc(k)}" title="${esc(cat)}"`, `${mini(name)}${esc(name)}`, v.category === cat && (v.subcategory || '') === (sub || ''));
+    const shownName=sub&&!demo?sub:tr(name);
+    return chip(`data-pair="${esc(k)}" title="${esc(tr(cat))}"`, `${mini(name)}${esc(shownName)}`, v.category === cat && (v.subcategory || '') === (sub || ''));
   };
   const curPair = () => (v.category ? v.category + SEP + (v.subcategory || '') : '');
 
@@ -982,11 +983,11 @@ function impactHtml(v, existing) {
     const spent = row.spent - (counted ? existing.amount : 0);
     const after = row.amount - spent - amount;
     const pct = (spent + amount) / row.amount;
-    parts.push(`<div class="ti-row"><span>${ic('target')}</span><div><b>${tr('Anggaran {s}', { s: esc(row.sub || row.cat) })}</b>
+    parts.push(`<div class="ti-row"><span>${ic('target')}</span><div><b>${tr('Anggaran {s}', { s: esc(row.sub || tr(row.cat)) })}</b>
       <small>${tr('Sisa {a} dari {b}', { a: money(row.amount - spent), b: money(row.amount) })}${amount ? ` → <b class="${after < 0 ? 'neg' : ''}">${after < 0 ? tr('lebih {x}', { x: money(-after) }) : money(after)}</b>` : ''}</small>
       <span class="progress ${statusClass(pct)}"><i style="width:${Math.min(100, Math.round(pct * 100))}%"></i></span></div></div>`);
   } else if (v.category && hasBudget(ym)) {
-    parts.push(`<div class="ti-row"><span>${ic('target')}</span><div><small>${tr('{s} belum punya anggaran di {m}', { s: esc(v.subcategory || v.category), m: monthName(ym) })}</small></div></div>`);
+    parts.push(`<div class="ti-row"><span>${ic('target')}</span><div><small>${tr('{s} belum punya anggaran di {m}', { s: esc(v.subcategory || tr(v.category)), m: monthName(ym) })}</small></div></div>`);
   }
   if (v.wallet) {
     const bal = new Map(allWallets()).get(v.wallet) || 0;

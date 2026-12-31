@@ -110,7 +110,7 @@ const server=http.createServer(preview);
    const first=await p.locator('#bp-amount-0').boundingBox();if(first)assert.ok(first.y< (width===390?740:840),'Budget input visible without scrolling');
    await p.evaluate(()=>scrollTo(0,0));await shot('budget-edit');
    await p.locator('#bp-review').click();
-   await p.locator('.budget-register .allocation').waitFor();
+   await p.locator('.budget-workspace > .allocation').waitFor();
    assert.match(await p.locator('.allocation-basis').innerText(),lang==='en'?/Needs and Wants expenses plus Savings transfers/:/pengeluaran Kebutuhan dan Keinginan ditambah transfer Tabungan/);
    const expected=await p.evaluate(async()=>{
     const {inMonth,isExpense}=await import('/js/core/state.js');const items=inMonth(app.state.bmonth);
@@ -118,7 +118,7 @@ const server=http.createServer(preview);
     const all=totals.reduce((s,n)=>s+n,0);return totals.map(n=>all?Math.round(n/all*100)+'%':'-');
    });
    assert.deepEqual(await p.locator('.allocation dd:last-child').allTextContents(),expected);
-   await p.locator('.budget-register .allocation').evaluate(el=>el.scrollIntoView({block:'center'}));await shot('budget-allocation');await overflow('budget-allocation');
+   await p.locator('.budget-workspace > .allocation').evaluate(el=>el.scrollIntoView({block:'center'}));await shot('budget-allocation');await overflow('budget-allocation');
    await p.evaluate(()=>{app.state.settings.hide=true;app.render()});await p.locator('.budget-allocation-disclosure>summary').click();
    assert.equal(await p.locator('.allocation-track i').count(),0);assert.equal(await p.locator('.allocation .hidden-amt').count(),3);
    await p.evaluate(()=>{app.state.settings.hide=false;app.render()});

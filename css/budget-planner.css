@@ -318,3 +318,50 @@
 .bp-insight-detail{margin-top:8px;color:var(--muted);font-size:12px}
 .bp-insight-detail>summary{cursor:pointer;font-size:12px;color:var(--primary);min-height:36px;align-content:center;font-weight:650}
 .bp-insight-detail p{margin:0 0 4px}
+
+/* Distinguish a monthly spending ceiling from funds available to allocate. */
+.budget-fund-summary{display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:12px 0}
+.budget-fund-summary>div{min-width:0;display:grid;gap:3px}
+.budget-fund-summary small{font-size:11px;color:var(--muted);line-height:1.25}
+.budget-fund-summary b{font-size:clamp(15px,1.8vw,21px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.budget-fund-summary .budget-fund-remaining b{color:var(--primary)}
+.budget-fund-summary .budget-fund-remaining.neg b{color:var(--expense)}
+.budget-fund-summary button{min-height:44px;white-space:nowrap}
+.bp-live-balance #bp-live-context{font-size:11px;color:var(--muted);line-height:1.2}
+.bp-live-funds .bp-funds-income{font-size:11px;font-weight:650;min-height:44px;display:inline-flex;align-items:center;line-height:1.2;text-align:left;padding:0}
+.bp-live-funds .bp-funds-income:disabled{display:none}
+.bp-live-funds .bp-funds-income:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+#page .bp-edit-group>summary .bp-group-total{font-size:16px;font-weight:750;line-height:1.15;color:var(--primary);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:520px){
+ .budget-fund-summary{grid-template-columns:1fr 1fr;gap:8px 10px;padding:10px 12px}
+ .budget-fund-summary>div:nth-child(3){grid-column:1}
+ .budget-fund-summary button{justify-self:end}
+ .budget-fund-summary b{font-size:15px}
+ .bp-live-balance #bp-live-context{font-size:10px}
+ .bp-live-funds .bp-funds-income{font-size:10px;min-height:44px}
+}
+.bp-plan:has(.bp-edit-mobile)>.bp-columns{display:none}
+.bp-mobile-group{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;padding:0 8px;background:var(--surface)}
+.bp-mobile-group>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 4px;list-style:none;cursor:pointer}
+.bp-mobile-group>summary::-webkit-details-marker{display:none}
+.bp-mobile-group>summary>span{display:grid;gap:2px;flex:1;min-width:0}
+.bp-mobile-group>summary b{font-size:13px}
+.bp-mobile-group>summary small{font-size:10px;color:var(--muted)}
+.bp-mobile-group>summary .bp-group-total{font-size:14px;max-width:52%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bp-mobile-group>summary svg{width:18px;height:18px;flex-shrink:0;transition:transform 180ms ease-out}
+.bp-mobile-group[open]>summary svg{transform:rotate(180deg)}
+.bp-mobile-group .bp-group-rows{border-top:1px solid var(--line)}
+.bp-mobile-group .bp-row{padding:6px 0}
+.bp-mobile-group .bp-row-name label small{display:none}
+@media(prefers-reduced-motion:reduce){.bp-mobile-group>summary svg{transition:none}}
+/* The amount gets the full width on phones; the edit action stays on the label row. */
+@media(max-width:520px){
+ .plan-hero .hero-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+ .plan-hero .hero-top>div{display:contents}
+ .plan-hero .hero-top .lbl{grid-column:1;grid-row:1;align-self:center}
+ .plan-hero .hero-top .big{grid-column:1/-1;grid-row:2;font-size:clamp(24px,7.6vw,32px);line-height:1.15;overflow-wrap:normal;word-break:normal}
+ .plan-hero .hero-top .hero-btn{grid-column:2;grid-row:1;font-size:12px;min-height:44px;padding-inline:12px}
+}
+
+/* Keep the fund summary and composition together above the tabbed category views. */
+#page .budget-workspace>.budget-fund-summary,#page .budget-workspace>.budget-allocation-disclosure{margin:0}

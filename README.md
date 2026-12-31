@@ -4,7 +4,7 @@ Ragad adalah aplikasi pencatat keuangan keluarga dengan fitur zakat dan pemberia
 Live: https://ragad.id/
 Halaman produk: https://ragad.id/landing.html
 
-v6.12.13 menyempurnakan navigasi P0–P2, dompet, anggaran berkolom, dan tampilan mobile compact. Lihat [catatan rilis v6.12.13](RILIS-6.12.13.md).
+v6.12.14 menyelaraskan label ID/EN, menampilkan sisa dana rencana dan komposisi di atas tab Anggaran, serta merapikan editor desktop dan mobile. Lihat [catatan rilis v6.12.14](RILIS-6.12.14.md).
 
 v6.12.12 memperbarui enam layar visual-first, Kotak Masuk, Bagikan ke Ragad, Cek Hari Ini, editor anggaran dan pilihan dompet bank/e-wallet dengan logo transparan. Lihat [catatan rilis v6.12.12](RILIS-6.12.12.md).
 

@@ -1,3 +1,4 @@
+import { demo } from '../config/demo.js';
 import { givingReport, prepareGivingCard } from '../features/giving.js';
 // Laporan (reports) page.
 import { t as tr, lang } from '../core/i18n.js';
@@ -41,10 +42,11 @@ function perfCard(p) {
       <div class="perf-row perf-th" role="row"><span role="columnheader">${tr('Kategori')}</span><span role="columnheader">${tr('Alokasi')}</span><span role="columnheader">${tr('Realisasi')}</span><span role="columnheader">${tr('Progres')}</span><span role="columnheader">${tr('% Terpakai')}</span></div>
       ${shown.map((r) => {
         const name = r.sub || r.cat;
+        const shownName = r.sub && !demo ? r.sub : tr(name);
         const c = colorOf(name);
         const cls = statusClass(r.pct, false);
         return `<button class="perf-row" role="row" data-pcat="${esc(r.cat)}" data-psub="${esc(r.sub || '')}">
-          <span class="pc-name" role="cell"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span><span><b>${esc(name)}</b>${r.sub ? `<small>${esc(tr(r.cat))}</small>` : ''}</span></span>
+          <span class="pc-name" role="cell"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span><span><b>${esc(shownName)}</b>${r.sub ? `<small>${esc(tr(r.cat))}</small>` : ''}</span></span>
           <span class="pc-alloc" role="cell"><small>${tr('Alokasi')}</small>${money(r.amount)}</span>
           <span class="pc-real" role="cell"><small>${tr('Realisasi')}</small><b>${money(r.spent)}</b></span>
           <span class="pc-bar" role="cell"><span class="progress ${cls}"><i style="width:${Math.min(100, r.pct * 100)}%"></i></span></span>
@@ -132,7 +134,7 @@ export function renderReports(page) {
       <div class="expense-grid">${subs.map(({ name, val, n }) => {
         const c = colorOf(name);
         return `<button class="cat-row" data-sub="${esc(name)}" data-cat="${esc(g)}"><span class="av" style="background:${c}22;color:${c}">${avText(name)}</span>
-        <span class="main"><span class="top"><span class="nm">${esc(name)}</span><b>${money(val)}</b></span>
+        <span class="main"><span class="top"><span class="nm">${esc(demo || name===g ? tr(name) : name)}</span><b>${money(val)}</b></span>
         <span class="progress" style="display:block"><i style="width:${(val / subs[0].val) * 100}%;background:${c}"></i></span>
         <span class="meta"><span>${Math.round((val / s.expense) * 100)}% ${tr('dari total')}</span><span>${tr('{n} transaksi', { n })}</span></span></span></button>`;
       }).join('')}</div></details>`).join('');

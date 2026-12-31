@@ -1,3 +1,4 @@
+import { demo } from '../config/demo.js';
 // Budget alerts and phone notifications.
 import * as db from '../core/db.js';
 import { t as tr } from '../core/i18n.js';
@@ -17,7 +18,7 @@ export function alertRows(ym) {
   const whole = new Set(rows.filter(b => !b.sub).map(b => b.cat));
   return [...rows, ...groupRows(ym).filter(group => !whole.has(group.cat))];
 }
-export const rowName = (b) => (b.group ? tr('{x} (total)', { x: tr(b.cat) }) : b.sub || tr(b.cat));
+export const rowName = (b) => (b.group ? tr('{x} (total)', { x: tr(b.cat) }) : b.sub ? (demo ? tr(b.sub) : b.sub) : tr(b.cat));
 export function overBudgetCount() {
   if (!state.settings.budgetAlerts) return 0;
   return alertRows(alertMonth()).filter((b) => b.pct > 1).length;
